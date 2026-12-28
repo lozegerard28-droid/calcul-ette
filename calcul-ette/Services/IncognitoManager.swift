@@ -55,12 +55,14 @@ final class IncognitoManager {
             TopBannerCenter.shared.dismiss(id: "incognito")
             return
         }
+        // Libellés français bruts : la couche de traduction de l'app les traduit au moment
+        // où les composants UIKit les affichent (convention des autres bandeaux).
         TopBannerCenter.shared.show(
             id: "incognito",
             style: .info,
-            title: Localizer.shared.translate("Mode incognito actif" as String),
-            message: Localizer.shared.translate("Rien n'est enregistré : ni l'historique de l'app, ni celui du compte." as String),
-            actions: [TopBannerCenter.Action(title: Localizer.shared.translate("Quitter l'incognito" as String)) { [weak self] in
+            title: "Mode incognito actif",
+            message: "Rien n'est enregistré : ni l'historique de l'app, ni celui du compte.",
+            actions: [TopBannerCenter.Action(title: "Quitter l'incognito") { [weak self] in
                 self?.setActive(false)
             }],
             autoHide: nil
