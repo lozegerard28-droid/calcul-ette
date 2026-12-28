@@ -58,9 +58,9 @@ final class IncognitoManager {
         TopBannerCenter.shared.show(
             id: "incognito",
             style: .info,
-            title: Localizer.shared.translate("Mode incognito actif"),
-            message: Localizer.shared.translate("Rien n'est enregistré : ni l'historique de l'app, ni celui du compte."),
-            actions: [TopBannerCenter.Action(title: Localizer.shared.translate("Quitter l'incognito")) { [weak self] in
+            title: Localizer.shared.translate("Mode incognito actif" as String),
+            message: Localizer.shared.translate("Rien n'est enregistré : ni l'historique de l'app, ni celui du compte." as String),
+            actions: [TopBannerCenter.Action(title: Localizer.shared.translate("Quitter l'incognito" as String)) { [weak self] in
                 self?.setActive(false)
             }],
             autoHide: nil
