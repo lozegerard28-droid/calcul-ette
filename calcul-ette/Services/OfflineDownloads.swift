@@ -601,8 +601,8 @@ final class OfflineDownloadManager: NSObject {
     /// (ex. Shorties) ; sinon la page vidéo est résolue sans compter de vue ni d'historique.
     @discardableResult
     func download(video: Video, quality: Int? = nil, streamURLs: [URL]? = nil) -> StartResult {
-        // V4.6.17 Incognito : pas de téléchargement (une trace persistante sur le disque).
-        if IncognitoManager.shared.isActive { return .refused }
+        // V4.6.18 : téléchargements refusés en incognito si activé dans les Réglages.
+        if IncognitoManager.shared.isFeatureDisabled(.downloads) { return .refused }
         start()
         let id = video.videoID
         guard !id.isEmpty else { return .alreadyRunning }

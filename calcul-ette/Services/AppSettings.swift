@@ -118,6 +118,16 @@ final class AppSettings {
         static let prefetchThumbnails = "v36.prefetchThumbnails"
         static let onlyHDByDefault = "v36.onlyHDByDefault"
         static let hapticsEnabled = "v36.hapticsEnabled"
+        // V4.6.18 — Mode incognito (fonctions désactivables/modifiables dans les Réglages)
+        static let incognitoAccentBlack = "v4618.incognitoAccentBlack"
+        static let incognitoHideAccountTab = "v4618.incognitoHideAccountTab"
+        static let incognitoHideHistoryBanner = "v4618.incognitoHideHistoryBanner"
+        static let incognitoDisableFavorites = "v4618.incognitoDisableFavorites"
+        static let incognitoDisablePlaylists = "v4618.incognitoDisablePlaylists"
+        static let incognitoDisableSubscriptions = "v4618.incognitoDisableSubscriptions"
+        static let incognitoDisableRecording = "v4618.incognitoDisableRecording"
+        static let incognitoDisableDownloads = "v4618.incognitoDisableDownloads"
+        static let incognitoIconName = "v4618.incognitoIconName"
     }
 
     private init() {
@@ -139,7 +149,17 @@ final class AppSettings {
             Keys.trimThumbnailBlackBars: true,
             Keys.prefetchThumbnails: true,
             Keys.onlyHDByDefault: false,
-            Keys.hapticsEnabled: true
+            Keys.hapticsEnabled: true,
+            // V4.6.18 incognito
+            Keys.incognitoAccentBlack: true,
+            Keys.incognitoHideAccountTab: true,
+            Keys.incognitoHideHistoryBanner: true,
+            Keys.incognitoDisableFavorites: true,
+            Keys.incognitoDisablePlaylists: true,
+            Keys.incognitoDisableSubscriptions: true,
+            Keys.incognitoDisableRecording: true,
+            Keys.incognitoDisableDownloads: true,
+            Keys.incognitoIconName: "eyeglasses.and.shield.lefthalf.filled"
         ])
     }
 
@@ -319,6 +339,58 @@ final class AppSettings {
         set { defaults.set(newValue, forKey: Keys.hapticsEnabled); notifyChanged() }
     }
 
+    // MARK: - V4.6.18 Incognito — fonctions désactivables/modifiables dans les Réglages
+
+    /// Accent noir pendant le mode incognito.
+    var incognitoAccentBlack: Bool {
+        get { defaults.bool(forKey: Keys.incognitoAccentBlack) }
+        set { defaults.set(newValue, forKey: Keys.incognitoAccentBlack); notifyChanged() }
+    }
+
+    /// Masque l'onglet Compte (favoris/historique/playlists/abonnements) en incognito.
+    var incognitoHideAccountTab: Bool {
+        get { defaults.bool(forKey: Keys.incognitoHideAccountTab) }
+        set { defaults.set(newValue, forKey: Keys.incognitoHideAccountTab); notifyChanged() }
+    }
+
+    /// Masque le bandeau historique / hors ligne en incognito.
+    var incognitoHideHistoryBanner: Bool {
+        get { defaults.bool(forKey: Keys.incognitoHideHistoryBanner) }
+        set { defaults.set(newValue, forKey: Keys.incognitoHideHistoryBanner); notifyChanged() }
+    }
+
+    var incognitoDisableFavorites: Bool {
+        get { defaults.bool(forKey: Keys.incognitoDisableFavorites) }
+        set { defaults.set(newValue, forKey: Keys.incognitoDisableFavorites); notifyChanged() }
+    }
+
+    var incognitoDisablePlaylists: Bool {
+        get { defaults.bool(forKey: Keys.incognitoDisablePlaylists) }
+        set { defaults.set(newValue, forKey: Keys.incognitoDisablePlaylists); notifyChanged() }
+    }
+
+    var incognitoDisableSubscriptions: Bool {
+        get { defaults.bool(forKey: Keys.incognitoDisableSubscriptions) }
+        set { defaults.set(newValue, forKey: Keys.incognitoDisableSubscriptions); notifyChanged() }
+    }
+
+    /// Enregistrement vidéo (caméra).
+    var incognitoDisableRecording: Bool {
+        get { defaults.bool(forKey: Keys.incognitoDisableRecording) }
+        set { defaults.set(newValue, forKey: Keys.incognitoDisableRecording); notifyChanged() }
+    }
+
+    var incognitoDisableDownloads: Bool {
+        get { defaults.bool(forKey: Keys.incognitoDisableDownloads) }
+        set { defaults.set(newValue, forKey: Keys.incognitoDisableDownloads); notifyChanged() }
+    }
+
+    /// Nom du symbole SF (icône) du bouton incognito — personnalisable dans les Réglages.
+    var incognitoIconName: String {
+        get { defaults.string(forKey: Keys.incognitoIconName) ?? "eyeglasses.and.shield.lefthalf.filled" }
+        set { defaults.set(newValue, forKey: Keys.incognitoIconName); notifyChanged() }
+    }
+
     // MARK: - Reset Non-Security Preferences
 
     func resetPreferencesKeepingPasscode() {
@@ -335,6 +407,16 @@ final class AppSettings {
         defaults.set(true, forKey: Keys.prefetchThumbnails)
         defaults.set(false, forKey: Keys.onlyHDByDefault)
         defaults.set(true, forKey: Keys.hapticsEnabled)
+        // V4.6.18 incognito — retour aux défauts
+        defaults.set(true, forKey: Keys.incognitoAccentBlack)
+        defaults.set(true, forKey: Keys.incognitoHideAccountTab)
+        defaults.set(true, forKey: Keys.incognitoHideHistoryBanner)
+        defaults.set(true, forKey: Keys.incognitoDisableFavorites)
+        defaults.set(true, forKey: Keys.incognitoDisablePlaylists)
+        defaults.set(true, forKey: Keys.incognitoDisableSubscriptions)
+        defaults.set(true, forKey: Keys.incognitoDisableRecording)
+        defaults.set(true, forKey: Keys.incognitoDisableDownloads)
+        defaults.set("eyeglasses.and.shield.lefthalf.filled", forKey: Keys.incognitoIconName)
         ThemeManager.shared.mode = .system
         ThemeManager.shared.apply()
         notifyChanged()

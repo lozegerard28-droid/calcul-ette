@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		E4A5C0DE00000000000001B1 = {isa = PBXBuildFile; fileRef = E4A5C0DE00000000000001B0; };
+		E4A5C0DE00000000000001B3 = {isa = PBXBuildFile; fileRef = E4A5C0DE00000000000001B2; };
 		5A903794F03E4BBE18A17E02 = {isa = PBXBuildFile; fileRef = EAD8D4C1D7F0D6DD7F8B8A94; };
 		173B58E75F0EEBAAAFFC46A9 = {isa = PBXBuildFile; fileRef = 2330A590F9DF3271023F341C; };
 		803369981548D3323815C211 = {isa = PBXBuildFile; fileRef = 576A0E423436D21D31FBBE02; };
@@ -99,6 +100,7 @@
 		B10000000000000000000008 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppleCalculatorViewController.swift; sourceTree = "<group>"; };
 		B10000000000000000000009 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PasscodeEntryViewController.swift; sourceTree = "<group>"; };
 		B1000000000000000000000A = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsViewController.swift; sourceTree = "<group>"; };
+		E4A5C0DE00000000000001B2 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IncognitoIconPickerViewController.swift; sourceTree = "<group>"; };
 		B1000000000000000000000B = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SuggestionsViewController.swift; sourceTree = "<group>"; };
 		B1000000000000000000000C = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShortiesViewController.swift; sourceTree = "<group>"; };
 		B1000000000000000000001D = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaybackPrefs.swift; sourceTree = "<group>"; };
@@ -370,6 +372,7 @@
 			isa = PBXGroup;
 			children = (
 				B1000000000000000000000A,
+				E4A5C0DE00000000000001B2,
 			);
 			path = Settings;
 			sourceTree = "<group>";
@@ -461,6 +464,7 @@
 			files = (
 				5A903794F03E4BBE18A17E02,
 				E4A5C0DE00000000000001B1,
+				E4A5C0DE00000000000001B3,
 				173B58E75F0EEBAAAFFC46A9,
 				803369981548D3323815C211,
 				F03ABD42D9DEC00BE630FE48,
@@ -641,7 +645,7 @@
 				CODE_SIGNING_ALLOWED = NO;
 				CODE_SIGNING_REQUIRED = NO;
 				CODE_SIGN_IDENTITY = "";
-				CURRENT_PROJECT_VERSION = 79;
+				CURRENT_PROJECT_VERSION = 80;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = "calcul-ette/Resources/Info.plist";
@@ -649,7 +653,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 4.6.17;
+				MARKETING_VERSION = 4.6.18;
 				PRODUCT_BUNDLE_IDENTIFIER = com.anonymousdev-1.calcul-ette;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -665,7 +669,7 @@
 				CODE_SIGNING_ALLOWED = NO;
 				CODE_SIGNING_REQUIRED = NO;
 				CODE_SIGN_IDENTITY = "";
-				CURRENT_PROJECT_VERSION = 79;
+				CURRENT_PROJECT_VERSION = 80;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = "calcul-ette/Resources/Info.plist";
@@ -673,7 +677,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 4.6.17;
+				MARKETING_VERSION = 4.6.18;
 				PRODUCT_BUNDLE_IDENTIFIER = com.anonymousdev-1.calcul-ette;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;

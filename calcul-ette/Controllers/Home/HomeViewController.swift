@@ -92,6 +92,17 @@ final class HomeViewController: UIViewController {
         return b
     }()
 
+    /// V4.6.18 : icône permanente d'activation du mode incognito (à gauche des icônes existantes).
+    private let incognitoButton: UIButton = {
+        let b = UIButton(type: .system)
+        b.translatesAutoresizingMaskIntoConstraints = false
+        let cfg = UIImage.SymbolConfiguration(pointSize: 19, weight: .medium)
+        b.setImage(IncognitoManager.shared.icon(pointSize: 19, weight: .medium), for: .normal)
+        b.tintColor = ThemeManager.shared.accentColor
+        b.accessibilityLabel = "Mode incognito"
+        return b
+    }()
+
     private let statusLabel: UILabel = {
         let l = UILabel()
         l.translatesAutoresizingMaskIntoConstraints = false
@@ -128,6 +139,7 @@ final class HomeViewController: UIViewController {
         setupStatusViews()
         loadTrending()
         NotificationCenter.default.addObserver(self, selector: #selector(onAccentChanged), name: .didChangeAccentColor, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(onIncognitoStateChanged), name: IncognitoManager.didChange, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(onLocalDataChanged), name: .didUpdatePlaybackPositions, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(onLocalDataChanged), name: .didUpdateWatchHistory, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(onOfflineChanged(_:)), name: .didUpdateOfflineDownloads, object: nil)
@@ -215,6 +227,8 @@ final class HomeViewController: UIViewController {
         themeButton.tintColor = accent
         settingsButton.tintColor = accent
         quickLockButton.tintColor = accent
+        // V4.6.18 : l'icône incognito suit l'accent (ou reste noire si incognito actif).
+        incognitoButton.tintColor = IncognitoManager.shared.isActive ? .black : accent
         refreshControl.tintColor = accent
         var rCfg = retryButton.configuration
         rCfg?.baseBackgroundColor = accent
@@ -225,6 +239,7 @@ final class HomeViewController: UIViewController {
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
         quickLockButton.isHidden = !AppSettings.shared.hasPasscode
+        onIncognitoStateChanged()
         rebuildLocalSections()
         collectionView?.reloadData()
         if trendingSections.isEmpty && !isLoading { loadTrending() }
@@ -237,6 +252,7 @@ final class HomeViewController: UIViewController {
         headerView.addSubview(searchButton)
         headerView.addSubview(quickLockButton)
         headerView.addSubview(themeButton)
+        headerView.addSubview(incognitoButton)
         headerView.addSubview(settingsButton)
 
         NSLayoutConstraint.activate([
@@ -257,10 +273,15 @@ final class HomeViewController: UIViewController {
             subtitleLabel.topAnchor.constraint(equalTo: titleLabel.bottomAnchor, constant: 2),
             subtitleLabel.trailingAnchor.constraint(equalTo: titleLabel.trailingAnchor),
 
-            themeButton.trailingAnchor.constraint(equalTo: settingsButton.leadingAnchor, constant: -2),
+            themeButton.trailingAnchor.constraint(equalTo: incognitoButton.leadingAnchor, constant: -2),
             themeButton.centerYAnchor.constraint(equalTo: titleLabel.centerYAnchor),
             themeButton.widthAnchor.constraint(equalToConstant: 40),
             themeButton.heightAnchor.constraint(equalToConstant: 40),
+
+            incognitoButton.trailingAnchor.constraint(equalTo: settingsButton.leadingAnchor, constant: -2),
+            incognitoButton.centerYAnchor.constraint(equalTo: titleLabel.centerYAnchor),
+            incognitoButton.widthAnchor.constraint(equalToConstant: 40),
+            incognitoButton.heightAnchor.constraint(equalToConstant: 40),
 
             settingsButton.trailingAnchor.constraint(equalTo: headerView.trailingAnchor, constant: -14),
             settingsButton.centerYAnchor.constraint(equalTo: titleLabel.centerYAnchor),
@@ -278,6 +299,20 @@ final class HomeViewController: UIViewController {
         themeButton.addTarget(self, action: #selector(onThemeTap), for: .touchUpInside)
         settingsButton.addTarget(self, action: #selector(onSettingsTap), for: .touchUpInside)
         quickLockButton.addTarget(self, action: #selector(onQuickLockTap), for: .touchUpInside)
+        incognitoButton.addTarget(self, action: #selector(onIncognitoTap), for: .touchUpInside)
+    }
+
+    /// V4.6.18 : icône incognito — actif = noir, inactif = accent ; toggle sur appui.
+    @objc private func onIncognitoTap() {
+        IncognitoManager.shared.toggle()
+    }
+
+    /// V4.6.18 : reflète l'état incognito (icône + couleur) et l'icône personnalisée.
+    @objc private func onIncognitoStateChanged() {
+        let active = IncognitoManager.shared.isActive
+        incognitoButton.setImage(IncognitoManager.shared.icon(pointSize: 19, weight: .medium), for: .normal)
+        incognitoButton.tintColor = active ? .black : ThemeManager.shared.accentColor
+        incognitoButton.alpha = active ? 1.0 : 0.9
     }
 
     private func setupCollectionView() {

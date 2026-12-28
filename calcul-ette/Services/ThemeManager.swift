@@ -49,7 +49,11 @@ final class ThemeManager {
     var cardColor: UIColor { .secondarySystemGroupedBackground }
     var labelColor: UIColor { .label }
     var secondaryLabelColor: UIColor { .secondaryLabel }
-    var accentColor: UIColor { AppSettings.shared.accentChoice.color }
+    /// Accent normal, ou NOIR pendant le mode incognito (V4.6.18, configurable dans les Réglages).
+    var accentColor: UIColor {
+        if IncognitoManager.shared.usesBlackAccent { return .black }
+        return AppSettings.shared.accentChoice.color
+    }
 
     func apply() {
         let style: UIUserInterfaceStyle = mode == .dark ? .dark : (mode == .light ? .light : .unspecified)

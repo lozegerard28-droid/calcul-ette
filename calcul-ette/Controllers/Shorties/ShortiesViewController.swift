@@ -375,6 +375,12 @@ private final class ShortiePageCell: UICollectionViewCell {
             return out
         }
         favButton.configuration = favCfg
+        // V4.6.18 : favoris grisés pendant l'incognito si activé dans les Réglages.
+        let disabled = IncognitoManager.shared.isFeatureDisabled(.favorites)
+        favButton.isEnabled = !disabled
+        favButton.alpha = disabled ? 0.45 : 1.0
+        if disabled { favButton.tintColor = .systemGray }
+        else { favButton.tintColor = isFavorited ? accent : .white }
     }
 
     func setPausedIndicator(_ paused: Bool) {
@@ -798,6 +804,7 @@ final class ShortiesViewController: UIViewController, UIGestureRecognizerDelegat
         nc.addObserver(self, selector: #selector(onAppLocked), name: .didEngageAppLock, object: nil)
         nc.addObserver(self, selector: #selector(onAppLocked), name: UIApplication.willResignActiveNotification, object: nil)
         nc.addObserver(self, selector: #selector(onSettingsChanged), name: .didUpdateAppSettings, object: nil)
+        nc.addObserver(self, selector: #selector(onIncognitoChanged), name: IncognitoManager.didChange, object: nil)
 
         timeObserverToken = player.addPeriodicTimeObserver(
             forInterval: CMTime(seconds: 0.1, preferredTimescale: 600),
@@ -1590,6 +1597,11 @@ final class ShortiesViewController: UIViewController, UIGestureRecognizerDelegat
 
     @objc private func onSettingsChanged() {
         quickLockButton.isHidden = !AppSettings.shared.hasPasscode
+    }
+
+    /// V4.6.18 : recharge les cellules visibles pour appliquer le grisage incognito.
+    @objc private func onIncognitoChanged() {
+        collectionView?.reloadItems(at: (collectionView?.indexPathsForVisibleItems ?? []))
     }
 }
 

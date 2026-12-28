@@ -376,6 +376,14 @@ private final class ProfileHeroHeaderReusableView: UICollectionReusableView {
         }
         subscribeButton.configuration = subCfg
 
+        // V4.6.18 : abonnements grisés pendant l'incognito si activé dans les Réglages.
+        if IncognitoManager.shared.isFeatureDisabled(.subscriptions) {
+            subscribeButton.isEnabled = false
+            subscribeButton.alpha = 0.45
+        } else if vm.canSubscribe {
+            subscribeButton.alpha = 1.0
+        }
+
         // 4-Metric Stats Card
         statsStack.arrangedSubviews.forEach { $0.removeFromSuperview() }
         var metrics: [(String, String)] = []
@@ -535,10 +543,21 @@ final class ProfileDetailViewController: UIViewController {
             name: .didChangeAccentColor,
             object: nil
         )
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(onIncognitoChanged),
+            name: IncognitoManager.didChange,
+            object: nil
+        )
     }
 
     deinit {
         NotificationCenter.default.removeObserver(self)
+    }
+
+    /// V4.6.18 : reconfigure le header (bouton abonnement grisé) quand l'incognito change.
+    @objc private func onIncognitoChanged() {
+        applySnapshot(reconfigureHeader: true)
     }
 
     // MARK: - UI Setup

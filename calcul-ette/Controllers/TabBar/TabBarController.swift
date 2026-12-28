@@ -25,6 +25,13 @@ final class TabBarController: UITabBarController, UITabBarControllerDelegate {
     static let searchIndex = 3
     static let accountIndex = 4
 
+    // V4.6.18 : références aux nav pour rebuildTabs (masquage de l'onglet Compte en incognito).
+    private var homeNav: UINavigationController?
+    private var suggestionsNav: UINavigationController?
+    private var shortiesNav: UINavigationController?
+    private var searchNav: UINavigationController?
+    private var accountNav: UINavigationController?
+
     override func viewDidLoad() {
         super.viewDidLoad()
         delegate = self
@@ -47,6 +54,18 @@ final class TabBarController: UITabBarController, UITabBarControllerDelegate {
                                                selector: #selector(onSettingsChanged),
                                                name: .didUpdateAppSettings,
                                                object: nil)
+        NotificationCenter.default.addObserver(self,
+                                               selector: #selector(onIncognitoChanged),
+                                               name: IncognitoManager.didChange,
+                                               object: nil)
+    }
+
+    @objc private func onIncognitoChanged() {
+        rebuildTabs()
+        // V4.6.18 : masque le bandeau historique / hors ligne pendant l'incognito.
+        if IncognitoManager.shared.shouldHideHistoryBanner {
+            TopBannerCenter.shared.dismiss(id: "offline")
+        }
     }
 
     deinit {
@@ -75,7 +94,8 @@ final class TabBarController: UITabBarController, UITabBarControllerDelegate {
         let connected = NetworkStatus.shared.isConnected
         defer { lastKnownConnected = connected }
         if !connected {
-            guard AppSettings.shared.offlineBanner else { return }
+            // V4.6.18 : pas de bandeau historique / hors ligne pendant l'incognito.
+            guard AppSettings.shared.offlineBanner, !IncognitoManager.shared.shouldHideHistoryBanner else { return }
             if lastKnownConnected || !TopBannerCenter.shared.isShowing(id: "offline") {
                 offlineBannerPending = true
                 showOfflineBannerIfPossible()
@@ -119,6 +139,8 @@ final class TabBarController: UITabBarController, UITabBarControllerDelegate {
 
     /// Ouvre Compte › Vidéos hors ligne depuis n'importe où.
     func openOfflineVideos() {
+        // V4.6.18 : l'onglet Compte étant masqué en incognito, on ne peut ouvrir les vidéos hors ligne.
+        guard !IncognitoManager.shared.shouldHideAccountTab else { return }
         let open = { [weak self] in
             guard let self = self else { return }
             self.selectedIndex = TabBarController.accountIndex
@@ -142,27 +164,27 @@ final class TabBarController: UITabBarController, UITabBarControllerDelegate {
         home.tabBarItem = UITabBarItem(title: "Accueil",
                                        image: UIImage(systemName: "house"),
                                        selectedImage: UIImage(systemName: "house.fill"))
-        let homeNav = UINavigationController(rootViewController: home)
-        homeNav.navigationBar.prefersLargeTitles = false
-        homeNav.navigationBar.isHidden = true
+        self.homeNav = UINavigationController(rootViewController: home)
+        self.homeNav.navigationBar.prefersLargeTitles = false
+        self.homeNav.navigationBar.isHidden = true
 
         // 1. Suggestions (miniatures empilées, défilement vertical infini)
         let suggestions = SuggestionsViewController()
         suggestions.tabBarItem = UITabBarItem(title: "Suggestions",
                                               image: UIImage(systemName: "rectangle.stack"),
                                               selectedImage: UIImage(systemName: "rectangle.stack.fill"))
-        let suggestionsNav = UINavigationController(rootViewController: suggestions)
-        suggestionsNav.navigationBar.prefersLargeTitles = false
-        suggestionsNav.navigationBar.isHidden = true
+        self.suggestionsNav = UINavigationController(rootViewController: suggestions)
+        self.suggestionsNav.navigationBar.prefersLargeTitles = false
+        self.suggestionsNav.navigationBar.isHidden = true
 
         // 2. Shorties (plein écran vertical)
         let shorties = ShortiesViewController()
         shorties.tabBarItem = UITabBarItem(title: "Shorties",
                                            image: UIImage(systemName: "play.rectangle.on.rectangle"),
                                            selectedImage: UIImage(systemName: "play.rectangle.on.rectangle.fill"))
-        let shortiesNav = UINavigationController(rootViewController: shorties)
-        shortiesNav.navigationBar.prefersLargeTitles = false
-        shortiesNav.navigationBar.isHidden = true
+        self.shortiesNav = UINavigationController(rootViewController: shorties)
+        self.shortiesNav.navigationBar.prefersLargeTitles = false
+        self.shortiesNav.navigationBar.isHidden = true
 
         // 3. Recherche
         let search = SearchViewController()
@@ -172,8 +194,8 @@ final class TabBarController: UITabBarController, UITabBarControllerDelegate {
         search.tabBarItem = UITabBarItem(title: "Recherche",
                                          image: UIImage(systemName: "magnifyingglass"),
                                          selectedImage: UIImage(systemName: "magnifyingglass"))
-        let searchNav = UINavigationController(rootViewController: search)
-        searchNav.navigationBar.prefersLargeTitles = false
+        self.searchNav = UINavigationController(rootViewController: search)
+        self.searchNav.navigationBar.prefersLargeTitles = false
 
         // 4. Compte (+ ⚙︎ Paramètres dans la barre de navigation)
         let account = AccountTabsViewController()
@@ -181,11 +203,30 @@ final class TabBarController: UITabBarController, UITabBarControllerDelegate {
         account.tabBarItem = UITabBarItem(title: "Compte",
                                           image: UIImage(systemName: "person"),
                                           selectedImage: UIImage(systemName: "person.fill"))
-        let accountNav = UINavigationController(rootViewController: account)
-        accountNav.navigationBar.prefersLargeTitles = false
+        self.accountNav = UINavigationController(rootViewController: account)
+        self.accountNav.navigationBar.prefersLargeTitles = false
 
-        setViewControllers([homeNav, suggestionsNav, shortiesNav, searchNav, accountNav], animated: false)
+        rebuildTabs()
         tabBar.isHidden = false
+    }
+
+    /// V4.6.18 : en incognito (si activé dans les Réglages), l'onglet Compte est retiré de
+    /// la barre. Les contrôles sont conservés pour ne pas perdre leur état à la sortie.
+    private func rebuildTabs() {
+        var controllers: [UIViewController] = []
+        if let h = homeNav { controllers.append(h) }
+        if let s = suggestionsNav { controllers.append(s) }
+        if let sh = shortiesNav { controllers.append(sh) }
+        if let se = searchNav { controllers.append(se) }
+        if !IncognitoManager.shared.shouldHideAccountTab, let a = accountNav {
+            controllers.append(a)
+        }
+        setViewControllers(controllers, animated: false)
+        // Ajuste l'index sélectionné si l'onglet Compte vient de disparaître.
+        if IncognitoManager.shared.shouldHideAccountTab && selectedIndex >= controllers.count {
+            selectedIndex = 0
+        }
+        setupAppearance()
     }
 
     private var isShortiesSelected: Bool {

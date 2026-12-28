@@ -89,6 +89,7 @@ final class VideoDetailViewController: UIViewController {
             sheetPresentationController?.preferredCornerRadius = 24
         }
         setupViews()
+        applyIncognitoGrayStates()
         fill(with: currentVideo)
         loadDetailAndWatchState()
 
@@ -108,10 +109,29 @@ final class VideoDetailViewController: UIViewController {
                                                name: .didUpdateOfflineDownloads, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(onPositionsChanged),
                                                name: .didUpdatePlaybackPositions, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(onIncognitoChanged),
+                                               name: IncognitoManager.didChange, object: nil)
     }
 
     deinit {
         NotificationCenter.default.removeObserver(self)
+    }
+
+    /// V4.6.18 : grise/dégrise les boutons d'actions selon les fonctions incognito.
+    @objc private func onIncognitoChanged() {
+        applyIncognitoGrayStates()
+        refreshButtons()
+    }
+
+    private func applyIncognitoGrayStates() {
+        IncognitoManager.shared.applyDisabled(bookmarkButton, feature: .favorites,
+                                              enabledTint: ThemeManager.shared.accentColor)
+        IncognitoManager.shared.applyDisabled(saveButton, feature: .playlists,
+                                              enabledTint: ThemeManager.shared.accentColor)
+        IncognitoManager.shared.applyDisabled(downloadButton, feature: .downloads,
+                                              enabledTint: ThemeManager.shared.accentColor)
+        IncognitoManager.shared.applyDisabled(uploaderSubscribeButton, feature: .subscriptions,
+                                              enabledTint: ThemeManager.shared.accentColor)
     }
 
     override func viewDidLayoutSubviews() {
@@ -928,11 +948,16 @@ final class VideoDetailViewController: UIViewController {
         let qualityMenu = UIDeferredMenuElement.uncached { [weak self] completion in
             completion(self?.makeQualityActions() ?? [])
         }
+        // V4.6.18 : l'enregistrement vidéo est désactivé en incognito si activé dans les Réglages.
+        var filmMenu = UIMenu(title: "Lire et filmer", image: UIImage(systemName: "video.fill"), children: filmActions)
+        if IncognitoManager.shared.isFeatureDisabled(.recording) {
+            filmMenu.isEnabled = false
+        }
         return UIMenu(children: [
             UIAction(title: "Lire depuis le début", image: UIImage(systemName: "backward.end.fill")) { [weak self] _ in
                 self?.startPlayback(fromBeginning: true)
             },
-            UIMenu(title: "Lire et filmer", image: UIImage(systemName: "video.fill"), children: filmActions),
+            filmMenu,
             UIMenu(title: "Qualité de lecture", image: UIImage(systemName: "banner.2.horizontal"), children: [qualityMenu])
         ])
     }

@@ -1802,8 +1802,8 @@ final class ModernAPIService {
     // MARK: - Favorites
 
     func toggleFavorite(viewKey: String, currentlyFavorited: Bool? = nil) async -> (ok: Bool, added: Bool, message: String) {
-        // V4.6.17 Incognito : aucune écriture au compte (favori = une trace).
-        if IncognitoManager.shared.isActive {
+        // V4.6.18 : favoris grisés/désactivés en incognito si activé dans les Réglages.
+        if IncognitoManager.shared.isFeatureDisabled(.favorites) {
             return (false, currentlyFavorited ?? false, "Désactivé pendant le mode incognito.")
         }
         guard let anonInfo = await fetchWatchPageInfo(for: viewKey, sendAuthCookies: false, allowRelogin: false),
@@ -1858,8 +1858,8 @@ final class ModernAPIService {
     // MARK: - Add to Playlist (Watch Later + Custom + Create New Playlist)
 
     func addVideoToPlaylist(playlistID: String, viewKey: String) async -> (ok: Bool, message: String) {
-        // V4.6.17 Incognito : aucune écriture au compte (playlist = une trace).
-        if IncognitoManager.shared.isActive {
+        // V4.6.18 : playlists grisées/désactivées en incognito si activé dans les Réglages.
+        if IncognitoManager.shared.isFeatureDisabled(.playlists) {
             return (false, "Désactivé pendant le mode incognito.")
         }
         guard let anonInfo = await fetchWatchPageInfo(for: viewKey, sendAuthCookies: false, allowRelogin: false),
@@ -1943,8 +1943,8 @@ final class ModernAPIService {
     }
 
     func createPlaylistAndAddVideo(title: String, isPrivate: Bool, viewKey: String) async -> (ok: Bool, message: String) {
-        // V4.6.17 Incognito : aucune écriture au compte (playlist = une trace).
-        if IncognitoManager.shared.isActive {
+        // V4.6.18 : playlists grisées/désactivées en incognito si activé dans les Réglages.
+        if IncognitoManager.shared.isFeatureDisabled(.playlists) {
             return (false, "Désactivé pendant le mode incognito.")
         }
         let trimmed = title.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -2325,8 +2325,8 @@ final class ModernAPIService {
                             kind: ProfileKind,
                             currentlySubscribed: Bool? = nil,
                             watchViewKey: String? = nil) async -> (ok: Bool, isSubscribed: Bool, message: String) {
-        // V4.6.17 Incognito : aucune écriture au compte (abonnement = une trace).
-        if IncognitoManager.shared.isActive {
+        // V4.6.18 : abonnements grisés/désactivés en incognito si activé dans les Réglages.
+        if IncognitoManager.shared.isFeatureDisabled(.subscriptions) {
             return (false, currentlySubscribed ?? false, "Désactivé pendant le mode incognito.")
         }
         guard let page = await loadProfileSubscribePage(

@@ -302,6 +302,15 @@ final class SettingsViewController_V37: UIViewController {
 
     // MARK: V4.4 — langue de l'interface
 
+    /// V4.6.18 : ouvre le sous-menu de personnalisation de l'icône incognito (aperçus).
+    private func presentIncognitoIconPicker() {
+        ThemeManager.shared.haptic()
+        let picker = IncognitoIconPickerViewController()
+        let nav = UINavigationController(rootViewController: picker)
+        nav.modalPresentationStyle = .pageSheet
+        present(nav, animated: true)
+    }
+
     private func presentLanguagePicker() {
         ThemeManager.shared.haptic()
         let sheet = UIAlertController(title: "Langue de l'interface", message: nil, preferredStyle: .actionSheet)
@@ -402,25 +411,130 @@ final class SettingsViewController_V37: UIViewController {
         let accent = ThemeManager.shared.accentColor
         var built: [SectionModel] = []
 
-        // 0. V4.6.17 : Mode incognito (rien n'est enregistré, ni du compte ni de l'app)
+        // 0. V4.6.18 : Mode incognito (rien n'est enregistré, ni du compte ni de l'app)
         let incognitoActive = IncognitoManager.shared.isActive
-        let incognitoRow = RowItem(
-            id: "incognito",
-            title: "Mode incognito",
-            subtitle: incognitoActive
-                ? "Actif — aucun historique local, aucune vue liée au compte."
-                : "Regarder sans laisser de trace : aucun historique local, aucune vue liée au compte.",
-            symbol: "eyeglasses",
-            badgeColor: .systemPurple,
-            kind: .toggle(isOn: incognitoActive) { isOn in
-                IncognitoManager.shared.setActive(isOn)
-            }
-        )
+        let incognitoRows: [RowItem] = [
+            RowItem(
+                id: "incognito",
+                title: "Mode incognito",
+                subtitle: incognitoActive
+                    ? "Actif — aucun historique local, aucune vue liée au compte."
+                    : "Regarder sans laisser de trace : aucun historique local, aucune vue liée au compte.",
+                symbol: "eyeglasses",
+                badgeColor: .systemPurple,
+                kind: .toggle(isOn: incognitoActive) { isOn in
+                    IncognitoManager.shared.setActive(isOn)
+                }
+            ),
+            // Apparence de l'interface incognito
+            RowItem(
+                id: "incognito_accent_black",
+                title: "Accent noir",
+                subtitle: "L'interface incognito passe en couleur d'accent noire",
+                symbol: "paintbrush",
+                badgeColor: .black,
+                kind: .toggle(isOn: s.incognitoAccentBlack) { isOn in
+                    ThemeManager.shared.selectionHaptic()
+                    AppSettings.shared.incognitoAccentBlack = isOn
+                }
+            ),
+            RowItem(
+                id: "incognito_hide_account",
+                title: "Masquer l'onglet Compte",
+                subtitle: "L'onglet Compte disparaît pendant l'incognito",
+                symbol: "person.crop.circle.badge.minus",
+                badgeColor: .systemIndigo,
+                kind: .toggle(isOn: s.incognitoHideAccountTab) { isOn in
+                    ThemeManager.shared.selectionHaptic()
+                    AppSettings.shared.incognitoHideAccountTab = isOn
+                    IncognitoManager.shared.refreshBanner()
+                }
+            ),
+            RowItem(
+                id: "incognito_hide_banner",
+                title: "Masquer le bandeau historique",
+                subtitle: "Aucun bandeau historique / hors ligne pendant l'incognito",
+                symbol: "nosign",
+                badgeColor: .systemGray,
+                kind: .toggle(isOn: s.incognitoHideHistoryBanner) { isOn in
+                    ThemeManager.shared.selectionHaptic()
+                    AppSettings.shared.incognitoHideHistoryBanner = isOn
+                    IncognitoManager.shared.refreshBanner()
+                }
+            ),
+            // Fonctions « interdites » en incognito — grisées si l'interrupteur est sur
+            RowItem(
+                id: "incognito_favorites",
+                title: "Favoris",
+                subtitle: "Grisés pendant l'incognito",
+                symbol: "star",
+                badgeColor: .systemYellow,
+                kind: .toggle(isOn: s.incognitoDisableFavorites) { isOn in
+                    ThemeManager.shared.selectionHaptic()
+                    AppSettings.shared.incognitoDisableFavorites = isOn
+                }
+            ),
+            RowItem(
+                id: "incognito_playlists",
+                title: "Playlists",
+                subtitle: "Grisés pendant l'incognito",
+                symbol: "list.bullet.rectangle",
+                badgeColor: .systemBlue,
+                kind: .toggle(isOn: s.incognitoDisablePlaylists) { isOn in
+                    ThemeManager.shared.selectionHaptic()
+                    AppSettings.shared.incognitoDisablePlaylists = isOn
+                }
+            ),
+            RowItem(
+                id: "incognito_subscriptions",
+                title: "Abonnements",
+                subtitle: "Grisés pendant l'incognito",
+                symbol: "person.badge.plus",
+                badgeColor: .systemGreen,
+                kind: .toggle(isOn: s.incognitoDisableSubscriptions) { isOn in
+                    ThemeManager.shared.selectionHaptic()
+                    AppSettings.shared.incognitoDisableSubscriptions = isOn
+                }
+            ),
+            RowItem(
+                id: "incognito_recording",
+                title: "Enregistrement vidéo",
+                subtitle: "Caméra grisée pendant l'incognito",
+                symbol: "video.fill",
+                badgeColor: .systemRed,
+                kind: .toggle(isOn: s.incognitoDisableRecording) { isOn in
+                    ThemeManager.shared.selectionHaptic()
+                    AppSettings.shared.incognitoDisableRecording = isOn
+                }
+            ),
+            RowItem(
+                id: "incognito_downloads",
+                title: "Téléchargements",
+                subtitle: "Grisés pendant l'incognito",
+                symbol: "arrow.down.circle",
+                badgeColor: .systemCyan,
+                kind: .toggle(isOn: s.incognitoDisableDownloads) { isOn in
+                    ThemeManager.shared.selectionHaptic()
+                    AppSettings.shared.incognitoDisableDownloads = isOn
+                }
+            ),
+            // Personnalisation de l'icône
+            RowItem(
+                id: "incognito_icon",
+                title: "Icône du mode incognito",
+                subtitle: "Choisir l'icône permanente en haut (aperçu)",
+                symbol: IncognitoManager.shared.iconName,
+                badgeColor: .systemPurple,
+                kind: .valueNavigation(detail: IncognitoManager.shared.iconName) { [weak self] in
+                    self?.presentIncognitoIconPicker()
+                }
+            )
+        ]
         built.append(SectionModel(
             id: .incognito,
             header: "Incognito",
-            footer: "Pendant l'incognito : aucun historique local, lecture sans vos cookies de compte (aucune vue enregistrée côté serveur), recherche anonyme, favoris / playlists / abonnements désactivés et téléchargements refusés. La session se coupe automatiquement à la fermeture de l'app et tout remet exactement comme avant.",
-            rows: [incognitoRow]
+            footer: "Pendant l'incognito : aucun historique local, lecture sans vos cookies de compte (aucune vue enregistrée côté serveur), recherche anonyme. Chaque fonction « interdite » (abonnements, favoris, playlists, enregistrement, téléchargements) est grisée selon les interrupteurs ci-dessous — tout est désactivable/modifiable. L'accent noir, le masquage de l'onglet Compte et du bandeau historique sont configurables. La session se coupe automatiquement à la fermeture de l'app et tout remet exactement comme avant.",
+            rows: incognitoRows
         ))
 
         // 1. Security & Calculator Decoy
