@@ -165,8 +165,8 @@ final class TabBarController: UITabBarController, UITabBarControllerDelegate {
                                        image: UIImage(systemName: "house"),
                                        selectedImage: UIImage(systemName: "house.fill"))
         self.homeNav = UINavigationController(rootViewController: home)
-        self.homeNav.navigationBar.prefersLargeTitles = false
-        self.homeNav.navigationBar.isHidden = true
+        self.homeNav!.navigationBar.prefersLargeTitles = false
+        self.homeNav!.navigationBar.isHidden = true
 
         // 1. Suggestions (miniatures empilées, défilement vertical infini)
         let suggestions = SuggestionsViewController()
@@ -174,8 +174,8 @@ final class TabBarController: UITabBarController, UITabBarControllerDelegate {
                                               image: UIImage(systemName: "rectangle.stack"),
                                               selectedImage: UIImage(systemName: "rectangle.stack.fill"))
         self.suggestionsNav = UINavigationController(rootViewController: suggestions)
-        self.suggestionsNav.navigationBar.prefersLargeTitles = false
-        self.suggestionsNav.navigationBar.isHidden = true
+        self.suggestionsNav!.navigationBar.prefersLargeTitles = false
+        self.suggestionsNav!.navigationBar.isHidden = true
 
         // 2. Shorties (plein écran vertical)
         let shorties = ShortiesViewController()
@@ -183,8 +183,8 @@ final class TabBarController: UITabBarController, UITabBarControllerDelegate {
                                            image: UIImage(systemName: "play.rectangle.on.rectangle"),
                                            selectedImage: UIImage(systemName: "play.rectangle.on.rectangle.fill"))
         self.shortiesNav = UINavigationController(rootViewController: shorties)
-        self.shortiesNav.navigationBar.prefersLargeTitles = false
-        self.shortiesNav.navigationBar.isHidden = true
+        self.shortiesNav!.navigationBar.prefersLargeTitles = false
+        self.shortiesNav!.navigationBar.isHidden = true
 
         // 3. Recherche
         let search = SearchViewController()
@@ -195,7 +195,7 @@ final class TabBarController: UITabBarController, UITabBarControllerDelegate {
                                          image: UIImage(systemName: "magnifyingglass"),
                                          selectedImage: UIImage(systemName: "magnifyingglass"))
         self.searchNav = UINavigationController(rootViewController: search)
-        self.searchNav.navigationBar.prefersLargeTitles = false
+        self.searchNav!.navigationBar.prefersLargeTitles = false
 
         // 4. Compte (+ ⚙︎ Paramètres dans la barre de navigation)
         let account = AccountTabsViewController()
@@ -204,7 +204,7 @@ final class TabBarController: UITabBarController, UITabBarControllerDelegate {
                                           image: UIImage(systemName: "person"),
                                           selectedImage: UIImage(systemName: "person.fill"))
         self.accountNav = UINavigationController(rootViewController: account)
-        self.accountNav.navigationBar.prefersLargeTitles = false
+        self.accountNav!.navigationBar.prefersLargeTitles = false
 
         rebuildTabs()
         tabBar.isHidden = false
