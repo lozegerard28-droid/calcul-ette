@@ -951,7 +951,7 @@ final class VideoDetailViewController: UIViewController {
         // V4.6.18 : l'enregistrement vidéo est désactivé en incognito si activé dans les Réglages.
         // (UIMenu n'a pas de isEnabled : on grisé chaque UIAction enfants.)
         if IncognitoManager.shared.isFeatureDisabled(.recording) {
-            filmActions.forEach { $0.isEnabled = false }
+            filmActions.forEach { $0.attributes = [.disabled] }
         }
         let filmMenu = UIMenu(title: "Lire et filmer", image: UIImage(systemName: "video.fill"), children: filmActions)
         return UIMenu(children: [
