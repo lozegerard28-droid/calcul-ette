@@ -34,7 +34,7 @@ final class SuggestionsViewController: UIViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        view.backgroundColor = .systemGroupedBackground
+        view.backgroundColor = ThemeManager.shared.backgroundColor
 
         setupHeader()
         setupCollectionView()
@@ -73,7 +73,7 @@ final class SuggestionsViewController: UIViewController {
     private func setupHeader() {
         let accent = ThemeManager.shared.accentColor
         headerView.translatesAutoresizingMaskIntoConstraints = false
-        headerView.backgroundColor = .systemGroupedBackground
+        headerView.backgroundColor = ThemeManager.shared.backgroundColor
         view.addSubview(headerView)
 
         titleLabel.translatesAutoresizingMaskIntoConstraints = false
@@ -139,7 +139,6 @@ final class SuggestionsViewController: UIViewController {
     }
 
     private func rebuildModePills() {
-        let accent = ThemeManager.shared.accentColor
         modesStack.arrangedSubviews.forEach { $0.removeFromSuperview() }
 
         for mode in ModernAPIService.RecommendationFeedMode.allCases {
@@ -151,8 +150,8 @@ final class SuggestionsViewController: UIViewController {
             cfg.buttonSize = .small
             cfg.cornerStyle = .capsule
             if isSelected {
-                cfg.baseBackgroundColor = accent
-                cfg.baseForegroundColor = .white
+                cfg.baseBackgroundColor = ThemeManager.shared.accentBackgroundColor
+                cfg.baseForegroundColor = ThemeManager.shared.accentForegroundColor
             } else {
                 cfg.baseBackgroundColor = .secondarySystemFill
                 cfg.baseForegroundColor = .label
@@ -255,8 +254,8 @@ final class SuggestionsViewController: UIViewController {
         retryCfg.image = UIImage(systemName: "arrow.clockwise")
         retryCfg.imagePadding = 6
         retryCfg.cornerStyle = .capsule
-        retryCfg.baseBackgroundColor = accent
-        retryCfg.baseForegroundColor = .white
+        retryCfg.baseBackgroundColor = ThemeManager.shared.accentBackgroundColor
+        retryCfg.baseForegroundColor = ThemeManager.shared.accentForegroundColor
         retryButton.configuration = retryCfg
         retryButton.translatesAutoresizingMaskIntoConstraints = false
         retryButton.isHidden = true
@@ -387,15 +386,22 @@ final class SuggestionsViewController: UIViewController {
 
     @objc private func onSettingsChanged() {
         quickLockButton.isHidden = !AppSettings.shared.hasPasscode
+        view.backgroundColor = ThemeManager.shared.backgroundColor
+        headerView.backgroundColor = ThemeManager.shared.backgroundColor
+        rebuildModePills()
+        collectionView.reloadData()
     }
 
     @objc private func onAccentChanged() {
         let accent = ThemeManager.shared.accentColor
+        view.backgroundColor = ThemeManager.shared.backgroundColor
+        headerView.backgroundColor = ThemeManager.shared.backgroundColor
         quickLockButton.tintColor = accent
         refreshControl.tintColor = accent
         bottomSpinner.color = accent
         var rCfg = retryButton.configuration
-        rCfg?.baseBackgroundColor = accent
+        rCfg?.baseBackgroundColor = ThemeManager.shared.accentBackgroundColor
+        rCfg?.baseForegroundColor = ThemeManager.shared.accentForegroundColor
         retryButton.configuration = rCfg
         rebuildModePills()
         collectionView.reloadData()
@@ -454,10 +460,12 @@ extension SuggestionsViewController: UICollectionViewDelegate, UICollectionViewD
 
         return UIContextMenuConfiguration(identifier: nil, previewProvider: nil) { [weak self] _ in
             let isSaved = UserBookmarks.shared.checkVideoBookmarksContain(v)
+            let favDisabled = IncognitoManager.shared.isFeatureDisabled(.favorites)
             let favAction = UIAction(
-                title: isSaved ? "Retirer des favoris" : "Ajouter aux favoris",
+                title: favDisabled ? "Favoris désactivés en incognito" : (isSaved ? "Retirer des favoris" : "Ajouter aux favoris"),
                 image: UIImage(systemName: isSaved ? "heart.slash" : "heart.fill")
             ) { _ in
+                guard !IncognitoManager.shared.isFeatureDisabled(.favorites) else { return }
                 if isSaved {
                     UserBookmarks.shared.removeVideoBookmark(video: v)
                 } else {
@@ -469,6 +477,8 @@ extension SuggestionsViewController: UICollectionViewDelegate, UICollectionViewD
                     }
                 }
             }
+
+            favAction.attributes = favDisabled ? [.disabled] : []
 
             let openAction = UIAction(
                 title: "Voir la fiche",

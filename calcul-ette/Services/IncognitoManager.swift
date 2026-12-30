@@ -2,25 +2,16 @@
 //  IncognitoManager.swift
 //  calcul'ette
 //
-//  V4.6.18 : Mode incognito — « n'enregistre RIEN », ni du compte, ni de l'app.
+//  V4.6.19 : Mode incognito — « n'enregistre RIEN », ni du compte, ni de l'app.
 //
 //  Pendant une session incognito :
 //    • Aucun historique local de visionnage (`UserBookmarks.recordWatchedVideo` no-op).
 //    • La page vidéo et la lecture partent SANS les cookies du compte → aucune vue,
 //      aucune entrée d'historique côté serveur, ping vcServerUrl supprimé.
-//    • Recherche / accueil / profils / suggestions / catégories partent sans cookies
-//      (aucune recherche ni navigation rattachée au compte).
-//    • La reprise « dernier point lu » (état serveur par compte) est neutralisée.
-//
-//  V4.6.18 — Interface incognito :
-//    • Accent noir (ThemeManager) et, selon les Réglages, l'onglet Compte + le bandeau
-//      historique sont masqués, et les fonctions « interdites » (abonnement, favoris,
-//      playlists, enregistrement vidéo, téléchargements) sont grisées.
-//    • Chaque fonction est désactivable/modifiable dans les Réglages (Réglages › Incognito).
-//    • Icône permanente dans l'en-tête (Activation), personnalisable (Réglages › Icône).
-//
-//  La session est VOLATILE : elle se coupe automatiquement à la fermeture de l'app.
-//  À la sortie, tout remet exactement comme avant (login, favoris, historique, rien purgé).
+//    • Recherche / accueil / profils / suggestions / catégories partent sans cookies.
+//    • Le thème passe automatiquement en sombre, le fond et la disposition changent,
+//      l'onglet Suggestions disparaît, l'accent reste lisible (noir en clair, blanc en sombre).
+//    • Entrée et sortie demandent une confirmation.
 //
 
 import Foundation
@@ -30,8 +21,7 @@ final class IncognitoManager {
 
     static let shared = IncognitoManager()
 
-    /// Émis après chaque activation/désactivation (l'UI recharge ses états, grise/dégrise,
-    /// applique l'accent, masque/affiche les tabs et bandeaux).
+    /// Émis après chaque activation/désactivation.
     static let didChange = Notification.Name("didChangeIncognito_V4618")
 
     /// Session volatile : jamais persistée. Repasse à false à chaque lancement de l'app.
@@ -55,7 +45,6 @@ final class IncognitoManager {
         }
     }
 
-    /// Une fonction est « grisée » si le mode est actif ET son interrupteur est sur « Désactiver ».
     func isFeatureDisabled(_ f: Feature) -> Bool {
         guard isActive else { return false }
         let s = AppSettings.shared
@@ -70,7 +59,7 @@ final class IncognitoManager {
 
     // MARK: - Accent / visibilité
 
-    /// Accent noir demandé pour l'interface incognito.
+    /// Accent noir demandé pour l'interface incognito (dynamique : noir en clair, blanc en sombre).
     var usesBlackAccent: Bool {
         isActive && AppSettings.shared.incognitoAccentBlack
     }
@@ -85,9 +74,20 @@ final class IncognitoManager {
         isActive && AppSettings.shared.incognitoHideHistoryBanner
     }
 
-    /// V4.6.18 : grise/dégrise un contrôle selon l'état de sa fonction en incognito.
-    /// `isEnabled=false` déclenche l'apparence désactivée native (grisée) de UIKit.
+    /// V4.6.19 : l'onglet Suggestions est toujours retiré en incognito.
+    var shouldHideSuggestionsTab: Bool {
+        isActive
+    }
+
+    /// V4.6.19 : grise/dégrise un contrôle selon l'état de sa fonction en incognito.
+    /// Mémorise la teinte d'origine pour toujours la restaurer à la sortie.
+    private var originalTints: [ObjectIdentifier: UIColor] = [:]
+
     func applyDisabled(_ control: UIControl, feature: Feature, enabledTint: UIColor? = nil) {
+        let key = ObjectIdentifier(control)
+        if let existing = control.tintColor, originalTints[key] == nil {
+            originalTints[key] = existing
+        }
         let disabled = isFeatureDisabled(feature)
         control.isEnabled = !disabled
         control.alpha = disabled ? 0.45 : 1.0
@@ -95,6 +95,8 @@ final class IncognitoManager {
             control.tintColor = .systemGray
         } else if let t = enabledTint {
             control.tintColor = t
+        } else if let original = originalTints[key] {
+            control.tintColor = original
         }
     }
 
@@ -104,7 +106,15 @@ final class IncognitoManager {
         guard isActive != on else { return }
         isActive = on
         ThemeManager.shared.haptic(.medium)
+        // V4.6.19 : le thème incognito (sombre + fond) s'applique tout de suite.
+        ThemeManager.shared.apply()
+        NotificationCenter.default.post(name: .didChangeAccentColor, object: nil)
+        NotificationCenter.default.post(name: .didUpdateAppSettings, object: nil)
         NotificationCenter.default.post(name: Self.didChange, object: nil)
+        if !on {
+            // À la sortie, on s'assure que la session du compte est intacte.
+            AccountSession.shared.ensureFreshCookies()
+        }
         DispatchQueue.main.async { [weak self] in
             self?.refreshBanner()
         }
@@ -114,11 +124,76 @@ final class IncognitoManager {
         setActive(!isActive)
     }
 
+    // MARK: - Confirmation d'entrée / de sortie
+
+    /// Présente une alerte de confirmation avant d'entrer ou de sortir de l'incognito.
+    /// `completion` reçoit l'état final (true = incognito actif).
+    func confirmToggle(on: Bool,
+                       from presenter: UIViewController?,
+                       completion: ((Bool) -> Void)? = nil) {
+        let visiblePresenter = (presenter?.view.window != nil) ? presenter : nil
+        guard let host = visiblePresenter ?? Self.topPresenter() else {
+            setActive(on)
+            completion?(on)
+            return
+        }
+        if host.presentedViewController is UIAlertController { return }
+        let title = on ? "Activer le mode incognito ?" : "Quitter le mode incognito ?"
+        let message = on
+            ? "Rien ne sera enregistré : ni l'historique de l'app, ni celui du compte. L'interface passe en sombre et l'onglet Suggestions disparaît."
+            : "L'historique, les favoris et votre compte retrouvent leur fonctionnement normal. La session incognito actuelle n'a rien enregistré."
+        let alert = UIAlertController(title: title, message: message, preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: "Annuler", style: .cancel) { _ in
+            completion?(self.isActive)
+        })
+        alert.addAction(UIAlertAction(title: on ? "Activer" : "Quitter", style: on ? .default : .destructive) { _ in
+            self.setActive(on)
+            completion?(on)
+        })
+        if let pop = alert.popoverPresentationController {
+            pop.sourceView = host.view
+            pop.sourceRect = CGRect(x: host.view.bounds.midX, y: host.view.bounds.midY, width: 1, height: 1)
+            pop.permittedArrowDirections = []
+        }
+        host.present(alert, animated: true)
+    }
+
+    /// Demande confirmation puis quitte l'incognito (utilisé par le bandeau).
+    func confirmExit() {
+        confirmToggle(on: false, from: Self.topPresenter())
+    }
+
+    static func topPresenter() -> UIViewController? {
+        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        let window = scenes.flatMap { $0.windows }.first { $0.isKeyWindow } ?? scenes.flatMap { $0.windows }.first
+        var top = window?.rootViewController
+        while let presented = top?.presentedViewController {
+            if let nav = presented as? UINavigationController {
+                top = nav.visibleViewController ?? nav
+            } else {
+                top = presented
+            }
+        }
+        return top
+    }
+
     // MARK: - Icône
 
     /// Symbole SF choisi par l'utilisateur (personnalisable dans les Réglages).
     var iconName: String {
-        AppSettings.shared.incognitoIconName
+        Self.resolvedSymbol(AppSettings.shared.incognitoIconName)
+    }
+
+    /// V4.6.19 : vérifie que le symbole existe sur cet iOS, sinon repli sûr.
+    static func resolvedSymbol(_ raw: String) -> String {
+        let fallbacks = ["eye.slash.fill", "eyeglasses", "shield.lefthalf.filled", "lock.fill"]
+        if !raw.isEmpty, UIImage(systemName: raw) != nil { return raw }
+        for f in fallbacks where UIImage(systemName: f) != nil { return f }
+        return "lock.fill"
+    }
+
+    static func symbolExists(_ name: String) -> Bool {
+        UIImage(systemName: name) != nil
     }
 
     func icon(pointSize: CGFloat = 19, weight: UIImage.SymbolWeight = .medium) -> UIImage? {
@@ -132,14 +207,13 @@ final class IncognitoManager {
             TopBannerCenter.shared.dismiss(id: "incognito")
             return
         }
-        // V4.6.18 : le bandeau incognito respecte la visibilité des bandeaux historiques.
         TopBannerCenter.shared.show(
             id: "incognito",
-            style: .info,
+            style: .incognito,
             title: "Mode incognito actif",
             message: "Rien n'est enregistré : ni l'historique de l'app, ni celui du compte.",
             actions: [TopBannerCenter.Action(title: "Quitter l'incognito") { [weak self] in
-                self?.setActive(false)
+                self?.confirmExit()
             }],
             autoHide: nil
         )

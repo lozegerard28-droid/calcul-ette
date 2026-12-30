@@ -155,8 +155,8 @@ private final class ProfileHeroHeaderReusableView: UICollectionReusableView {
         subCfg.imagePadding = 6
         subCfg.buttonSize = .medium
         subCfg.cornerStyle = .capsule
-        subCfg.baseBackgroundColor = accent
-        subCfg.baseForegroundColor = .white
+        subCfg.baseBackgroundColor = ThemeManager.shared.accentBackgroundColor
+        subCfg.baseForegroundColor = ThemeManager.shared.accentForegroundColor
         subscribeButton.configuration = subCfg
         subscribeButton.translatesAutoresizingMaskIntoConstraints = false
         subscribeButton.setContentCompressionResistancePriority(.required, for: .horizontal)
@@ -370,8 +370,8 @@ private final class ProfileHeroHeaderReusableView: UICollectionReusableView {
         } else {
             subCfg.title = "S'abonner"
             subCfg.image = UIImage(systemName: "bell.badge")
-            subCfg.baseBackgroundColor = accent
-            subCfg.baseForegroundColor = .white
+            subCfg.baseBackgroundColor = ThemeManager.shared.accentBackgroundColor
+            subCfg.baseForegroundColor = ThemeManager.shared.accentForegroundColor
             subscribeButton.isEnabled = !vm.isSubscribeLoading
         }
         subscribeButton.configuration = subCfg
@@ -517,7 +517,7 @@ final class ProfileDetailViewController: UIViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        view.backgroundColor = .systemGroupedBackground
+        view.backgroundColor = ThemeManager.shared.backgroundColor
 
         if AccountSession.shared.isLoggedIn {
             isSubscribed = initialSubscribedState ?? AccountSession.shared.knownSubscriptionState(for: profile)
@@ -555,8 +555,12 @@ final class ProfileDetailViewController: UIViewController {
         NotificationCenter.default.removeObserver(self)
     }
 
-    /// V4.6.18 : reconfigure le header (bouton abonnement grisé) quand l'incognito change.
+    /// V4.6.19 : fond distinct + header reconfiguré quand l'incognito change.
     @objc private func onIncognitoChanged() {
+        view.backgroundColor = ThemeManager.shared.backgroundColor
+        refreshControl.tintColor = ThemeManager.shared.accentColor
+        bottomSpinner.color = ThemeManager.shared.accentColor
+        collectionView.reloadData()
         applySnapshot(reconfigureHeader: true)
     }
 
@@ -855,7 +859,8 @@ final class ProfileDetailViewController: UIViewController {
                     let existing = Set(self.videos.map(\.videoID))
                     let unique = res.videos.filter { !existing.contains($0.videoID) }
                     self.videos.append(contentsOf: unique)
-                    self.lastPage = res.videos.isEmpty || (currentPage > 1 && unique.isEmpty)
+                    // V4.6.19 : scroll infini jusqu'à une page vide (ou sans nouveau résultat).
+                    self.lastPage = res.videos.isEmpty || unique.isEmpty || currentPage >= 100
 
                     self.applySnapshot(reconfigureHeader: true)
                     self.collectionView.collectionViewLayout.invalidateLayout()
@@ -868,6 +873,9 @@ final class ProfileDetailViewController: UIViewController {
                 await MainActor.run { [weak self] in
                     guard let self = self, self.loadGeneration == reqGen else { return }
                     self.loading = false
+                    // V4.6.19 : en cas d'échec, on revient à la page précédente pour
+                    // pouvoir réessayer sans sauter de résultats.
+                    if currentPage > 1 { self.page = currentPage - 1 }
                     self.refreshControl.endRefreshing()
                     self.bottomSpinner.stopAnimating()
                     self.reconfigureVisibleHeader()
@@ -916,9 +924,11 @@ final class ProfileDetailViewController: UIViewController {
 
     @objc private func onAccentChanged() {
         let accent = ThemeManager.shared.accentColor
+        view.backgroundColor = ThemeManager.shared.backgroundColor
         refreshControl.tintColor = accent
         bottomSpinner.color = accent
         reconfigureVisibleHeader()
+        collectionView.reloadData()
     }
 
     private func onSubscribeTap() {
@@ -1035,7 +1045,7 @@ extension ProfileDetailViewController: UICollectionViewDelegate, UICollectionVie
     }
 
     func collectionView(_ cv: UICollectionView, willDisplay cell: UICollectionViewCell, forItemAt indexPath: IndexPath) {
-        guard !loading, !lastPage, !videos.isEmpty else { return }
+        guard !loading, !lastPage, !videos.isEmpty, page < 100 else { return }
         if indexPath.item >= max(0, videos.count - 6) {
             page += 1
             loadPage(reset: false)
@@ -1052,7 +1062,7 @@ extension ProfileDetailViewController: UICollectionViewDelegate, UICollectionVie
     }
 
     func scrollViewDidScroll(_ scrollView: UIScrollView) {
-        guard scrollView === collectionView, !loading, !lastPage, !videos.isEmpty else { return }
+        guard scrollView === collectionView, !loading, !lastPage, !videos.isEmpty, page < 100 else { return }
         guard scrollView.contentSize.height > scrollView.bounds.height else { return }
         if scrollView.contentOffset.y > scrollView.contentSize.height - scrollView.bounds.height - 340 {
             page += 1

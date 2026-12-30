@@ -81,7 +81,7 @@ final class VideoDetailViewController: UIViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        view.backgroundColor = .systemGroupedBackground
+        view.backgroundColor = ThemeManager.shared.backgroundColor
         modalPresentationStyle = .pageSheet
         if #available(iOS 15.0, *) {
             sheetPresentationController?.detents = [.large()]
@@ -119,8 +119,12 @@ final class VideoDetailViewController: UIViewController {
 
     /// V4.6.18 : grise/dégrise les boutons d'actions selon les fonctions incognito.
     @objc private func onIncognitoChanged() {
+        // V4.6.19 : fond et couleurs de boutons adaptés au thème incognito.
+        view.backgroundColor = ThemeManager.shared.backgroundColor
         applyIncognitoGrayStates()
         refreshButtons()
+        updateUploaderCard()
+        rebuildStarChips(with: currentVideo)
     }
 
     private func applyIncognitoGrayStates() {
@@ -231,8 +235,8 @@ final class VideoDetailViewController: UIViewController {
         cfg.imagePadding = 10
         cfg.buttonSize = .large
         cfg.cornerStyle = .large
-        cfg.baseBackgroundColor = accent
-        cfg.baseForegroundColor = .white
+        cfg.baseBackgroundColor = ThemeManager.shared.accentBackgroundColor
+        cfg.baseForegroundColor = ThemeManager.shared.accentForegroundColor
         playButton.configuration = cfg
         playButton.translatesAutoresizingMaskIntoConstraints = false
         playButton.heightAnchor.constraint(greaterThanOrEqualToConstant: 50).isActive = true
@@ -438,8 +442,8 @@ final class VideoDetailViewController: UIViewController {
         subCfg.imagePadding = 5
         subCfg.buttonSize = .small
         subCfg.cornerStyle = .capsule
-        subCfg.baseBackgroundColor = accent
-        subCfg.baseForegroundColor = .white
+        subCfg.baseBackgroundColor = ThemeManager.shared.accentBackgroundColor
+        subCfg.baseForegroundColor = ThemeManager.shared.accentForegroundColor
         uploaderSubscribeButton.configuration = subCfg
         uploaderSubscribeButton.translatesAutoresizingMaskIntoConstraints = false
         uploaderSubscribeButton.setContentHuggingPriority(.required, for: .horizontal)
@@ -714,8 +718,8 @@ final class VideoDetailViewController: UIViewController {
         } else {
             subCfg.title = "S'abonner"
             subCfg.image = UIImage(systemName: "bell.badge")
-            subCfg.baseBackgroundColor = accent
-            subCfg.baseForegroundColor = .white
+            subCfg.baseBackgroundColor = ThemeManager.shared.accentBackgroundColor
+            subCfg.baseForegroundColor = ThemeManager.shared.accentForegroundColor
         }
         uploaderSubscribeButton.configuration = subCfg
     }
@@ -823,10 +827,13 @@ final class VideoDetailViewController: UIViewController {
     }
 
     @objc private func onAccentChanged() {
-        let accent = ThemeManager.shared.accentColor
+        view.backgroundColor = ThemeManager.shared.backgroundColor
+        // V4.6.19 : fond d'accent + texte contrasté (accent noir/blanc en incognito).
         var pCfg = playButton.configuration
-        pCfg?.baseBackgroundColor = accent
+        pCfg?.baseBackgroundColor = ThemeManager.shared.accentBackgroundColor
+        pCfg?.baseForegroundColor = ThemeManager.shared.accentForegroundColor
         playButton.configuration = pCfg
+        applyIncognitoGrayStates()
         applyRestartStyle()
         rebuildStarChips(with: currentVideo)
         updateUploaderCard()
@@ -933,8 +940,8 @@ final class VideoDetailViewController: UIViewController {
         t.font = .systemFont(ofSize: 11, weight: .semibold)
         cfg.attributedTitle = t
         cfg.titleLineBreakMode = .byClipping
-        cfg.baseBackgroundColor = accent
-        cfg.baseForegroundColor = accent
+        cfg.baseBackgroundColor = ThemeManager.shared.accentBackgroundColor
+        cfg.baseForegroundColor = ThemeManager.shared.accentForegroundColor
         restartButton.configuration = cfg
     }
 

@@ -23,7 +23,7 @@ import LocalAuthentication
 
 final class SettingsViewController_V37: UIViewController {
 
-    private enum SectionID: Int {
+    fileprivate enum SectionID: Int {
         case incognito
         case security
         case playback
@@ -37,14 +37,14 @@ final class SettingsViewController_V37: UIViewController {
         case about
     }
 
-    private enum RowKind {
+    fileprivate enum RowKind {
         case toggle(isOn: Bool, onChange: (Bool) -> Void)
         case valueNavigation(detail: String, onTap: () -> Void)
         case action(destructive: Bool, tint: UIColor?, onTap: () -> Void)
         case info(detail: String)
     }
 
-    private struct RowItem {
+    fileprivate struct RowItem {
         let id: String
         let title: String
         let subtitle: String?
@@ -53,7 +53,7 @@ final class SettingsViewController_V37: UIViewController {
         let kind: RowKind
     }
 
-    private struct SectionModel {
+    fileprivate struct SectionModel {
         let id: SectionID
         let header: String?
         let footer: String?
@@ -62,12 +62,13 @@ final class SettingsViewController_V37: UIViewController {
 
     private let tableView = UITableView(frame: .zero, style: .insetGrouped)
     private var sections: [SectionModel] = []
+    fileprivate var allSections: [SectionModel] = []
     private var videoCacheBytes: Int = 0
 
     override func viewDidLoad() {
         super.viewDidLoad()
         title = "Paramètres"
-        view.backgroundColor = .systemGroupedBackground
+        view.backgroundColor = ThemeManager.shared.backgroundColor
         navigationItem.largeTitleDisplayMode = .always
 
         tableView.translatesAutoresizingMaskIntoConstraints = false
@@ -420,10 +421,13 @@ final class SettingsViewController_V37: UIViewController {
                 subtitle: incognitoActive
                     ? "Actif — aucun historique local, aucune vue liée au compte."
                     : "Regarder sans laisser de trace : aucun historique local, aucune vue liée au compte.",
-                symbol: "eyeglasses",
+                symbol: IncognitoManager.shared.iconName,
                 badgeColor: .systemPurple,
-                kind: .toggle(isOn: incognitoActive) { isOn in
-                    IncognitoManager.shared.setActive(isOn)
+                kind: .toggle(isOn: incognitoActive) { [weak self] isOn in
+                    // V4.6.19 : confirmation obligatoire avant d'entrer ou de sortir.
+                    IncognitoManager.shared.confirmToggle(on: isOn, from: self) { _ in
+                        self?.reloadRows()
+                    }
                 }
             ),
             // Apparence de l'interface incognito
@@ -436,6 +440,18 @@ final class SettingsViewController_V37: UIViewController {
                 kind: .toggle(isOn: s.incognitoAccentBlack) { isOn in
                     ThemeManager.shared.selectionHaptic()
                     AppSettings.shared.incognitoAccentBlack = isOn
+                }
+            ),
+            RowItem(
+                id: "incognito_auto_dark",
+                title: "Mode sombre automatique",
+                subtitle: "L'incognito force le thème sombre, puis restaure votre thème",
+                symbol: "moon.fill",
+                badgeColor: .systemIndigo,
+                kind: .toggle(isOn: s.incognitoAutoDark) { isOn in
+                    ThemeManager.shared.selectionHaptic()
+                    AppSettings.shared.incognitoAutoDark = isOn
+                    ThemeManager.shared.apply()
                 }
             ),
             RowItem(
@@ -1338,7 +1354,113 @@ final class SettingsViewController_V37: UIViewController {
             ]
         ))
 
-        sections = built
+        allSections = built
+        sections = makeTopSections()
+    }
+
+    // MARK: - V4.6.19 Réglages sobres : page principale → sous-menus par univers
+
+    private func makeTopSections() -> [SectionModel] {
+        let privacy = SectionModel(id: .incognito, header: "Confidentialité", footer: nil,
+                                   rows: [submenuRow(.incognito), submenuRow(.security)])
+        let content = SectionModel(id: .playback, header: "Lecture & vidéos", footer: nil,
+                                   rows: [submenuRow(.playback), submenuRow(.offline), submenuRow(.camera)])
+        let appearance = SectionModel(id: .appearance, header: "Apparence & réseau", footer: nil,
+                                      rows: [submenuRow(.appearance), submenuRow(.vpn)])
+        let account = SectionModel(id: .account, header: "Compte & données", footer: nil,
+                                   rows: [submenuRow(.account), submenuRow(.storage)])
+        let app = SectionModel(id: .update, header: "Application", footer: nil,
+                               rows: [submenuRow(.update), submenuRow(.about)])
+        return [privacy, content, appearance, account, app]
+    }
+
+    private func submenuTitle(for id: SectionID) -> String {
+        switch id {
+        case .incognito: return "Incognito"
+        case .security: return "Sécurité & verrouillage"
+        case .playback: return "Lecture vidéo"
+        case .offline: return "Vidéos hors ligne"
+        case .camera: return "Caméra pendant la lecture"
+        case .vpn: return "VPN externe"
+        case .appearance: return "Affichage & miniatures"
+        case .account: return "Compte"
+        case .storage: return "Stockage & données"
+        case .update: return "Mise à jour de l'app"
+        case .about: return "À propos"
+        }
+    }
+
+    private func submenuDetail(for id: SectionID) -> String {
+        let s = AppSettings.shared
+        switch id {
+        case .incognito:
+            return IncognitoManager.shared.isActive ? "Actif · rien n'est enregistré" : "Désactivé"
+        case .security:
+            return s.isAppLockEnabled ? "Verrouillage activé" : "Verrouillage désactivé"
+        case .playback:
+            return "Qualité, préchargement, gestes"
+        case .offline:
+            let n = OfflineDownloadManager.shared.completedEntries.count
+            return n == 0 ? "Aucune vidéo hors ligne" : "\(n) vidéo\(n > 1 ? "s" : "") hors ligne"
+        case .camera:
+            return "Enregistrement, qualité, mode"
+        case .vpn:
+            if let st = VPNGuard.shared.lastStatus { return st.isActive ? "VPN actif" : "VPN inactif" }
+            return "Surveillance du VPN"
+        case .appearance:
+            return "\(ThemeManager.shared.mode.label) · \(s.accentChoice.label)"
+        case .account:
+            let user = AccountSession.shared.accountUsername
+            return AccountSession.shared.isLoggedIn ? (user.isEmpty ? "Connecté" : user) : "Non connecté"
+        case .storage:
+            return "Caches, sauvegardes, réinitialisation"
+        case .update:
+            return "Version \(UpdateService.currentVersion)"
+        case .about:
+            let v = (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String) ?? "4.6"
+            let b = (Bundle.main.infoDictionary?["CFBundleVersion"] as? String) ?? ""
+            return b.isEmpty ? "calcul'ette \(v)" : "calcul'ette \(v) (\(b))"
+        }
+    }
+
+    private func submenuRow(_ id: SectionID) -> RowItem {
+        let symbol: String
+        let color: UIColor
+        switch id {
+        case .incognito: symbol = IncognitoManager.shared.iconName; color = .systemPurple
+        case .security: symbol = "lock.shield.fill"; color = .systemBlue
+        case .playback: symbol = "play.rectangle.fill"; color = .systemRed
+        case .offline: symbol = "arrow.down.circle.fill"; color = .systemGreen
+        case .camera: symbol = "video.fill"; color = .systemPink
+        case .vpn: symbol = "network"; color = .systemIndigo
+        case .appearance: symbol = "paintbrush.fill"; color = .systemTeal
+        case .account: symbol = "person.crop.circle.fill"; color = .systemBlue
+        case .storage: symbol = "internaldrive.fill"; color = .systemGray
+        case .update: symbol = "arrow.triangle.2.circlepath"; color = .systemGreen
+        case .about: symbol = "info.circle.fill"; color = .systemGray
+        }
+        return RowItem(
+            id: "submenu_\(id.rawValue)",
+            title: submenuTitle(for: id),
+            subtitle: nil,
+            symbol: symbol,
+            badgeColor: color,
+            kind: .valueNavigation(detail: submenuDetail(for: id)) { [weak self] in
+                self?.openSubmenu(id)
+            }
+        )
+    }
+
+    private func openSubmenu(_ id: SectionID) {
+        ThemeManager.shared.haptic()
+        let target = id
+        let submenu = SettingsSubmenuViewController(
+            screenTitle: submenuTitle(for: target),
+            sectionsProvider: { [weak self] in
+                self?.allSections.filter { $0.id == target } ?? []
+            }
+        )
+        navigationController?.pushViewController(submenu, animated: true)
     }
 
     // MARK: - Actions & Pickers
@@ -1725,6 +1847,159 @@ extension SettingsViewController_V37: UITableViewDataSource, UITableViewDelegate
             onTap()
         case .toggle, .info:
             break
+        }
+    }
+}
+
+// MARK: - V4.6.19 Sous-menu de réglages (même style sobre que la page principale)
+
+fileprivate final class SettingsSubmenuViewController: UIViewController, UITableViewDataSource, UITableViewDelegate {
+
+    private let screenTitle: String
+    private let sectionsProvider: () -> [SettingsViewController_V37.SectionModel]
+    private var sections: [SettingsViewController_V37.SectionModel] = []
+    private let tableView = UITableView(frame: .zero, style: .insetGrouped)
+
+    init(screenTitle: String, sectionsProvider: @escaping () -> [SettingsViewController_V37.SectionModel]) {
+        self.screenTitle = screenTitle
+        self.sectionsProvider = sectionsProvider
+        super.init(nibName: nil, bundle: nil)
+    }
+
+    required init?(coder: NSCoder) { fatalError() }
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        title = screenTitle
+        view.backgroundColor = ThemeManager.shared.backgroundColor
+        navigationItem.largeTitleDisplayMode = .never
+
+        tableView.translatesAutoresizingMaskIntoConstraints = false
+        tableView.cellLayoutMarginsFollowReadableWidth = true
+        tableView.backgroundColor = .clear
+        tableView.dataSource = self
+        tableView.delegate = self
+        tableView.rowHeight = UITableView.automaticDimension
+        tableView.estimatedRowHeight = 54
+        view.addSubview(tableView)
+        NSLayoutConstraint.activate([
+            tableView.topAnchor.constraint(equalTo: view.topAnchor),
+            tableView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            tableView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            tableView.bottomAnchor.constraint(equalTo: view.bottomAnchor)
+        ])
+
+        let nc = NotificationCenter.default
+        nc.addObserver(self, selector: #selector(reloadRows), name: .didUpdateAppSettings, object: nil)
+        nc.addObserver(self, selector: #selector(reloadRows), name: IncognitoManager.didChange, object: nil)
+        nc.addObserver(self, selector: #selector(reloadRows), name: .didUpdateDownloadedIPA, object: nil)
+        nc.addObserver(self, selector: #selector(reloadRows), name: .didUpdateAccountSession, object: nil)
+        nc.addObserver(self, selector: #selector(reloadRows), name: .didUpdateVPNStatus, object: nil)
+        nc.addObserver(self, selector: #selector(reloadRows), name: .didUpdateOfflineDownloads, object: nil)
+        nc.addObserver(self, selector: #selector(reloadRows), name: .didUpdateCameraRecordings, object: nil)
+        nc.addObserver(self, selector: #selector(reloadRows), name: .downloadNetworkChanged, object: nil)
+        reloadRows()
+    }
+
+    deinit { NotificationCenter.default.removeObserver(self) }
+
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        view.backgroundColor = ThemeManager.shared.backgroundColor
+        reloadRows()
+    }
+
+    @objc private func reloadRows() {
+        sections = sectionsProvider()
+        tableView.reloadData()
+    }
+
+    private func makeBadge(symbol: String, color: UIColor) -> UIImage? {
+        let size = CGSize(width: 30, height: 30)
+        let renderer = UIGraphicsImageRenderer(size: size)
+        return renderer.image { _ in
+            let rect = CGRect(origin: .zero, size: size)
+            let path = UIBezierPath(roundedRect: rect, cornerRadius: 7)
+            color.setFill()
+            path.fill()
+            let cfg = UIImage.SymbolConfiguration(pointSize: 15, weight: .semibold)
+            if let sym = UIImage(systemName: symbol, withConfiguration: cfg)?
+                .withTintColor(.white, renderingMode: .alwaysOriginal) {
+                let origin = CGPoint(x: (size.width - sym.size.width) * 0.5,
+                                     y: (size.height - sym.size.height) * 0.5)
+                sym.draw(at: origin)
+            }
+        }
+    }
+
+    // MARK: - UITableView
+
+    func numberOfSections(in tableView: UITableView) -> Int { sections.count }
+
+    func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
+        sections[section].rows.count
+    }
+
+    func tableView(_ tableView: UITableView, titleForHeaderInSection section: Int) -> String? {
+        sections[section].header
+    }
+
+    func tableView(_ tableView: UITableView, titleForFooterInSection section: Int) -> String? {
+        sections[section].footer
+    }
+
+    func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
+        let item = sections[indexPath.section].rows[indexPath.row]
+        let cell = UITableViewCell(style: .value1, reuseIdentifier: nil)
+        var content = UIListContentConfiguration.valueCell()
+        content.text = item.title
+        content.secondaryText = nil
+        content.image = makeBadge(symbol: item.symbol, color: item.badgeColor)
+        content.textProperties.adjustsFontForContentSizeCategory = true
+
+        if let sub = item.subtitle, !sub.isEmpty {
+            content = UIListContentConfiguration.subtitleCell()
+            content.text = item.title
+            content.secondaryText = sub
+            content.secondaryTextProperties.color = .secondaryLabel
+            content.secondaryTextProperties.font = .preferredFont(forTextStyle: .caption1)
+            content.image = makeBadge(symbol: item.symbol, color: item.badgeColor)
+        }
+
+        switch item.kind {
+        case .toggle(let isOn, let handler):
+            let sw = SwitchWithClosure(isOn: isOn, handler: handler)
+            sw.onTintColor = ThemeManager.shared.accentColor
+            cell.accessoryView = sw
+            cell.selectionStyle = .none
+        case .valueNavigation(let detail, _):
+            if item.subtitle == nil { content.secondaryText = detail }
+            cell.accessoryType = .disclosureIndicator
+            cell.selectionStyle = .default
+        case .action(let destructive, let tint, _):
+            if destructive {
+                content.textProperties.color = .systemRed
+            } else if let tint = tint {
+                content.textProperties.color = tint
+            }
+            cell.accessoryType = .none
+            cell.selectionStyle = .default
+        case .info(let detail):
+            content.secondaryText = detail
+            cell.accessoryType = .none
+            cell.selectionStyle = .none
+        }
+        cell.contentConfiguration = content
+        return cell
+    }
+
+    func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
+        tableView.deselectRow(at: indexPath, animated: true)
+        let item = sections[indexPath.section].rows[indexPath.row]
+        switch item.kind {
+        case .valueNavigation(_, let onTap): onTap()
+        case .action(_, _, let onTap): onTap()
+        case .toggle, .info: break
         }
     }
 }

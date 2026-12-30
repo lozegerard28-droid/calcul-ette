@@ -840,28 +840,44 @@ final class ModernAPIService {
             }
 
         case .models:
-            let suggestions = try await searchSuggestions(query: q)
-            var results: [ProfileResult] = []
-            var seen = Set<String>()
-            for item in suggestions.models {
-                guard isFemaleProfileName(item.name), seen.insert(item.slug).inserted else { continue }
-                let cleanSlug = Self.extractProfileSlug(from: item.slug) ?? item.slug
-                let path = "\(base)/model/\(cleanSlug)"
-                results.append(AccountSession.normalizedSubscription(ProfileResult(
-                    id: path,
-                    name: item.name,
-                    kind: .models,
-                    avatarURL: nil,
-                    videoCountText: nil,
-                    viewsText: nil,
-                    path: path
-                )))
-            }
-            if results.isEmpty {
+            // V4.6.19 : page 1 = suggestions (rapide), pages suivantes = recherche
+            // paginée « amateur » pour un vrai scroll infini sans répétitions.
+            if page <= 1 {
+                let suggestions = try await searchSuggestions(query: q)
+                var results: [ProfileResult] = []
+                var seen = Set<String>()
+                for item in suggestions.models {
+                    guard isFemaleProfileName(item.name), seen.insert(item.slug).inserted else { continue }
+                    let cleanSlug = Self.extractProfileSlug(from: item.slug) ?? item.slug
+                    let path = "\(base)/model/\(cleanSlug)"
+                    results.append(AccountSession.normalizedSubscription(ProfileResult(
+                        id: path,
+                        name: item.name,
+                        kind: .models,
+                        avatarURL: nil,
+                        videoCountText: nil,
+                        viewsText: nil,
+                        path: path
+                    )))
+                }
+                if !results.isEmpty { return results }
                 let stars = try await loadStars()
-                results = Array(stars.filter { $0.name.localizedCaseInsensitiveContains(q) }.prefix(40))
+                return Array(stars.filter { $0.name.localizedCaseInsensitiveContains(q) }.prefix(40))
             }
-            return results
+            guard let req = request(path: "/pornstars/search", query: ["search": q, "page": "\(page)", "performerType": "amateur"]) else {
+                throw ModernAPIError.invalidURL
+            }
+            let html = String(data: try await data(with: req), encoding: .utf8) ?? ""
+            let parsed = HtmlParserService.shared.parsePornstars(html)
+                .filter { isFemaleProfileName($0.name) }
+                .map { p in
+                    AccountSession.normalizedSubscription(ProfileResult(
+                        id: p.id, name: p.name, kind: .models,
+                        avatarURL: p.avatarURL, videoCountText: p.videoCountText,
+                        viewsText: p.viewsText, path: p.path
+                    ))
+                }
+            return parsed
         }
     }
 
@@ -1797,6 +1813,159 @@ final class ModernAPIService {
         let payload = try await data(with: req)
         AccountSession.shared.captureCurrentHTTPCookies()
         return (try? JSONSerialization.jsonObject(with: payload) as? [String: Any]) ?? [:]
+    }
+
+    // MARK: - V4.6.19 Suppression de l'historique (compte)
+
+    /// Supprime une vidéo de l'historique du compte. Best-effort : Pornhub n'expose pas
+    /// d'endpoint public documenté, on essaie les chemins connus avec le jeton CSRF.
+    /// Retourne `true` si le serveur a accepté la suppression.
+    func deleteHistoryEntry(viewKey: String) async -> Bool {
+        guard !viewKey.isEmpty, AccountSession.shared.isLoggedIn else { return false }
+        guard let anon = await fetchWatchPageInfo(for: viewKey, sendAuthCookies: false, allowRelogin: false),
+              anon.videoID > 0 else { return false }
+        guard let auth = await fetchNonWatchAuthContext(allowRelogin: true), auth.isLoggedIn else { return false }
+
+        let username = await ensureUsername()
+        let historyHTML = username.isEmpty ? "" : ((try? await accountHTML(path: "users/\(username)/videos/recent")) ?? "")
+        let token = auth.token.isEmpty ? (csrfToken(from: historyHTML) ?? "") : auth.token
+        guard !token.isEmpty else { return false }
+
+        var candidates: [String] = [
+            "/video/removeFromHistory",
+            "/video/deleteFromHistory",
+            "/video/unwatch",
+            "/video/history/delete",
+            "/users/\(username)/videos/recent/delete"
+        ]
+        // Découverte : chemins de suppression présents dans le HTML de l'historique.
+        if let discovered = Self.capture("data-[a-z-]*(?:delete|remove|history)[a-z-]*=\"([^\"]+)\"", in: historyHTML), !discovered.isEmpty {
+            candidates.insert(discovered, at: 0)
+        }
+        if let path = Self.capture("\"(/(?:video|users)/[A-Za-z0-9_./-]*(?:delete|removeFromHistory|unwatch)[A-Za-z0-9_./-]*)\"", in: historyHTML), !path.isEmpty {
+            candidates.insert(path, at: 0)
+        }
+        var seen = Set<String>()
+        let uniqueCandidates = candidates.filter { seen.insert($0).inserted }
+
+        let referer = "\(auth.origin)/users/\(username)/videos/recent"
+        let body: [String: Any] = [
+            "id": anon.videoID,
+            "video_id": anon.videoID,
+            "vkey": anon.vkey,
+            "viewkey": anon.vkey,
+            "viewKey": viewKey,
+            "token": token,
+            "toggle": "1"
+        ]
+        for path in uniqueCandidates {
+            if await postHistoryDelete(path: path, body: body, origin: auth.origin, referer: referer, liuId: auth.liuId, token: token) {
+                return true
+            }
+        }
+        return false
+    }
+
+    /// Tente de supprimer tout l'historique du compte, page par page (best-effort).
+    /// Retourne le nombre de vidéos supprimées côté serveur.
+    func deleteAllHistoryEntries() async -> Int {
+        guard AccountSession.shared.isLoggedIn else { return 0 }
+        let username = await ensureUsername()
+        guard !username.isEmpty, !username.contains("@") else { return 0 }
+        var allKeys: [String] = []
+        var seen = Set<String>()
+        var page = 1
+        while page <= 30 {
+            let fetched = (try? await accountVideos(section: .history, username: username, page: page)) ?? []
+            if fetched.isEmpty { break }
+            var added = 0
+            for v in fetched where seen.insert(v.videoID).inserted {
+                allKeys.append(v.videoID)
+                added += 1
+            }
+            if added == 0 { break }
+            page += 1
+        }
+        guard !allKeys.isEmpty else { return 0 }
+        var deleted = 0
+        for key in allKeys.prefix(200) {
+            if await deleteHistoryEntry(viewKey: key) { deleted += 1 }
+        }
+        return deleted
+    }
+
+    private func postHistoryDelete(path: String,
+                                   body: [String: Any],
+                                   origin: String,
+                                   referer: String,
+                                   liuId: String?,
+                                   token: String) async -> Bool {
+        guard let url = URL(string: path, relativeTo: URL(string: origin))?.absoluteURL else { return false }
+        // 1) JSON
+        if let ok = await historyDeleteRequest(url: url, jsonBody: body, origin: origin, referer: referer, liuId: liuId), ok {
+            return true
+        }
+        // 2) Formulaire classique (certains endpoints Pornhub attendent x-www-form-urlencoded)
+        var comps = URLComponents()
+        comps.queryItems = [
+            URLQueryItem(name: "id", value: "\(body["id"] ?? "")"),
+            URLQueryItem(name: "vkey", value: "\(body["vkey"] ?? "")"),
+            URLQueryItem(name: "viewkey", value: "\(body["viewkey"] ?? "")"),
+            URLQueryItem(name: "token", value: token),
+            URLQueryItem(name: "toggle", value: "1")
+        ]
+        if let form = comps.percentEncodedQuery {
+            return await historyDeleteRequest(url: url, formBody: form, origin: origin, referer: referer, liuId: liuId) ?? false
+        }
+        return false
+    }
+
+    /// Retourne nil si la requête n'a pas pu être interprétée, true/false sinon.
+    private func historyDeleteRequest(url: URL,
+                                      jsonBody: [String: Any]? = nil,
+                                      formBody: String? = nil,
+                                      origin: String,
+                                      referer: String,
+                                      liuId: String?) async -> Bool? {
+        var req = URLRequest(url: url)
+        req.httpMethod = "POST"
+        req.cachePolicy = .reloadIgnoringLocalCacheData
+        req.timeoutInterval = 20
+        if jsonBody != nil {
+            req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            req.setValue("application/json, text/plain, */*", forHTTPHeaderField: "Accept")
+            req.httpBody = try? JSONSerialization.data(withJSONObject: jsonBody ?? [:])
+        } else {
+            req.setValue("application/x-www-form-urlencoded; charset=UTF-8", forHTTPHeaderField: "Content-Type")
+            req.setValue("XMLHttpRequest", forHTTPHeaderField: "X-Requested-With")
+            req.httpBody = formBody?.data(using: .utf8)
+        }
+        req.setValue(userAgent, forHTTPHeaderField: "User-Agent")
+        req.setValue("fr-FR,fr;q=0.9,en;q=0.8", forHTTPHeaderField: "Accept-Language")
+        req.setValue(origin, forHTTPHeaderField: "Origin")
+        req.setValue(referer, forHTTPHeaderField: "Referer")
+        if let liuId = liuId, !liuId.isEmpty {
+            req.setValue(liuId, forHTTPHeaderField: "__m")
+        }
+        guard let (payload, http) = try? await dataWithResponse(with: req) else { return nil }
+        guard (200...299).contains(http.statusCode) else { return false }
+        if let json = (try? JSONSerialization.jsonObject(with: payload)) as? [String: Any] {
+            if let s = json["success"] as? Bool, !s { return false }
+            if let s = json["success"] as? String, s.lowercased() == "false" { return false }
+            if let s = json["success"] as? Int, s == 0 { return false }
+            if json["success"] != nil { return true }
+            if let err = json["error"] as? String, !err.isEmpty { return false }
+            if let ok = json["ok"] as? Bool { return ok }
+            return true
+        }
+        if let html = String(data: payload, encoding: .utf8), !html.isEmpty {
+            let lower = html.lowercased()
+            if lower.contains("<!doctype html") || lower.contains("<html") {
+                // Une page HTML (et non une réponse JSON) signifie que l'endpoint n'existe pas.
+                return false
+            }
+        }
+        return true
     }
 
     // MARK: - Favorites

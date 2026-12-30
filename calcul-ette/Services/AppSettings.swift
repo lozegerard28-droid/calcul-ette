@@ -120,6 +120,7 @@ final class AppSettings {
         static let hapticsEnabled = "v36.hapticsEnabled"
         // V4.6.18 — Mode incognito (fonctions désactivables/modifiables dans les Réglages)
         static let incognitoAccentBlack = "v4618.incognitoAccentBlack"
+        static let incognitoAutoDark = "v4619.incognitoAutoDark"
         static let incognitoHideAccountTab = "v4618.incognitoHideAccountTab"
         static let incognitoHideHistoryBanner = "v4618.incognitoHideHistoryBanner"
         static let incognitoDisableFavorites = "v4618.incognitoDisableFavorites"
@@ -152,6 +153,7 @@ final class AppSettings {
             Keys.hapticsEnabled: true,
             // V4.6.18 incognito
             Keys.incognitoAccentBlack: true,
+            Keys.incognitoAutoDark: true,
             Keys.incognitoHideAccountTab: true,
             Keys.incognitoHideHistoryBanner: true,
             Keys.incognitoDisableFavorites: true,
@@ -159,7 +161,7 @@ final class AppSettings {
             Keys.incognitoDisableSubscriptions: true,
             Keys.incognitoDisableRecording: true,
             Keys.incognitoDisableDownloads: true,
-            Keys.incognitoIconName: "eyeglasses.and.shield.lefthalf.filled"
+            Keys.incognitoIconName: "eye.slash.fill"
         ])
     }
 
@@ -347,6 +349,12 @@ final class AppSettings {
         set { defaults.set(newValue, forKey: Keys.incognitoAccentBlack); notifyChanged() }
     }
 
+    /// V4.6.19 : le mode incognito force automatiquement le thème sombre.
+    var incognitoAutoDark: Bool {
+        get { defaults.bool(forKey: Keys.incognitoAutoDark) }
+        set { defaults.set(newValue, forKey: Keys.incognitoAutoDark); notifyChanged() }
+    }
+
     /// Masque l'onglet Compte (favoris/historique/playlists/abonnements) en incognito.
     var incognitoHideAccountTab: Bool {
         get { defaults.bool(forKey: Keys.incognitoHideAccountTab) }
@@ -387,7 +395,11 @@ final class AppSettings {
 
     /// Nom du symbole SF (icône) du bouton incognito — personnalisable dans les Réglages.
     var incognitoIconName: String {
-        get { defaults.string(forKey: Keys.incognitoIconName) ?? "eyeglasses.and.shield.lefthalf.filled" }
+        get {
+            let stored = defaults.string(forKey: Keys.incognitoIconName) ?? "eye.slash.fill"
+            if !stored.isEmpty, UIImage(systemName: stored) != nil { return stored }
+            return "eye.slash.fill"
+        }
         set { defaults.set(newValue, forKey: Keys.incognitoIconName); notifyChanged() }
     }
 
@@ -409,6 +421,7 @@ final class AppSettings {
         defaults.set(true, forKey: Keys.hapticsEnabled)
         // V4.6.18 incognito — retour aux défauts
         defaults.set(true, forKey: Keys.incognitoAccentBlack)
+        defaults.set(true, forKey: Keys.incognitoAutoDark)
         defaults.set(true, forKey: Keys.incognitoHideAccountTab)
         defaults.set(true, forKey: Keys.incognitoHideHistoryBanner)
         defaults.set(true, forKey: Keys.incognitoDisableFavorites)
@@ -416,7 +429,7 @@ final class AppSettings {
         defaults.set(true, forKey: Keys.incognitoDisableSubscriptions)
         defaults.set(true, forKey: Keys.incognitoDisableRecording)
         defaults.set(true, forKey: Keys.incognitoDisableDownloads)
-        defaults.set("eyeglasses.and.shield.lefthalf.filled", forKey: Keys.incognitoIconName)
+        defaults.set("eye.slash.fill", forKey: Keys.incognitoIconName)
         ThemeManager.shared.mode = .system
         ThemeManager.shared.apply()
         notifyChanged()

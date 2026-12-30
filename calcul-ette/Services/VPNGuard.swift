@@ -294,7 +294,7 @@ final class VPNGuard: NSObject {
 final class TopBannerCenter {
     static let shared = TopBannerCenter()
 
-    enum Style { case warning, info, success, offline }
+    enum Style { case warning, info, success, offline, incognito }
 
     struct Action {
         let title: String
@@ -386,11 +386,13 @@ private final class BannerView: UIView {
 
         let tint: UIColor
         let symbol: String
+        let isIncognitoBanner = (style == .incognito)
         switch style {
         case .warning: tint = .systemRed; symbol = "shield.slash.fill"
         case .info: tint = ThemeManager.shared.accentColor; symbol = "info.circle.fill"
         case .success: tint = .systemGreen; symbol = "checkmark.circle.fill"
         case .offline: tint = .systemOrange; symbol = "wifi.slash"
+        case .incognito: tint = .systemPurple; symbol = IncognitoManager.shared.iconName
         }
 
         layer.cornerRadius = 18
@@ -399,8 +401,14 @@ private final class BannerView: UIView {
         layer.shadowOpacity = 0.22
         layer.shadowRadius = 16
         layer.shadowOffset = CGSize(width: 0, height: 6)
+        if isIncognitoBanner {
+            backgroundColor = UIColor(red: 0.09, green: 0.07, blue: 0.16, alpha: 0.96)
+            layer.borderWidth = 1
+            layer.borderColor = UIColor.systemPurple.withAlphaComponent(0.45).cgColor
+            layer.shadowOpacity = 0.45
+        }
 
-        let blur = UIVisualEffectView(effect: UIBlurEffect(style: .systemThickMaterial))
+        let blur = UIVisualEffectView(effect: UIBlurEffect(style: isIncognitoBanner ? .systemUltraThinMaterialDark : .systemThickMaterial))
         blur.translatesAutoresizingMaskIntoConstraints = false
         blur.layer.cornerRadius = 18
         blur.layer.cornerCurve = .continuous
@@ -421,13 +429,13 @@ private final class BannerView: UIView {
         let titleLabel = UILabel()
         titleLabel.text = title
         titleLabel.font = .systemFont(ofSize: 15, weight: .bold)
-        titleLabel.textColor = .label
+        titleLabel.textColor = isIncognitoBanner ? .white : .label
         titleLabel.numberOfLines = 1
 
         let messageLabel = UILabel()
         messageLabel.text = message
         messageLabel.font = .systemFont(ofSize: 13)
-        messageLabel.textColor = .secondaryLabel
+        messageLabel.textColor = isIncognitoBanner ? UIColor.white.withAlphaComponent(0.78) : .secondaryLabel
         messageLabel.numberOfLines = 3
         messageLabel.isHidden = (message ?? "").isEmpty
 
@@ -437,7 +445,7 @@ private final class BannerView: UIView {
 
         let close = UIButton(type: .system)
         close.setImage(UIImage(systemName: "xmark", withConfiguration: UIImage.SymbolConfiguration(pointSize: 12, weight: .bold)), for: .normal)
-        close.tintColor = .secondaryLabel
+        close.tintColor = isIncognitoBanner ? UIColor.white.withAlphaComponent(0.75) : .secondaryLabel
         close.translatesAutoresizingMaskIntoConstraints = false
         close.addTarget(self, action: #selector(closeTap), for: .touchUpInside)
         close.accessibilityLabel = "Fermer"
@@ -464,7 +472,7 @@ private final class BannerView: UIView {
                 cfg.cornerStyle = .capsule
                 cfg.buttonSize = .small
                 cfg.baseBackgroundColor = tint
-                cfg.baseForegroundColor = i == 0 ? .white : tint
+                cfg.baseForegroundColor = i == 0 ? .white : (isIncognitoBanner ? .white : tint)
                 let b = UIButton(configuration: cfg)
                 b.tag = i
                 b.addTarget(self, action: #selector(actionTap(_:)), for: .touchUpInside)

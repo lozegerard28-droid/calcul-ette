@@ -103,6 +103,13 @@ final class HomeViewController: UIViewController {
         return b
     }()
 
+    /// V4.6.19 : bandeau incognito intégré à l'en-tête (change la disposition en incognito).
+    private let incognitoBanner = UIView()
+    private let incognitoBannerIcon = UIImageView()
+    private let incognitoBannerLabel = UILabel()
+    private var incognitoBannerHeight: NSLayoutConstraint?
+    private var incognitoBannerTop: NSLayoutConstraint?
+
     private let statusLabel: UILabel = {
         let l = UILabel()
         l.translatesAutoresizingMaskIntoConstraints = false
@@ -133,12 +140,13 @@ final class HomeViewController: UIViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        view.backgroundColor = .systemGroupedBackground
+        view.backgroundColor = ThemeManager.shared.backgroundColor
         setupHeader()
         setupCollectionView()
         setupStatusViews()
         loadTrending()
         NotificationCenter.default.addObserver(self, selector: #selector(onAccentChanged), name: .didChangeAccentColor, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(onAppSettingsChanged), name: .didUpdateAppSettings, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(onIncognitoStateChanged), name: IncognitoManager.didChange, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(onLocalDataChanged), name: .didUpdatePlaybackPositions, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(onLocalDataChanged), name: .didUpdateWatchHistory, object: nil)
@@ -166,6 +174,10 @@ final class HomeViewController: UIViewController {
     }
 
     private func updateSubtitle() {
+        if IncognitoManager.shared.isActive {
+            subtitleLabel.text = "Navigation privée · aucune trace"
+            return
+        }
         switch offlineContext {
         case .none: subtitleLabel.text = "Tendances du jour"
         case .noNetwork: subtitleLabel.text = "Hors ligne · vos vidéos téléchargées"
@@ -179,11 +191,14 @@ final class HomeViewController: UIViewController {
         let byID = Dictionary(history.map { ($0.videoID, $0) }, uniquingKeysWith: { a, _ in a })
         let offline = OfflineDownloadManager.shared.completedEntries
         let offlineByID = Dictionary(offline.map { ($0.id, $0.video) }, uniquingKeysWith: { a, _ in a })
-        let continueVideos = PlaybackPositionStore.shared.inProgressIDs()
-            .compactMap { byID[$0] ?? offlineByID[$0] }
-            .prefix(20)
-        if !continueVideos.isEmpty {
-            secs.append(TrendingSection(title: "Continuer à regarder", videos: Array(continueVideos), kind: .recentlyFeatured))
+        // V4.6.19 : en incognito, aucune rangée issue de l'historique local (discrétion).
+        if !IncognitoManager.shared.isActive {
+            let continueVideos = PlaybackPositionStore.shared.inProgressIDs()
+                .compactMap { byID[$0] ?? offlineByID[$0] }
+                .prefix(20)
+            if !continueVideos.isEmpty {
+                secs.append(TrendingSection(title: "Continuer à regarder", videos: Array(continueVideos), kind: .recentlyFeatured))
+            }
         }
         // V43.4 : vidéos hors ligne sur l'accueil UNIQUEMENT sans connexion ou sans VPN (en premier).
         let context = offlineContext
@@ -222,17 +237,25 @@ final class HomeViewController: UIViewController {
         NotificationCenter.default.removeObserver(self)
     }
 
+    @objc private func onAppSettingsChanged() {
+        updateColors()
+        onIncognitoStateChanged()
+    }
+
     @objc private func onAccentChanged() {
         let accent = ThemeManager.shared.accentColor
         themeButton.tintColor = accent
         settingsButton.tintColor = accent
         quickLockButton.tintColor = accent
-        // V4.6.18 : l'icône incognito suit l'accent (ou reste noire si incognito actif).
-        incognitoButton.tintColor = IncognitoManager.shared.isActive ? .black : accent
+        // V4.6.19 : l'icône incognito suit l'accent dynamique (blanc en sombre).
+        incognitoButton.tintColor = accent
+        incognitoBannerIcon.tintColor = accent
         refreshControl.tintColor = accent
         var rCfg = retryButton.configuration
-        rCfg?.baseBackgroundColor = accent
+        rCfg?.baseBackgroundColor = ThemeManager.shared.accentBackgroundColor
+        rCfg?.baseForegroundColor = ThemeManager.shared.accentForegroundColor
         retryButton.configuration = rCfg
+        updateColors()
         collectionView?.reloadData()
     }
 
@@ -254,6 +277,45 @@ final class HomeViewController: UIViewController {
         headerView.addSubview(themeButton)
         headerView.addSubview(incognitoButton)
         headerView.addSubview(settingsButton)
+
+        // V4.6.19 : bandeau incognito (visible uniquement en mode incognito).
+        incognitoBanner.translatesAutoresizingMaskIntoConstraints = false
+        incognitoBanner.layer.cornerRadius = 12
+        incognitoBanner.layer.cornerCurve = .continuous
+        incognitoBanner.clipsToBounds = true
+        incognitoBanner.isHidden = true
+        incognitoBannerIcon.translatesAutoresizingMaskIntoConstraints = false
+        incognitoBannerIcon.contentMode = .scaleAspectFit
+        incognitoBannerLabel.translatesAutoresizingMaskIntoConstraints = false
+        incognitoBannerLabel.font = .systemFont(ofSize: 13, weight: .semibold)
+        incognitoBannerLabel.textColor = .white
+        incognitoBannerLabel.text = "Navigation privée · rien n'est enregistré"
+        incognitoBannerLabel.numberOfLines = 1
+        incognitoBannerLabel.adjustsFontSizeToFitWidth = true
+        incognitoBannerLabel.minimumScaleFactor = 0.8
+        incognitoBanner.addSubview(incognitoBannerIcon)
+        incognitoBanner.addSubview(incognitoBannerLabel)
+        headerView.addSubview(incognitoBanner)
+
+        let bannerHeight = incognitoBanner.heightAnchor.constraint(equalToConstant: 0)
+        let bannerTop = incognitoBanner.topAnchor.constraint(equalTo: searchButton.bottomAnchor, constant: 0)
+        incognitoBannerHeight = bannerHeight
+        incognitoBannerTop = bannerTop
+        NSLayoutConstraint.activate([
+            bannerTop,
+            incognitoBanner.leadingAnchor.constraint(equalTo: headerView.leadingAnchor, constant: 20),
+            incognitoBanner.trailingAnchor.constraint(equalTo: headerView.trailingAnchor, constant: -20),
+            bannerHeight,
+
+            incognitoBannerIcon.leadingAnchor.constraint(equalTo: incognitoBanner.leadingAnchor, constant: 12),
+            incognitoBannerIcon.centerYAnchor.constraint(equalTo: incognitoBanner.centerYAnchor),
+            incognitoBannerIcon.widthAnchor.constraint(equalToConstant: 18),
+            incognitoBannerIcon.heightAnchor.constraint(equalToConstant: 18),
+
+            incognitoBannerLabel.leadingAnchor.constraint(equalTo: incognitoBannerIcon.trailingAnchor, constant: 8),
+            incognitoBannerLabel.trailingAnchor.constraint(equalTo: incognitoBanner.trailingAnchor, constant: -12),
+            incognitoBannerLabel.centerYAnchor.constraint(equalTo: incognitoBanner.centerYAnchor)
+        ])
 
         NSLayoutConstraint.activate([
             headerView.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
@@ -292,7 +354,8 @@ final class HomeViewController: UIViewController {
             searchButton.leadingAnchor.constraint(equalTo: headerView.leadingAnchor, constant: 20),
             searchButton.trailingAnchor.constraint(equalTo: headerView.trailingAnchor, constant: -20),
             searchButton.heightAnchor.constraint(equalToConstant: 46),
-            searchButton.bottomAnchor.constraint(equalTo: headerView.bottomAnchor, constant: -8)
+
+            incognitoBanner.bottomAnchor.constraint(equalTo: headerView.bottomAnchor, constant: -8)
         ])
 
         searchButton.addTarget(self, action: #selector(onSearchTap), for: .touchUpInside)
@@ -302,17 +365,35 @@ final class HomeViewController: UIViewController {
         incognitoButton.addTarget(self, action: #selector(onIncognitoTap), for: .touchUpInside)
     }
 
-    /// V4.6.18 : icône incognito — actif = noir, inactif = accent ; toggle sur appui.
+    /// V4.6.19 : icône incognito — confirmation avant d'entrer ou de sortir.
     @objc private func onIncognitoTap() {
-        IncognitoManager.shared.toggle()
+        IncognitoManager.shared.confirmToggle(on: !IncognitoManager.shared.isActive, from: self)
     }
 
-    /// V4.6.18 : reflète l'état incognito (icône + couleur) et l'icône personnalisée.
+    /// V4.6.19 : reflète l'état incognito (icône, fond, bandeau, titres, disposition).
     @objc private func onIncognitoStateChanged() {
         let active = IncognitoManager.shared.isActive
+        let accent = ThemeManager.shared.accentColor
         incognitoButton.setImage(IncognitoManager.shared.icon(pointSize: 19, weight: .medium), for: .normal)
-        incognitoButton.tintColor = active ? .black : ThemeManager.shared.accentColor
+        incognitoButton.tintColor = accent
         incognitoButton.alpha = active ? 1.0 : 0.9
+
+        incognitoBanner.isHidden = !active
+        incognitoBannerHeight?.constant = active ? 42 : 0
+        incognitoBannerTop?.constant = active ? 10 : 0
+        incognitoBannerIcon.image = IncognitoManager.shared.icon(pointSize: 16, weight: .semibold)
+        incognitoBannerIcon.tintColor = accent
+
+        titleLabel.text = active ? "Incognito" : "calcul'ette"
+        subtitleLabel.text = active ? "Navigation privée · aucune trace" : "Tendances du jour"
+        var cfg = searchButton.configuration
+        cfg?.title = active ? "Rechercher en incognito…" : "Rechercher vidéos, stars, chaînes…"
+        searchButton.configuration = cfg
+
+        updateColors()
+        rebuildLocalSections()
+        collectionView?.reloadData()
+        view.layoutIfNeeded()
     }
 
     private func setupCollectionView() {
@@ -406,11 +487,12 @@ final class HomeViewController: UIViewController {
 
     @objc private func onSearchTap() {
         ThemeManager.shared.haptic()
+        if let tabs = tabBarController as? TabBarController, tabs.selectTab(rootClass: SearchViewController.self) {
+            return
+        }
         if let vcs = tabBarController?.viewControllers,
            let idx = vcs.firstIndex(where: { ($0 as? UINavigationController)?.viewControllers.first is SearchViewController }) {
             tabBarController?.selectedIndex = idx
-        } else {
-            tabBarController?.selectedIndex = 3
         }
     }
 
@@ -455,11 +537,23 @@ final class HomeViewController: UIViewController {
     @objc private func onRefresh() { loadTrending() }
 
     private func updateColors() {
-        view.backgroundColor = .systemGroupedBackground
+        let incognito = IncognitoManager.shared.isActive
+        view.backgroundColor = ThemeManager.shared.backgroundColor
+        headerView.backgroundColor = ThemeManager.shared.backgroundColor
         titleLabel.textColor = .label
         subtitleLabel.textColor = .secondaryLabel
-        searchButton.backgroundColor = .secondarySystemGroupedBackground
-        collectionView.reloadData()
+        searchButton.backgroundColor = ThemeManager.shared.cardColor
+        if incognito {
+            incognitoBanner.backgroundColor = UIColor(red: 0.16, green: 0.10, blue: 0.27, alpha: 1.0)
+            incognitoBanner.layer.borderWidth = 1
+            incognitoBanner.layer.borderColor = UIColor.systemPurple.withAlphaComponent(0.5).cgColor
+            titleLabel.font = .systemFont(ofSize: 34, weight: .heavy)
+        } else {
+            incognitoBanner.backgroundColor = .clear
+            incognitoBanner.layer.borderWidth = 0
+            titleLabel.font = .systemFont(ofSize: 34, weight: .bold)
+        }
+        collectionView?.reloadData()
     }
 
     private func loadTrending() {

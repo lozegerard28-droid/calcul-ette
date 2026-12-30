@@ -1506,6 +1506,11 @@ final class ShortiesViewController: UIViewController, UIGestureRecognizerDelegat
     }
 
     private func toggleFavorite(for item: ModernAPIService.ShortieItem, in cell: ShortiePageCell) {
+        // V4.6.19 : favoris désactivés en incognito (aucune écriture locale ni compte).
+        guard !IncognitoManager.shared.isFeatureDisabled(.favorites) else {
+            showToast("Favoris désactivés en incognito")
+            return
+        }
         ThemeManager.shared.haptic(.medium)
         let v = item.asVideo
         let wasSaved = UserBookmarks.shared.checkVideoBookmarksContain(v)

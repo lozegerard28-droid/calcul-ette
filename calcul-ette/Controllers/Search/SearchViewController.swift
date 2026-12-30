@@ -26,6 +26,8 @@ final class SearchViewController: UIViewController {
 
     private let suggestionsContainer = UIView()
     private let suggestionsTable = UITableView(frame: .zero, style: .insetGrouped)
+    private let bottomSpinner = UIActivityIndicatorView(style: .medium)
+    private var lastLoadMoreAttempt = Date.distantPast
 
     private let statusLabel: UILabel = {
         let l = UILabel()
@@ -70,7 +72,7 @@ final class SearchViewController: UIViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        view.backgroundColor = .systemGroupedBackground
+        view.backgroundColor = ThemeManager.shared.backgroundColor
         setupNavigation()
         setupKindControl()
         setupCollectionView()
@@ -78,6 +80,9 @@ final class SearchViewController: UIViewController {
         setupStatusLabel()
         applyPresets()
         NotificationCenter.default.addObserver(self, selector: #selector(onAccentChanged), name: .didChangeAccentColor, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(onAppSettingsChanged), name: .didUpdateAppSettings, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(onAppSettingsChanged), name: IncognitoManager.didChange, object: nil)
+        updateTheme()
     }
 
     deinit {
@@ -85,12 +90,31 @@ final class SearchViewController: UIViewController {
     }
 
     @objc private func onAccentChanged() {
+        updateTheme()
+        collectionView?.reloadData()
+        suggestionsTable.reloadData()
+    }
+
+    @objc private func onAppSettingsChanged() {
+        updateTheme()
+        collectionView?.reloadData()
+        suggestionsTable.reloadData()
+    }
+
+    /// V4.6.19 : fond et textes distincts en incognito.
+    private func updateTheme() {
         let accent = ThemeManager.shared.accentColor
+        let bg = ThemeManager.shared.backgroundColor
+        view.backgroundColor = bg
+        kindContainer.backgroundColor = bg
+        suggestionsContainer.backgroundColor = bg
+        suggestionsTable.backgroundColor = bg
         navigationController?.navigationBar.tintColor = accent
         searchController.searchBar.tintColor = accent
         refreshControl.tintColor = accent
-        collectionView?.reloadData()
-        suggestionsTable.reloadData()
+        bottomSpinner.color = accent
+        let incognito = IncognitoManager.shared.isActive
+        searchController.searchBar.placeholder = incognito ? "Rechercher en incognito…" : "Vidéos, stars, modèles, chaînes…"
     }
 
     func scrollToTopIfPossible() {
@@ -175,11 +199,17 @@ final class SearchViewController: UIViewController {
         collectionView.refreshControl = refreshControl
 
         view.addSubview(collectionView)
+        bottomSpinner.translatesAutoresizingMaskIntoConstraints = false
+        bottomSpinner.hidesWhenStopped = true
+        view.addSubview(bottomSpinner)
         NSLayoutConstraint.activate([
             collectionView.topAnchor.constraint(equalTo: kindContainer.bottomAnchor),
             collectionView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             collectionView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-            collectionView.bottomAnchor.constraint(equalTo: view.bottomAnchor)
+            collectionView.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+
+            bottomSpinner.centerXAnchor.constraint(equalTo: view.centerXAnchor),
+            bottomSpinner.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -10)
         ])
 
         dataSource = UICollectionViewDiffableDataSource<Int, String>(collectionView: collectionView) { [weak self] cv, ip, id in
@@ -432,7 +462,8 @@ final class SearchViewController: UIViewController {
         currentQuery = term
         generation += 1
         let gen = generation
-        let pageToLoad = page
+        // V4.6.19 scroll infini : la page n'avance qu'après un chargement réussi.
+        let pageToLoad = reset ? 1 : page + 1
         let searchMode = mode
         let currentKindIndex = kindIndex
         let kind = kindForIndex(currentKindIndex)
@@ -443,6 +474,7 @@ final class SearchViewController: UIViewController {
             showEmptyState("Chargement…")
         } else {
             statusLabel.isHidden = true
+            bottomSpinner.startAnimating()
         }
 
         Task { [weak self] in
@@ -455,7 +487,10 @@ final class SearchViewController: UIViewController {
                         let known = Set(self.videos.map { $0.videoID })
                         let unique = found.filter { !known.contains($0.videoID) }
                         self.videos.append(contentsOf: unique)
-                        self.lastPageReached = found.count < 16 || unique.isEmpty
+                        self.page = pageToLoad
+                        // V4.6.19 : on continue jusqu'à ce que le serveur ne renvoie plus rien
+                        // (ou qu'une page ne contienne que des doublons).
+                        self.lastPageReached = found.isEmpty || unique.isEmpty || pageToLoad >= 100
                         self.finishLoading()
                     }
                 } else if term.isEmpty {
@@ -465,7 +500,8 @@ final class SearchViewController: UIViewController {
                         let known = Set(self.profiles.map { $0.id })
                         let unique = found.filter { !known.contains($0.id) }
                         self.profiles.append(contentsOf: unique)
-                        self.lastPageReached = found.count < 16 || unique.isEmpty
+                        self.page = pageToLoad
+                        self.lastPageReached = found.isEmpty || unique.isEmpty || pageToLoad >= 100
                         self.finishLoading()
                     }
                 } else {
@@ -480,7 +516,8 @@ final class SearchViewController: UIViewController {
                         let known = Set(self.profiles.map { $0.id })
                         let unique = found.filter { !known.contains($0.id) }
                         self.profiles.append(contentsOf: unique)
-                        self.lastPageReached = found.count < 16 || unique.isEmpty
+                        self.page = pageToLoad
+                        self.lastPageReached = found.isEmpty || unique.isEmpty || pageToLoad >= 100
                         self.finishLoading()
                     }
                 }
@@ -498,6 +535,7 @@ final class SearchViewController: UIViewController {
 
     private func finishLoading() {
         loading = false
+        bottomSpinner.stopAnimating()
         refreshControl.endRefreshing()
         if !isEditingQuery || !searchController.searchBar.isFirstResponder {
             suggestionsContainer.isHidden = true
@@ -762,14 +800,28 @@ extension SearchViewController: UICollectionViewDelegate {
 
     func scrollViewDidScroll(_ scrollView: UIScrollView) {
         guard scrollView === collectionView else { return }
+        loadMoreIfNeeded(scrollView)
+    }
+
+    func collectionView(_ collectionView: UICollectionView, willDisplay cell: UICollectionViewCell, forItemAt indexPath: IndexPath) {
+        // V4.6.19 : charge la page suivante même sans geste de scroll (écrans courts).
+        let count = showsVideos ? videos.count : profiles.count
+        guard count > 0, indexPath.item >= count - 6 else { return }
+        loadMoreIfNeeded(collectionView)
+    }
+
+    /// V4.6.19 : déclencheur unique de pagination pour vidéos et profils.
+    private func loadMoreIfNeeded(_ scrollView: UIScrollView) {
         guard !loading, !lastPageReached else { return }
         if showsVideos && currentQuery.isEmpty && filters.category == nil { return }
-        guard scrollView.contentSize.height > scrollView.bounds.height else { return }
-        let threshold = scrollView.contentSize.height - scrollView.bounds.height - 300
-        if scrollView.contentOffset.y > threshold {
-            page += 1
-            performSearch(reset: false)
+        guard Date().timeIntervalSince(lastLoadMoreAttempt) > 0.6 else { return }
+        if scrollView.contentSize.height > scrollView.bounds.height {
+            let threshold = scrollView.contentSize.height - scrollView.bounds.height - 300
+            guard scrollView.contentOffset.y > threshold else { return }
         }
+        // Si le contenu ne remplit pas l'écran mais que d'autres pages existent, on continue.
+        lastLoadMoreAttempt = Date()
+        performSearch(reset: false)
     }
 }
 
@@ -802,7 +854,7 @@ extension SearchViewController: UITableViewDataSource, UITableViewDelegate {
             config.imageProperties.tintColor = ThemeManager.shared.accentColor
         }
         cell.contentConfiguration = config
-        cell.backgroundColor = .secondarySystemGroupedBackground
+        cell.backgroundColor = ThemeManager.shared.cardColor
         return cell
     }
 

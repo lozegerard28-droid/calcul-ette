@@ -2,9 +2,10 @@
 //  TabBarController_V41.swift
 //  calcul'ette
 //
-//  V41 (bêta) : démarre la vérification du VPN externe (en arrière-plan, alerte après
-//  déverrouillage), le moniteur réseau, les téléchargements hors ligne, et affiche un
-//  bandeau « Vous êtes hors ligne › Mes vidéos hors ligne » façon Netflix.
+//  V4.6.19 : en incognito, l'onglet Suggestions disparaît (Accueil, Shorties,
+//  Recherche, et Compte si non masqué). Les index ne sont plus fixes : chaque
+//  onglet est retrouvé par sa classe, ce qui évite les mauvais index quand la
+//  barre change de composition. La barre prend un style sombre distinct.
 //
 //  V39: 5-tab native Apple HIG Tab Bar:
 //    0. Accueil      (Tendances & découverte — rangées horizontales)
@@ -25,7 +26,6 @@ final class TabBarController: UITabBarController, UITabBarControllerDelegate {
     static let searchIndex = 3
     static let accountIndex = 4
 
-    // V4.6.18 : références aux nav pour rebuildTabs (masquage de l'onglet Compte en incognito).
     private var homeNav: UINavigationController?
     private var suggestionsNav: UINavigationController?
     private var shortiesNav: UINavigationController?
@@ -55,6 +55,10 @@ final class TabBarController: UITabBarController, UITabBarControllerDelegate {
                                                name: .didUpdateAppSettings,
                                                object: nil)
         NotificationCenter.default.addObserver(self,
+                                               selector: #selector(onSettingsChanged),
+                                               name: .didChangeAccentColor,
+                                               object: nil)
+        NotificationCenter.default.addObserver(self,
                                                selector: #selector(onIncognitoChanged),
                                                name: IncognitoManager.didChange,
                                                object: nil)
@@ -62,10 +66,16 @@ final class TabBarController: UITabBarController, UITabBarControllerDelegate {
 
     @objc private func onIncognitoChanged() {
         rebuildTabs()
-        // V4.6.18 : masque le bandeau historique / hors ligne pendant l'incognito.
+        // V4.6.19 : en entrant en incognito, le bandeau historique / hors ligne disparaît.
         if IncognitoManager.shared.shouldHideHistoryBanner {
             TopBannerCenter.shared.dismiss(id: "offline")
         }
+        // V4.6.19 : à la sortie, on force le rechargement de l'historique du compte.
+        if !IncognitoManager.shared.isActive, let nav = accountNav,
+           let account = nav.viewControllers.first as? AccountTabsViewController {
+            account.reloadAfterIncognitoExit()
+        }
+        setupAppearance()
     }
 
     deinit {
@@ -94,7 +104,6 @@ final class TabBarController: UITabBarController, UITabBarControllerDelegate {
         let connected = NetworkStatus.shared.isConnected
         defer { lastKnownConnected = connected }
         if !connected {
-            // V4.6.18 : pas de bandeau historique / hors ligne pendant l'incognito.
             guard AppSettings.shared.offlineBanner, !IncognitoManager.shared.shouldHideHistoryBanner else { return }
             if lastKnownConnected || !TopBannerCenter.shared.isShowing(id: "offline") {
                 offlineBannerPending = true
@@ -139,14 +148,14 @@ final class TabBarController: UITabBarController, UITabBarControllerDelegate {
 
     /// Ouvre Compte › Vidéos hors ligne depuis n'importe où.
     func openOfflineVideos() {
-        // V4.6.18 : l'onglet Compte étant masqué en incognito, on ne peut ouvrir les vidéos hors ligne.
         guard !IncognitoManager.shared.shouldHideAccountTab else { return }
         let open = { [weak self] in
-            guard let self = self else { return }
-            self.selectedIndex = TabBarController.accountIndex
+            guard let self = self, let nav = self.accountNav else { return }
+            if let idx = self.viewControllers?.firstIndex(of: nav) {
+                self.selectedIndex = idx
+            }
             self.setupAppearance()
-            if let nav = self.viewControllers?[TabBarController.accountIndex] as? UINavigationController,
-               let account = nav.viewControllers.first as? AccountTabsViewController {
+            if let account = nav.viewControllers.first as? AccountTabsViewController {
                 account.loadViewIfNeeded()
                 account.openOfflineVideos(animated: true)
             }
@@ -156,6 +165,20 @@ final class TabBarController: UITabBarController, UITabBarControllerDelegate {
         } else {
             open()
         }
+    }
+
+    /// V4.6.19 : sélectionne l'onglet dont le contrôleur racine est de la classe demandée.
+    func selectTab(rootClass: AnyClass) -> Bool {
+        guard let controllers = viewControllers else { return false }
+        for (idx, vc) in controllers.enumerated() {
+            if let nav = vc as? UINavigationController, let root = nav.viewControllers.first,
+               type(of: root) == rootClass {
+                selectedIndex = idx
+                setupAppearance()
+                return true
+            }
+        }
+        return false
     }
 
     private func setupTabs() {
@@ -210,31 +233,43 @@ final class TabBarController: UITabBarController, UITabBarControllerDelegate {
         tabBar.isHidden = false
     }
 
-    /// V4.6.18 : en incognito (si activé dans les Réglages), l'onglet Compte est retiré de
-    /// la barre. Les contrôles sont conservés pour ne pas perdre leur état à la sortie.
+    /// V4.6.19 : en incognito, Suggestions disparaît toujours ; Compte disparaît si
+    /// l'option est activée. L'onglet sélectionné est conservé quand il existe encore.
     private func rebuildTabs() {
+        let previous = selectedViewController
+        let incognito = IncognitoManager.shared.isActive
         var controllers: [UIViewController] = []
         if let h = homeNav { controllers.append(h) }
-        if let s = suggestionsNav { controllers.append(s) }
+        if !IncognitoManager.shared.shouldHideSuggestionsTab, let s = suggestionsNav {
+            controllers.append(s)
+        }
         if let sh = shortiesNav { controllers.append(sh) }
         if let se = searchNav { controllers.append(se) }
         if !IncognitoManager.shared.shouldHideAccountTab, let a = accountNav {
             controllers.append(a)
         }
         setViewControllers(controllers, animated: false)
-        // Ajuste l'index sélectionné si l'onglet Compte vient de disparaître.
-        if IncognitoManager.shared.shouldHideAccountTab && selectedIndex >= controllers.count {
+        if let previous = previous, let idx = controllers.firstIndex(of: previous) {
+            selectedIndex = idx
+        } else if incognito || selectedIndex >= controllers.count {
             selectedIndex = 0
         }
         setupAppearance()
     }
 
     private var isShortiesSelected: Bool {
-        selectedIndex == TabBarController.shortiesIndex
+        guard let nav = selectedViewController as? UINavigationController,
+              let root = nav.viewControllers.first else { return false }
+        return root is ShortiesViewController
+    }
+
+    private var isIncognitoAppearance: Bool {
+        IncognitoManager.shared.isActive
     }
 
     private func setupAppearance() {
         let appearance = UITabBarAppearance()
+        let incognito = isIncognitoAppearance
         let selectedColor = ThemeManager.shared.accentColor
         let unselectedColor: UIColor
 
@@ -245,18 +280,17 @@ final class TabBarController: UITabBarController, UITabBarControllerDelegate {
 
         if liquidGlass {
             // iOS 26+ : barre d'onglets Liquid Glass native (flottante, translucide).
-            // Aucun fond opaque, sinon iOS remplace le verre par un aplat.
             appearance.configureWithDefaultBackground()
-            tabBar.overrideUserInterfaceStyle = isShortiesSelected ? .dark : .unspecified
-            unselectedColor = isShortiesSelected ? UIColor.white.withAlphaComponent(0.7) : UIColor.secondaryLabel
-        } else if isShortiesSelected {
+            tabBar.overrideUserInterfaceStyle = (isShortiesSelected || incognito) ? .dark : .unspecified
+            unselectedColor = (isShortiesSelected || incognito) ? UIColor.white.withAlphaComponent(0.7) : UIColor.secondaryLabel
+        } else if isShortiesSelected || incognito {
             appearance.configureWithOpaqueBackground()
-            appearance.backgroundColor = .black
+            appearance.backgroundColor = incognito ? UIColor(red: 0.05, green: 0.05, blue: 0.09, alpha: 1.0) : .black
             appearance.shadowColor = UIColor.white.withAlphaComponent(0.08)
             unselectedColor = UIColor.white.withAlphaComponent(0.6)
         } else {
             appearance.configureWithDefaultBackground()
-            unselectedColor = UIColor.secondaryLabel
+            unselectedColor = .secondaryLabel
         }
 
         for itemAppearance in [appearance.stackedLayoutAppearance,
@@ -269,7 +303,6 @@ final class TabBarController: UITabBarController, UITabBarControllerDelegate {
         }
 
         if liquidGlass {
-            // Laisse iOS gérer le matériau Liquid Glass ; seules les couleurs des éléments changent.
             tabBar.standardAppearance = appearance
             tabBar.scrollEdgeAppearance = nil
         } else {
@@ -282,6 +315,7 @@ final class TabBarController: UITabBarController, UITabBarControllerDelegate {
         tabBar.tintColor = selectedColor
         tabBar.unselectedItemTintColor = unselectedColor
         setNeedsStatusBarAppearanceUpdate()
+        tabBar.setNeedsLayout()
     }
 
     // MARK: - UITabBarControllerDelegate

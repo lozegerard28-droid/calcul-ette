@@ -19,6 +19,7 @@ final class UserBookmarks {
     private let videoKey = "savedVideos"
     private let starKey = "savedStars"
     private let historyKey = "watchedVideos_V39"
+    private let hiddenHistoryKey = "hiddenHistoryIDs_V4619"
     private let maxHistoryCount = 250
 
     // MARK: - Bookmarks / Favorites
@@ -59,6 +60,8 @@ final class UserBookmarks {
         guard !video.videoID.isEmpty else { return }
         // V4.6.17 Incognito : aucun historique de visionnage local (rien n'est écrit).
         guard !IncognitoManager.shared.isActive else { return }
+        // V4.6.19 : revoir une vidéo supprimée de l'historique la fait réapparaître.
+        removeHiddenHistoryIDs([video.videoID])
         var list = getWatchedVideos()
         list.removeAll { $0.videoID == video.videoID }
         list.insert(video, at: 0)
@@ -79,11 +82,71 @@ final class UserBookmarks {
         return videos
     }
 
-    func clearWatchedVideos() {
+    /// V4.6.19 : supprime tout l'historique local et masque aussi les entrées du compte
+    /// déjà supprimées (pour qu'elles ne réapparaissent pas si le serveur les renvoie).
+    func clearWatchedVideos(hiding ids: [String] = []) {
+        let localIDs = getWatchedVideos().map { $0.videoID }
+        let all = Set(localIDs + ids).filter { !$0.isEmpty }
+        if !all.isEmpty { addHiddenHistoryIDs(Array(all)) }
         UserDefaults.standard.removeObject(forKey: historyKey)
         DispatchQueue.main.async {
             NotificationCenter.default.post(name: .didUpdateWatchHistory, object: nil)
         }
+    }
+
+    // MARK: - V4.6.19 Suppression d'une entrée d'historique
+
+    func removeWatchedVideo(_ video: Video) {
+        guard !video.videoID.isEmpty else { return }
+        removeWatchedVideo(id: video.videoID)
+    }
+
+    /// Supprime une vidéo de l'historique local (et la masque localement si le
+    /// serveur la renvoie encore après une suppression de compte impossible).
+    func removeWatchedVideo(id: String) {
+        guard !id.isEmpty else { return }
+        var list = getWatchedVideos()
+        let before = list.count
+        list.removeAll { $0.videoID == id }
+        if list.isEmpty {
+            UserDefaults.standard.removeObject(forKey: historyKey)
+        } else if let data = try? JSONEncoder().encode(list) {
+            UserDefaults.standard.set(data, forKey: historyKey)
+        }
+        addHiddenHistoryIDs([id])
+        if list.count != before {
+            DispatchQueue.main.async {
+                NotificationCenter.default.post(name: .didUpdateWatchHistory, object: nil)
+            }
+        }
+    }
+
+    func isHistoryHidden(id: String) -> Bool {
+        hiddenHistoryIDs().contains(id)
+    }
+
+    func filterHiddenHistory(_ videos: [Video]) -> [Video] {
+        let hidden = hiddenHistoryIDs()
+        guard !hidden.isEmpty else { return videos }
+        return videos.filter { !hidden.contains($0.videoID) }
+    }
+
+    private func hiddenHistoryIDs() -> Set<String> {
+        Set(UserDefaults.standard.stringArray(forKey: hiddenHistoryKey) ?? [])
+    }
+
+    private func addHiddenHistoryIDs(_ ids: [String]) {
+        var set = hiddenHistoryIDs()
+        for id in ids where !id.isEmpty { set.insert(id) }
+        if set.count > 2000 { set = Set(Array(set).suffix(2000)) }
+        UserDefaults.standard.set(Array(set), forKey: hiddenHistoryKey)
+    }
+
+    private func removeHiddenHistoryIDs(_ ids: [String]) {
+        var set = hiddenHistoryIDs()
+        guard !set.isEmpty else { return }
+        for id in ids { set.remove(id) }
+        UserDefaults.standard.set(Array(set), forKey: hiddenHistoryKey)
     }
 
     // MARK: - Star Bookmarks

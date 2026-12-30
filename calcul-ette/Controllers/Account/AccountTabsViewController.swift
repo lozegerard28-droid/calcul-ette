@@ -58,7 +58,7 @@ final class AccountTabsViewController: UIViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        view.backgroundColor = .systemGroupedBackground
+        view.backgroundColor = ThemeManager.shared.backgroundColor
         title = screenTitle ?? "Mon compte"
         navigationItem.largeTitleDisplayMode = .never
         setupOfflineCard()
@@ -80,10 +80,15 @@ final class AccountTabsViewController: UIViewController {
         refreshControl.tintColor = ThemeManager.shared.accentColor
         updateLoginButtonAccent()
         updateNavigationItem()
-        if needsDirtyReload {
-            needsDirtyReload = false
+        // V4.6.19 : l'historique du compte est toujours rechargé à l'affichage,
+        // notamment après une sortie du mode incognito.
+        let dirty = needsDirtyReload
+        needsDirtyReload = false
+        if currentSection == 1 && isConnected {
             loadSection(reset: true)
         } else if (currentSection == 0 || currentSection == 1) && !isConnected {
+            loadSection(reset: true)
+        } else if dirty {
             loadSection(reset: true)
         }
     }
@@ -96,6 +101,7 @@ final class AccountTabsViewController: UIViewController {
         nc.addObserver(self, selector: #selector(onPlaylistsChanged), name: .didUpdateAccountPlaylists, object: nil)
         nc.addObserver(self, selector: #selector(onSubscriptionsChanged), name: .didUpdateAccountSubscriptions, object: nil)
         nc.addObserver(self, selector: #selector(onSettingsChanged), name: .didUpdateAppSettings, object: nil)
+        nc.addObserver(self, selector: #selector(onIncognitoChanged), name: IncognitoManager.didChange, object: nil)
         nc.addObserver(self, selector: #selector(updateOfflineCard), name: .didUpdateOfflineDownloads, object: nil)
         nc.addObserver(self, selector: #selector(onPositionsChanged), name: .didUpdatePlaybackPositions, object: nil)
     }
@@ -358,8 +364,12 @@ final class AccountTabsViewController: UIViewController {
 
     private func updateLoginButtonAccent() {
         var cfg = loginButton.configuration
-        cfg?.baseBackgroundColor = ThemeManager.shared.accentColor
+        cfg?.baseBackgroundColor = ThemeManager.shared.accentBackgroundColor
+        cfg?.baseForegroundColor = ThemeManager.shared.accentForegroundColor
         loginButton.configuration = cfg
+        let iconBg = offlineCard.viewWithTag(4101)
+        iconBg?.backgroundColor = ThemeManager.shared.accentBackgroundColor
+        offlineIcon.tintColor = ThemeManager.shared.accentForegroundColor
     }
 
     private func makeLayout() -> UICollectionViewLayout {
@@ -421,7 +431,19 @@ final class AccountTabsViewController: UIViewController {
             action: #selector(onSettingsGearTap)
         )
         gearItem.accessibilityLabel = "Paramètres"
-        navigationItem.rightBarButtonItems = [gearItem, authItem]
+        var items: [UIBarButtonItem] = [gearItem, authItem]
+        // V4.6.19 : bouton « Supprimer l'historique » dans l'onglet Historique.
+        if currentSection == 1 {
+            let trashItem = UIBarButtonItem(
+                image: UIImage(systemName: "trash"),
+                style: .plain,
+                target: self,
+                action: #selector(onClearHistoryTap)
+            )
+            trashItem.accessibilityLabel = "Supprimer l'historique"
+            items.append(trashItem)
+        }
+        navigationItem.rightBarButtonItems = items
     }
 
     // MARK: - Data
@@ -442,7 +464,8 @@ final class AccountTabsViewController: UIViewController {
         let empty = snap.numberOfItems == 0
         var btnCfg = loginButton.configuration
         btnCfg?.title = "Se connecter"
-        btnCfg?.baseBackgroundColor = ThemeManager.shared.accentColor
+        btnCfg?.baseBackgroundColor = ThemeManager.shared.accentBackgroundColor
+        btnCfg?.baseForegroundColor = ThemeManager.shared.accentForegroundColor
         loginButton.configuration = btnCfg
 
         // V36 guarantee: NEVER show statusLabel or loginButton on top of non-empty content!
@@ -501,7 +524,7 @@ final class AccountTabsViewController: UIViewController {
 
         if currentSection == 1 && !isConnected {
             loading = false
-            videos = UserBookmarks.shared.getWatchedVideos()
+            videos = UserBookmarks.shared.filterHiddenHistory(UserBookmarks.shared.getWatchedVideos())
             lastPage = true
             applySnapshot()
             refreshControl.endRefreshing()
@@ -516,7 +539,8 @@ final class AccountTabsViewController: UIViewController {
         }
 
         let section = currentSection
-        let pg = page
+        // V4.6.19 : la page n'avance qu'après un chargement réussi (évite les pages sautées).
+        let pg = reset ? 1 : page + 1
         if pg == 1 && !currentSectionHasItems {
             statusLabel.text = "Chargement…"
             statusLabel.isHidden = false
@@ -545,23 +569,44 @@ final class AccountTabsViewController: UIViewController {
                 await MainActor.run {
                     guard gen == self.sectionGeneration, section == self.currentSection else { return }
                     self.loading = false
+                    self.page = pg
                     self.refreshControl.endRefreshing()
                     switch section {
                     case 0, 1:
+                        var incoming = loadedVideos
+                        if section == 1 {
+                            // V4.6.19 : filtre les vidéos supprimées localement et fusionne
+                            // l'historique local (celui qui marche hors compte) avec le compte.
+                            incoming = UserBookmarks.shared.filterHiddenHistory(incoming)
+                            if pg == 1 {
+                                let local = UserBookmarks.shared.filterHiddenHistory(UserBookmarks.shared.getWatchedVideos())
+                                let incomingIDs = Set(incoming.map { $0.videoID })
+                                let extraLocal = local.filter { !incomingIDs.contains($0.videoID) }
+                                incoming.append(contentsOf: extraLocal)
+                            }
+                        }
                         let known = Set(self.videos.map { $0.videoID })
-                        let unique = loadedVideos.filter { !known.contains($0.videoID) }
+                        let unique = incoming.filter { !known.contains($0.videoID) }
                         self.videos.append(contentsOf: unique)
-                        self.lastPage = loadedVideos.count < 16 || unique.isEmpty
+                        if loadedVideos.isEmpty {
+                            self.lastPage = true
+                        } else if unique.isEmpty {
+                            // Si toutes les entrées de la page étaient masquées, on continue ;
+                            // si le serveur renvoie une page déjà vue, on s'arrête.
+                            self.lastPage = !incoming.isEmpty || pg >= 100
+                        } else {
+                            self.lastPage = pg >= 100
+                        }
                     case 2:
                         let known = Set(self.playlists.map { $0.id })
                         let unique = loadedPlaylists.filter { !known.contains($0.id) }
                         self.playlists.append(contentsOf: unique)
-                        self.lastPage = loadedPlaylists.count < 16 || unique.isEmpty
+                        self.lastPage = loadedPlaylists.isEmpty || unique.isEmpty || pg >= 100
                     default:
                         let known = Set(self.subscriptions.map { $0.id })
                         let unique = loadedSubs.filter { !known.contains($0.id) }
                         self.subscriptions.append(contentsOf: unique)
-                        self.lastPage = loadedSubs.count < 8 || unique.isEmpty
+                        self.lastPage = loadedSubs.isEmpty || unique.isEmpty || pg >= 100
                     }
                     self.applySnapshot()
                 }
@@ -572,9 +617,9 @@ final class AccountTabsViewController: UIViewController {
                     self.refreshControl.endRefreshing()
 
                     // V36 FIX: When scrolling (`pg > 1`) or when videos/items are ALREADY loaded on screen,
-                    // treat any error as end-of-pagination and NEVER float an error/session label over the grid!
+                    // NEVER float an error/session label over the grid! La page n'est pas avancée,
+                    // donc un nouveau scroll permet de réessayer.
                     if pg > 1 || self.currentSectionHasItems {
-                        self.lastPage = true
                         self.statusLabel.isHidden = true
                         self.loginButton.isHidden = true
                         return
@@ -601,6 +646,7 @@ final class AccountTabsViewController: UIViewController {
     @objc private func onSegmentChanged() {
         ThemeManager.shared.haptic()
         currentSection = segmented.selectedSegmentIndex
+        updateNavigationItem()
         collectionView.setCollectionViewLayout(makeLayout(), animated: false)
         loadSection(reset: true)
     }
@@ -610,8 +656,75 @@ final class AccountTabsViewController: UIViewController {
     }
 
     @objc private func onSettingsChanged() {
+        view.backgroundColor = ThemeManager.shared.backgroundColor
         refreshControl.tintColor = ThemeManager.shared.accentColor
         updateLoginButtonAccent()
+        updateNavigationItem()
+    }
+
+    @objc private func onIncognitoChanged() {
+        // V4.6.19 : à la sortie de l'incognito, on recharge immédiatement l'historique.
+        if !IncognitoManager.shared.isActive {
+            reloadAfterIncognitoExit()
+        }
+    }
+
+    /// V4.6.19 : appelé par la barre d'onglets à la sortie du mode incognito.
+    func reloadAfterIncognitoExit() {
+        guard isViewLoaded else { return }
+        if currentSection == 1 || isConnected {
+            needsDirtyReload = false
+            loadSection(reset: true)
+        }
+    }
+
+    // MARK: - V4.6.19 Suppression de l'historique
+
+    @objc private func onClearHistoryTap() {
+        ThemeManager.shared.haptic()
+        let connected = isConnected
+        let message = connected
+            ? "Tout l'historique de l'app et du compte sera supprimé."
+            : "Tout l'historique local sera supprimé."
+        let alert = UIAlertController(title: "Supprimer tout l'historique ?", message: message, preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: "Annuler", style: .cancel))
+        alert.addAction(UIAlertAction(title: "Supprimer", style: .destructive) { [weak self] _ in
+            guard let self = self else { return }
+            let serverIDs = self.videos.map { $0.videoID }
+            UserBookmarks.shared.clearWatchedVideos(hiding: serverIDs)
+            self.videos.removeAll()
+            self.lastPage = true
+            self.applySnapshot()
+            self.showAccountToast("Historique supprimé")
+            guard connected else { return }
+            Task { [weak self] in
+                let deleted = await ModernAPIService.shared.deleteAllHistoryEntries()
+                await MainActor.run {
+                    self?.showAccountToast(deleted > 0
+                        ? "Historique du compte supprimé"
+                        : "Historique local supprimé (compte : non confirmé)")
+                }
+            }
+        })
+        present(alert, animated: true)
+    }
+
+    private func deleteHistoryVideo(_ v: Video) {
+        let connected = isConnected
+        // Suppression locale immédiate (l'entrée est aussi masquée si le serveur la renvoie).
+        UserBookmarks.shared.removeWatchedVideo(v)
+        videos.removeAll { $0.videoID == v.videoID }
+        applySnapshot()
+        guard connected else {
+            showAccountToast("Supprimé de l'historique")
+            return
+        }
+        Task { [weak self] in
+            let ok = await ModernAPIService.shared.deleteHistoryEntry(viewKey: v.videoID)
+            await MainActor.run {
+                self?.showAccountToast(ok ? "Supprimé de l'historique" : "Supprimé localement (compte : non confirmé)")
+            }
+        }
     }
 
     @objc private func onLoginTap() {
@@ -798,6 +911,11 @@ extension AccountTabsViewController: UICollectionViewDelegate, UICollectionViewD
                     actions.append(UIAction(title: "Retirer des favoris", image: UIImage(systemName: "heart.slash"), attributes: .destructive) { [weak self] _ in
                         self?.removeFavoriteVideoFromMenu(v)
                     })
+                } else {
+                    // V4.6.19 : suppression d'une vidéo de l'historique (local + compte si possible).
+                    actions.append(UIAction(title: "Supprimer de l'historique", image: UIImage(systemName: "trash"), attributes: .destructive) { [weak self] _ in
+                        self?.deleteHistoryVideo(v)
+                    })
                 }
                 return UIMenu(title: v.title ?? "", children: actions)
             }
@@ -937,7 +1055,6 @@ extension AccountTabsViewController: UICollectionViewDelegate, UICollectionViewD
         guard scrollView.contentSize.height > scrollView.bounds.height else { return }
         let threshold = scrollView.contentSize.height - scrollView.bounds.height - 300
         if scrollView.contentOffset.y > threshold {
-            page += 1
             loadSection(reset: false)
         }
     }
