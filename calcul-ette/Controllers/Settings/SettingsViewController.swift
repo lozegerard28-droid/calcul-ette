@@ -23,7 +23,7 @@ import LocalAuthentication
 
 final class SettingsViewController_V37: UIViewController {
 
-    fileprivate enum SectionID: Int {
+    enum SectionID: Int {
         case incognito
         case security
         case playback
@@ -37,14 +37,14 @@ final class SettingsViewController_V37: UIViewController {
         case about
     }
 
-    fileprivate enum RowKind {
+    enum RowKind {
         case toggle(isOn: Bool, onChange: (Bool) -> Void)
         case valueNavigation(detail: String, onTap: () -> Void)
         case action(destructive: Bool, tint: UIColor?, onTap: () -> Void)
         case info(detail: String)
     }
 
-    fileprivate struct RowItem {
+    struct RowItem {
         let id: String
         let title: String
         let subtitle: String?
@@ -53,7 +53,7 @@ final class SettingsViewController_V37: UIViewController {
         let kind: RowKind
     }
 
-    fileprivate struct SectionModel {
+    struct SectionModel {
         let id: SectionID
         let header: String?
         let footer: String?
