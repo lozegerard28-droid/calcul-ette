@@ -172,7 +172,7 @@ final class TabBarController: UITabBarController, UITabBarControllerDelegate {
         guard let controllers = viewControllers else { return false }
         for (idx, vc) in controllers.enumerated() {
             if let nav = vc as? UINavigationController, let root = nav.viewControllers.first,
-               type(of: root) == rootClass {
+               ObjectIdentifier(type(of: root)) == ObjectIdentifier(rootClass) {
                 selectedIndex = idx
                 setupAppearance()
                 return true

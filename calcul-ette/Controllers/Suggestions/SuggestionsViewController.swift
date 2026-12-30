@@ -478,7 +478,7 @@ extension SuggestionsViewController: UICollectionViewDelegate, UICollectionViewD
                 }
             }
 
-            favAction.attributes = favDisabled ? [.disabled] : []
+            if favDisabled { favAction.attributes = [.disabled] }
 
             let openAction = UIAction(
                 title: "Voir la fiche",
