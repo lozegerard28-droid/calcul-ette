@@ -53,13 +53,13 @@ final class PlatformBadgeView: UIView {
     func configure(platform: PlatformID) {
         self.platform = platform
         let brand = platform.brandColor
-        let deep = brand.adjusted(by: -0.18)
+        let deep = brand.badgeAdjusted(by: -0.18)
         gradientLayer.colors = [brand.cgColor, deep.cgColor]
         gradientLayer.startPoint = CGPoint(x: 0.0, y: 0.0)
         gradientLayer.endPoint = CGPoint(x: 1.0, y: 1.0)
         label.text = platform.monogram
         label.font = ThemeManager.roundedFont(size: badgeSize * 0.46, weight: .heavy)
-        let fg = brand.readableForeground
+        let fg = brand.badgeReadableForeground
         label.textColor = fg
         layer.borderWidth = max(1, badgeSize * 0.06)
         layer.borderColor = (fg == .white ? UIColor.white.withAlphaComponent(0.35) : UIColor.black.withAlphaComponent(0.18)).cgColor
@@ -88,8 +88,8 @@ enum PlatformBadgeRenderer {
         let dimension = max(12, size)
         let renderer = UIGraphicsImageRenderer(size: CGSize(width: dimension, height: dimension))
         let brand = platform.brandColor
-        let deep = brand.adjusted(by: -0.18)
-        let fg = brand.readableForeground
+        let deep = brand.badgeAdjusted(by: -0.18)
+        let fg = brand.badgeReadableForeground
         let image = renderer.image { ctx in
             let rect = CGRect(x: 0, y: 0, width: dimension, height: dimension)
             let path = UIBezierPath(roundedRect: rect, cornerRadius: dimension * 0.28)
@@ -116,5 +116,40 @@ enum PlatformBadgeRenderer {
         }
         cache.setObject(image, forKey: key)
         return image
+    }
+}
+
+private extension UIColor {
+
+    /// Variante plus claire ou plus sombre (même teinte) pour le dégradé du badge.
+    func badgeAdjusted(by amount: CGFloat) -> UIColor {
+        var hue: CGFloat = 0
+        var saturation: CGFloat = 0
+        var brightness: CGFloat = 0
+        var alpha: CGFloat = 1
+        guard getHue(&hue, saturation: &saturation, brightness: &brightness, alpha: &alpha) else {
+            return self
+        }
+        let newBrightness = min(max(brightness + amount, 0), 1)
+        return UIColor(hue: hue, saturation: saturation, brightness: newBrightness, alpha: alpha)
+    }
+
+    /// Couleur de texte/icône lisible sur cette couleur (blanc ou presque noir).
+    var badgeReadableForeground: UIColor {
+        var r: CGFloat = 0
+        var g: CGFloat = 0
+        var b: CGFloat = 0
+        var a: CGFloat = 1
+        if !getRed(&r, green: &g, blue: &b, alpha: &a) {
+            var white: CGFloat = 0
+            if getWhite(&white, alpha: &a) {
+                r = white; g = white; b = white
+            }
+        }
+        func linear(_ c: CGFloat) -> CGFloat {
+            c <= 0.03928 ? c / 12.92 : pow((c + 0.055) / 1.055, 2.4)
+        }
+        let luminance = 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b)
+        return luminance > 0.42 ? UIColor(white: 0.07, alpha: 1) : .white
     }
 }

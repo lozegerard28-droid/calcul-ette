@@ -980,7 +980,7 @@ final class AccountSession {
             guard !self.silentReloginAttemptedThisSession else { return false }
             self.silentReloginAttemptedThisSession = true
             let defaults = UserDefaults.standard
-            let failCount = defaults.integer(forKey: Self.reloginFailCountKey)
+            let failCount = defaults.integer(forKey: self.reloginFailCountKey)
             if let lastFail = defaults.object(forKey: Self.silentReloginLastFailKey) as? Date {
                 let windows: [TimeInterval] = [15 * 60, 60 * 60, 6 * 60 * 60, 24 * 60 * 60]
                 let idx = min(max(failCount - 1, 0), windows.count - 1)
@@ -991,11 +991,11 @@ final class AccountSession {
                     switch outcome {
                     case .success:
                         defaults.removeObject(forKey: AccountSession.silentReloginLastFailKey)
-                        defaults.set(0, forKey: Self.reloginFailCountKey)
+                        defaults.set(0, forKey: self.reloginFailCountKey)
                         cont.resume(returning: true)
                     case .twoFactorRequired, .failure:
                         defaults.set(Date(), forKey: AccountSession.silentReloginLastFailKey)
-                        defaults.set(failCount + 1, forKey: Self.reloginFailCountKey)
+                        defaults.set(failCount + 1, forKey: self.reloginFailCountKey)
                         cont.resume(returning: false)
                     }
                 }
