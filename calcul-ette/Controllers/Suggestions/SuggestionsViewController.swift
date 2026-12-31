@@ -25,13 +25,14 @@ final class SuggestionsViewController: UIViewController {
     private var collectionView: UICollectionView!
     private var dataSource: UICollectionViewDiffableDataSource<Int, String>!
     private let refreshControl = UIRefreshControl()
-    private let bottomSpinner = UIActivityIndicatorView(style: .medium)
+    // V4.6.25 : squelettes de chargement à la place des roues d'attente.
+    private let bottomSkeleton = SkeletonFooterView()
+    private let skeletonList = SkeletonEditorialListView()
 
-    // État vide / chargement / erreur
+    // État vide / erreur
     private let stateView = UIStackView()
     private let stateIconWrap = UIView()
     private let stateIconView = UIImageView()
-    private let stateSpinner = UIActivityIndicatorView(style: .medium)
     private let stateTitleLabel = UILabel()
     private let stateMessageLabel = UILabel()
     private let stateRetryButton = UIButton()
@@ -297,11 +298,18 @@ final class SuggestionsViewController: UIViewController {
         collectionView.refreshControl = refreshControl
 
         view.addSubview(collectionView)
+        skeletonList.isHidden = true
+        view.addSubview(skeletonList)
         NSLayoutConstraint.activate([
             collectionView.topAnchor.constraint(equalTo: headerView.bottomAnchor),
             collectionView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             collectionView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-            collectionView.bottomAnchor.constraint(equalTo: view.bottomAnchor)
+            collectionView.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+
+            skeletonList.topAnchor.constraint(equalTo: headerView.bottomAnchor),
+            skeletonList.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            skeletonList.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            skeletonList.bottomAnchor.constraint(equalTo: view.bottomAnchor)
         ])
 
         dataSource = UICollectionViewDiffableDataSource<Int, String>(collectionView: collectionView) { [weak self] cv, ip, id in
@@ -329,10 +337,7 @@ final class SuggestionsViewController: UIViewController {
         stateIconView.contentMode = .center
         stateIconView.image = UIImage(systemName: "sparkles",
                                       withConfiguration: UIImage.SymbolConfiguration(pointSize: 26, weight: .semibold))
-        stateSpinner.translatesAutoresizingMaskIntoConstraints = false
-        stateSpinner.hidesWhenStopped = true
         stateIconWrap.addSubview(stateIconView)
-        stateIconWrap.addSubview(stateSpinner)
 
         stateTitleLabel.translatesAutoresizingMaskIntoConstraints = false
         stateTitleLabel.font = .systemFont(ofSize: 17, weight: .semibold)
@@ -369,20 +374,14 @@ final class SuggestionsViewController: UIViewController {
         stateView.setCustomSpacing(14, after: stateIconWrap)
         stateView.setCustomSpacing(14, after: stateMessageLabel)
 
-        bottomSpinner.translatesAutoresizingMaskIntoConstraints = false
-        bottomSpinner.hidesWhenStopped = true
-        bottomSpinner.color = ThemeManager.shared.accentColor
-
         view.addSubview(stateView)
-        view.addSubview(bottomSpinner)
+        view.addSubview(bottomSkeleton)
 
         NSLayoutConstraint.activate([
             stateIconWrap.widthAnchor.constraint(equalToConstant: 72),
             stateIconWrap.heightAnchor.constraint(equalToConstant: 72),
             stateIconView.centerXAnchor.constraint(equalTo: stateIconWrap.centerXAnchor),
             stateIconView.centerYAnchor.constraint(equalTo: stateIconWrap.centerYAnchor),
-            stateSpinner.centerXAnchor.constraint(equalTo: stateIconWrap.centerXAnchor),
-            stateSpinner.centerYAnchor.constraint(equalTo: stateIconWrap.centerYAnchor),
 
             stateView.centerXAnchor.constraint(equalTo: collectionView.centerXAnchor),
             stateView.centerYAnchor.constraint(equalTo: collectionView.centerYAnchor, constant: -24),
@@ -391,23 +390,21 @@ final class SuggestionsViewController: UIViewController {
             stateTitleLabel.widthAnchor.constraint(lessThanOrEqualToConstant: 320),
             stateMessageLabel.widthAnchor.constraint(lessThanOrEqualToConstant: 320),
 
-            bottomSpinner.centerXAnchor.constraint(equalTo: view.centerXAnchor),
-            bottomSpinner.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -12)
+            bottomSkeleton.centerXAnchor.constraint(equalTo: view.centerXAnchor),
+            bottomSkeleton.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -12)
         ])
     }
 
     private func showLoadingState() {
-        stateView.isHidden = false
-        stateIconView.isHidden = true
-        stateSpinner.startAnimating()
-        stateTitleLabel.text = "Chargement des suggestions…"
-        stateMessageLabel.isHidden = true
-        stateRetryButton.isHidden = true
+        // V4.6.25 : grandes cartes squelettes à la place de la roue d'attente.
+        stateView.isHidden = true
+        skeletonList.isHidden = false
+        skeletonList.setSkeletonAnimating(true)
     }
 
     private func showEmptyState(title: String, message: String, symbol: String, retry: Bool) {
+        hideSkeletonList()
         stateView.isHidden = false
-        stateSpinner.stopAnimating()
         stateIconView.isHidden = false
         stateIconView.image = UIImage(systemName: symbol,
                                       withConfiguration: UIImage.SymbolConfiguration(pointSize: 26, weight: .semibold))
@@ -418,18 +415,27 @@ final class SuggestionsViewController: UIViewController {
     }
 
     private func hideState() {
-        stateSpinner.stopAnimating()
+        hideSkeletonList()
         stateView.isHidden = true
+    }
+
+    private func showLoadingMore(_ on: Bool) {
+        bottomSkeleton.isHidden = !on
+        bottomSkeleton.setSkeletonAnimating(on)
+    }
+
+    private func hideSkeletonList() {
+        skeletonList.setSkeletonAnimating(false)
+        skeletonList.isHidden = true
     }
 
     private func applyStateTheme() {
         let theme = ThemeManager.shared
         let incognito = IncognitoManager.shared.isActive
-        stateIconWrap.backgroundColor = incognito ? ThemeManager.incognitoCard : theme.accentColor.withAlphaComponent(0.14)
+        stateIconWrap.backgroundColor = incognito ? theme.accentColor.withAlphaComponent(0.16) : theme.accentColor.withAlphaComponent(0.14)
         stateIconWrap.layer.borderWidth = incognito ? 1 : 0
         stateIconWrap.layer.borderColor = theme.accentColor.withAlphaComponent(0.5).cgColor
         stateIconView.tintColor = theme.accentColor
-        stateSpinner.color = theme.accentColor
         stateTitleLabel.textColor = .label
         stateMessageLabel.textColor = theme.secondaryLabelColor
         var rCfg = stateRetryButton.configuration
@@ -461,7 +467,7 @@ final class SuggestionsViewController: UIViewController {
         if videos.isEmpty {
             showLoadingState()
         } else {
-            bottomSpinner.startAnimating()
+            showLoadingMore(true)
         }
 
         Task { [weak self] in
@@ -471,7 +477,7 @@ final class SuggestionsViewController: UIViewController {
                     guard let self = self, self.loadGeneration == reqGen else { return }
                     self.isLoading = false
                     self.refreshControl.endRefreshing()
-                    self.bottomSpinner.stopAnimating()
+                    self.showLoadingMore(false)
 
                     var unique: [Video] = []
                     for v in fetched where !v.videoID.isEmpty {
@@ -503,7 +509,8 @@ final class SuggestionsViewController: UIViewController {
                     guard let self = self, self.loadGeneration == reqGen else { return }
                     self.isLoading = false
                     self.refreshControl.endRefreshing()
-                    self.bottomSpinner.stopAnimating()
+                    self.showLoadingMore(false)
+                    self.hideSkeletonList()
                     if self.videos.isEmpty {
                         self.showEmptyState(title: "Connexion indisponible",
                                             message: "Vérifiez votre réseau puis réessayez.",
@@ -568,7 +575,7 @@ final class SuggestionsViewController: UIViewController {
         quickLockButton.configuration = lockCfg
 
         refreshControl.tintColor = accent
-        bottomSpinner.color = accent
+        skeletonList.backgroundColor = theme.backgroundColor
         applyStateTheme()
         rebuildModePills()
         collectionView?.reloadData()

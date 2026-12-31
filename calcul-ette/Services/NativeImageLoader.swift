@@ -46,6 +46,11 @@ final class NativeImageLoader {
         configuration.httpMaximumConnectionsPerHost = 8
         configuration.urlCache = urlCache
         configuration.requestCachePolicy = .returnCacheDataElseLoad
+        // V4.6.25 : les miniatures (CDN) ne portent jamais les cookies du compte ;
+        // les caches sont purgés à chaque bascule normal ↔ incognito.
+        configuration.httpShouldSetCookies = false
+        configuration.httpCookieAcceptPolicy = .never
+        configuration.httpCookieStorage = nil
         configuration.httpAdditionalHeaders = [
             "User-Agent": AppIdentity.userAgent,
             "Accept": Self.imageAcceptHeader,

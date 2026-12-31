@@ -11,8 +11,8 @@ Ou via GitHub Actions : onglet **Actions → Build calcul'ette IPA → Run workf
 
 ## Version courante
 
-- Marketing : **4.6.17**
-- Build : **79**
+- Marketing : **4.6.25**
+- Build : **87**
 
 ## Contenu
 

@@ -82,8 +82,19 @@ final class AccountSession {
     }
 
     var autocompleteToken: String? {
-        get { UserDefaults.standard.string(forKey: autocompleteTokenKey) }
-        set { UserDefaults.standard.set(newValue, forKey: autocompleteTokenKey) }
+        get {
+            // V4.6.25 : en incognito, jeton propre à la session privée (mémoire seulement).
+            if IncognitoManager.shared.isActive { return IncognitoManager.shared.incognitoAutocompleteToken }
+            return UserDefaults.standard.string(forKey: autocompleteTokenKey)
+        }
+        set {
+            // V4.6.25 : le jeton du mode normal n'est jamais écrasé par l'incognito.
+            if IncognitoManager.shared.isActive {
+                IncognitoManager.shared.incognitoAutocompleteToken = newValue
+                return
+            }
+            UserDefaults.standard.set(newValue, forKey: autocompleteTokenKey)
+        }
     }
 
     var activeHost: String {
@@ -383,6 +394,8 @@ final class AccountSession {
     // MARK: - Cookie Vault (Zero WKWebView races)
 
     func ensureFreshCookies() {
+        // V4.6.25 : l'incognito ne touche JAMAIS au pot de cookies du mode normal.
+        guard !IncognitoManager.shared.isActive else { return }
         HTTPCookieStorage.shared.cookieAcceptPolicy = .always
         ensureAgeCookies()
         let hasPornhubSession = (HTTPCookieStorage.shared.cookies ?? []).contains {
@@ -395,11 +408,14 @@ final class AccountSession {
     }
 
     func captureCurrentHTTPCookies() {
+        // V4.6.25 : aucune capture de cookies pendant l'incognito (session privée à part).
+        guard !IncognitoManager.shared.isActive else { return }
         normalizeAndMirrorHTTPCookies()
         persistHTTPCookiesToStorage()
     }
 
     func ensureAgeCookies() {
+        guard !IncognitoManager.shared.isActive else { return }
         let pairs: [(String, String)] = [
             ("age_verified", "1"),
             ("accessAgeDisclaimerPH", "1"),
@@ -427,6 +443,7 @@ final class AccountSession {
     }
 
     private func normalizeAndMirrorHTTPCookies() {
+        guard !IncognitoManager.shared.isActive else { return }
         cookieLock.lock()
         defer { cookieLock.unlock() }
 
@@ -480,6 +497,7 @@ final class AccountSession {
     }
 
     private func persistHTTPCookiesToStorage() {
+        guard !IncognitoManager.shared.isActive else { return }
         cookieLock.lock()
         defer { cookieLock.unlock() }
 

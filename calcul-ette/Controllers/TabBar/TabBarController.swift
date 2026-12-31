@@ -349,6 +349,13 @@ final class TabBarController: UITabBarController, UITabBarControllerDelegate {
     }
 
     func tabBarController(_ tabBarController: UITabBarController, shouldSelect viewController: UIViewController) -> Bool {
+        // V4.6.25 : quitter l'onglet Recherche le réinitialise entièrement (résultats,
+        // requête, filtres, pagination) — les autres onglets ne sont pas touchés.
+        if let currentNav = selectedViewController as? UINavigationController,
+           let search = currentNav.viewControllers.first as? SearchViewController,
+           viewController !== currentNav {
+            search.resetForFreshStart()
+        }
         if selectedViewController === viewController,
            let nav = viewController as? UINavigationController,
            let root = nav.topViewController {

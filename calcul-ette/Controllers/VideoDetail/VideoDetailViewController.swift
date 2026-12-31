@@ -57,6 +57,8 @@ final class VideoDetailViewController: UIViewController {
     private let uploaderSubscribeButton = UIButton(type: .system)
 
     private let playButton = UIButton(type: .system)
+    /// V4.6.25 : bascule « Lire avec historique » (en incognito) / « Lire en incognito » (en normal).
+    private let modeSwitchButton = UIButton(type: .system)
     private let saveButton = UIButton(type: .system)
     private let bookmarkButton = UIButton(type: .system)
     private let shareButton = UIButton(type: .system)
@@ -314,6 +316,9 @@ final class VideoDetailViewController: UIViewController {
         bodyStack.setCustomSpacing(10, after: playRow)
         bodyStack.addArrangedSubview(downloadButton)
         bodyStack.setCustomSpacing(10, after: downloadButton)
+        configureModeSwitchButton()
+        bodyStack.addArrangedSubview(modeSwitchButton)
+        bodyStack.setCustomSpacing(10, after: modeSwitchButton)
         bodyStack.addArrangedSubview(actionsStack)
         bodyStack.setCustomSpacing(20, after: actionsStack)
         bodyStack.addArrangedSubview(castHeaderLabel)
@@ -408,6 +413,95 @@ final class VideoDetailViewController: UIViewController {
         saveButton.addTarget(self, action: #selector(onSaveTap), for: .touchUpInside)
         bookmarkButton.addTarget(self, action: #selector(onBookmarkTap), for: .touchUpInside)
         shareButton.addTarget(self, action: #selector(onShareTap), for: .touchUpInside)
+    }
+
+    // MARK: - V4.6.25 : bascule de mode (historique ↔ incognito)
+
+    private func configureModeSwitchButton() {
+        modeSwitchButton.translatesAutoresizingMaskIntoConstraints = false
+        modeSwitchButton.heightAnchor.constraint(greaterThanOrEqualToConstant: 46).isActive = true
+        modeSwitchButton.addTarget(self, action: #selector(onModeSwitchTap), for: .touchUpInside)
+        applyModeSwitchStyle()
+    }
+
+    /// Style du bouton de bascule : carte bordée à l'accent (violet en incognito),
+    /// libellé sur une ligne, jamais tronqué.
+    private func applyModeSwitchStyle() {
+        let theme = ThemeManager.shared
+        let incognito = IncognitoManager.shared.isActive
+        var cfg = UIButton.Configuration.filled()
+        cfg.title = incognito ? "Lire avec historique" : "Lire en incognito"
+        if incognito {
+            cfg.image = UIImage(systemName: "clock.arrow.circlepath",
+                                withConfiguration: UIImage.SymbolConfiguration(pointSize: 15, weight: .semibold))
+        } else {
+            cfg.image = IncognitoManager.shared.icon(pointSize: 15, weight: .semibold)
+        }
+        cfg.imagePadding = 8
+        cfg.imagePlacement = .leading
+        cfg.cornerStyle = .large
+        cfg.background.cornerRadius = 15
+        cfg.background.backgroundColor = theme.cardColor
+        cfg.background.strokeColor = theme.accentColor.withAlphaComponent(0.55)
+        cfg.background.strokeWidth = 1
+        cfg.baseForegroundColor = theme.accentColor
+        cfg.contentInsets = NSDirectionalEdgeInsets(top: 11, leading: 14, bottom: 11, trailing: 14)
+        cfg.titleLineBreakMode = .byTruncatingTail
+        cfg.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { incoming in
+            var out = incoming
+            out.font = UIFont.systemFont(ofSize: 15, weight: .semibold)
+            return out
+        }
+        modeSwitchButton.configuration = cfg
+        modeSwitchButton.accessibilityLabel = incognito ? "Lire avec historique" : "Lire en incognito"
+        modeSwitchButton.accessibilityHint = incognito
+            ? "Repasse en mode normal et ouvre cette vidéo avec l'historique du compte."
+            : "Ouvre cette vidéo dans une nouvelle session incognito, sans rien enregistrer."
+    }
+
+    @objc private func onModeSwitchTap() {
+        ThemeManager.shared.haptic(.medium)
+        let goingIncognito = !IncognitoManager.shared.isActive
+        let title = goingIncognito ? "Lire en incognito ?" : "Lire avec historique ?"
+        let message = goingIncognito
+            ? "Cette vidéo va s'ouvrir dans une nouvelle session incognito : rien ne sera enregistré, ni dans l'historique de l'app, ni dans celui du compte. Votre session normale reste intacte."
+            : "Vous quittez le mode incognito pour cette vidéo : elle va s'ouvrir en mode normal, avec l'historique de votre compte. La session incognito actuelle sera fermée et purgée."
+        let alert = UIAlertController(title: title, message: message, preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: "Annuler", style: .cancel))
+        alert.addAction(UIAlertAction(title: goingIncognito ? "Lire en incognito" : "Lire avec historique",
+                                      style: goingIncognito ? .default : .destructive) { [weak self] _ in
+            // Laisse l'alerte se fermer avant la bascule de mode (comme les confirmations incognito).
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { [weak self] in
+                self?.switchMode(goingIncognito: goingIncognito)
+            }
+        })
+        if let pop = alert.popoverPresentationController {
+            pop.sourceView = view
+            pop.sourceRect = CGRect(x: view.bounds.midX, y: view.bounds.midY, width: 1, height: 1)
+            pop.permittedArrowDirections = []
+        }
+        present(alert, animated: true)
+    }
+
+    /// Bascule confirmée : change de mode (nouvelle session incognito ou retour au mode
+    /// normal intact), ferme cette fiche et rouvre la fiche de la même vidéo dans le mode
+    /// d'arrivée. Aucun état privé n'est transporté d'un mode à l'autre.
+    private func switchMode(goingIncognito: Bool) {
+        let videoToOpen = currentVideo
+        IncognitoManager.shared.setActive(goingIncognito)
+        let detail = VideoDetailViewController()
+        detail.video = videoToOpen
+        detail.modalPresentationStyle = .pageSheet
+        if #available(iOS 15.0, *) {
+            detail.sheetPresentationController?.detents = [.large()]
+            detail.sheetPresentationController?.prefersGrabberVisible = true
+            detail.sheetPresentationController?.preferredCornerRadius = 24
+        }
+        dismiss(animated: true) { [weak detail] in
+            guard let detail = detail else { return }
+            let host = IncognitoManager.topPresenter()
+            host?.present(detail, animated: true)
+        }
     }
 
     private func setupUploaderCard(accent: UIColor) {
@@ -925,6 +1019,7 @@ final class VideoDetailViewController: UIViewController {
         var shCfg = shareButton.configuration
         shCfg?.baseForegroundColor = accent
         shareButton.configuration = shCfg
+        applyModeSwitchStyle()
     }
 
     // MARK: - Actions

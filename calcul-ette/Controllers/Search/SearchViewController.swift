@@ -31,16 +31,18 @@ final class SearchViewController: UIViewController {
 
     private let suggestionsContainer = UIView()
     private let suggestionsTable = UITableView(frame: .zero, style: .insetGrouped)
-    private let bottomSpinner = UIActivityIndicatorView(style: .medium)
+    // V4.6.25 : squelettes de chargement à la place des roues d'attente.
+    private let bottomSkeleton = SkeletonFooterView()
+    private let skeletonGrid = SkeletonGridView()
     private var lastLoadMoreAttempt = Date.distantPast
+    private var consecutiveEmptyPages = 0
     private var searchFieldDefaultBackground: UIColor?
     private var didCaptureSearchFieldBackground = false
 
-    // V4.6.24 : état vide / chargement / erreur soigné (pastille d'icône + texte + action)
+    // V4.6.24 : état vide / erreur soigné (pastille d'icône + texte + action)
     private let stateView = UIStackView()
     private let stateIconWrap = UIView()
     private let stateIconView = UIImageView()
-    private let stateSpinner = UIActivityIndicatorView(style: .medium)
     private let stateActionButton = UIButton()
     private let statusLabel: UILabel = {
         let l = UILabel()
@@ -94,7 +96,7 @@ final class SearchViewController: UIViewController {
         applyPresets()
         NotificationCenter.default.addObserver(self, selector: #selector(onAccentChanged), name: .didChangeAccentColor, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(onAppSettingsChanged), name: .didUpdateAppSettings, object: nil)
-        NotificationCenter.default.addObserver(self, selector: #selector(onAppSettingsChanged), name: IncognitoManager.didChange, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(onIncognitoChanged), name: IncognitoManager.didChange, object: nil)
         updateTheme()
     }
 
@@ -114,6 +116,59 @@ final class SearchViewController: UIViewController {
         suggestionsTable.reloadData()
     }
 
+    /// V4.6.25 : chaque ouverture / fermeture de l'incognito repart d'une recherche vierge
+    /// (aucun résultat de l'ancien mode ne reste affiché).
+    @objc private func onIncognitoChanged() {
+        updateTheme()
+        resetForFreshStart()
+        collectionView?.reloadData()
+        suggestionsTable.reloadData()
+    }
+
+    /// V4.6.25 : quitter l'onglet Recherche efface la recherche en cours.
+    override func viewWillDisappear(_ animated: Bool) {
+        super.viewWillDisappear(animated)
+        if let tabs = tabBarController, tabs.selectedViewController !== navigationController {
+            resetForFreshStart()
+        }
+    }
+
+    /// V4.6.25 : remet entièrement l'onglet Recherche à zéro (champ, résultats, filtres,
+    /// pagination, suggestions, mode). Appelé à la sortie de l'onglet et à chaque bascule
+    /// normal ↔ incognito : comme un nouvel onglet de navigateur.
+    func resetForFreshStart() {
+        guard isViewLoaded else { return }
+        generation += 1
+        suggestionGeneration += 1
+        searchTask?.cancel()
+        searchTask = nil
+        loading = false
+        isEditingQuery = false
+        page = 1
+        lastPageReached = false
+        consecutiveEmptyPages = 0
+        lastLoadMoreAttempt = .distantPast
+        currentQuery = ""
+        videos = []
+        profiles = []
+        filters = SearchFilters()
+        suggestionSections = []
+        mode = .videos
+        searchController.searchBar.text = ""
+        searchController.searchBar.selectedScopeButtonIndex = 0
+        searchController.searchBar.resignFirstResponder()
+        suggestionsTable.reloadData()
+        suggestionsContainer.isHidden = true
+        refreshControl.endRefreshing()
+        bottomSkeleton.isHidden = true
+        bottomSkeleton.setSkeletonAnimating(false)
+        hideLoadingState()
+        updateScopeUI()
+        applySnapshot()
+        rebuildFilterChips()
+        showEmptyState("Saisissez un terme ou passez sur « Comptes » pour explorer les stars, modèles et chaînes.")
+    }
+
     /// V4.6.22 : fond, titre et champ de recherche propres à l'incognito.
     private func updateTheme() {
         let theme = ThemeManager.shared
@@ -128,7 +183,7 @@ final class SearchViewController: UIViewController {
         navigationController?.navigationBar.tintColor = accent
         searchController.searchBar.tintColor = accent
         refreshControl.tintColor = accent
-        bottomSpinner.color = accent
+        skeletonGrid.backgroundColor = bg
         let incognito = IncognitoManager.shared.isActive
         // V4.6.23 : segments assortis à l'identité incognito (violet), natifs sinon.
         ThemeManager.styleSegmentedControl(kindSegmented)
@@ -331,17 +386,22 @@ final class SearchViewController: UIViewController {
         collectionView.refreshControl = refreshControl
 
         view.addSubview(collectionView)
-        bottomSpinner.translatesAutoresizingMaskIntoConstraints = false
-        bottomSpinner.hidesWhenStopped = true
-        view.addSubview(bottomSpinner)
+        skeletonGrid.isHidden = true
+        view.addSubview(skeletonGrid)
+        view.addSubview(bottomSkeleton)
         NSLayoutConstraint.activate([
             collectionView.topAnchor.constraint(equalTo: controlsContainer.bottomAnchor),
             collectionView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             collectionView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             collectionView.bottomAnchor.constraint(equalTo: view.bottomAnchor),
 
-            bottomSpinner.centerXAnchor.constraint(equalTo: view.centerXAnchor),
-            bottomSpinner.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -10)
+            skeletonGrid.topAnchor.constraint(equalTo: controlsContainer.bottomAnchor),
+            skeletonGrid.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            skeletonGrid.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            skeletonGrid.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+
+            bottomSkeleton.centerXAnchor.constraint(equalTo: view.centerXAnchor),
+            bottomSkeleton.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -10)
         ])
 
         dataSource = UICollectionViewDiffableDataSource<Int, String>(collectionView: collectionView) { [weak self] cv, ip, id in
@@ -399,10 +459,7 @@ final class SearchViewController: UIViewController {
         stateIconWrap.layer.cornerCurve = .continuous
         stateIconView.translatesAutoresizingMaskIntoConstraints = false
         stateIconView.contentMode = .center
-        stateSpinner.translatesAutoresizingMaskIntoConstraints = false
-        stateSpinner.hidesWhenStopped = true
         stateIconWrap.addSubview(stateIconView)
-        stateIconWrap.addSubview(stateSpinner)
 
         var actCfg = UIButton.Configuration.tinted()
         actCfg.title = "Explorer les comptes"
@@ -435,8 +492,6 @@ final class SearchViewController: UIViewController {
             stateIconWrap.heightAnchor.constraint(equalToConstant: 72),
             stateIconView.centerXAnchor.constraint(equalTo: stateIconWrap.centerXAnchor),
             stateIconView.centerYAnchor.constraint(equalTo: stateIconWrap.centerYAnchor),
-            stateSpinner.centerXAnchor.constraint(equalTo: stateIconWrap.centerXAnchor),
-            stateSpinner.centerYAnchor.constraint(equalTo: stateIconWrap.centerYAnchor),
 
             stateView.centerXAnchor.constraint(equalTo: view.centerXAnchor),
             stateView.centerYAnchor.constraint(equalTo: collectionView.centerYAnchor, constant: -8),
@@ -449,11 +504,10 @@ final class SearchViewController: UIViewController {
     private func applyStateTheme() {
         let theme = ThemeManager.shared
         let incognito = IncognitoManager.shared.isActive
-        stateIconWrap.backgroundColor = incognito ? ThemeManager.incognitoCard : theme.accentColor.withAlphaComponent(0.14)
+        stateIconWrap.backgroundColor = incognito ? theme.accentColor.withAlphaComponent(0.16) : theme.accentColor.withAlphaComponent(0.14)
         stateIconWrap.layer.borderWidth = incognito ? 1 : 0
         stateIconWrap.layer.borderColor = theme.accentColor.withAlphaComponent(0.5).cgColor
         stateIconView.tintColor = theme.accentColor
-        stateSpinner.color = theme.accentColor
         statusLabel.textColor = incognito ? ThemeManager.incognitoSecondaryText : .secondaryLabel
         var actCfg = stateActionButton.configuration
         actCfg?.baseBackgroundColor = theme.accentColor
@@ -483,28 +537,40 @@ final class SearchViewController: UIViewController {
     }
 
     private func showEmptyState(_ text: String) {
+        hideLoadingState()
         statusLabel.text = text
         stateView.isHidden = false
-        let isLoading = text.hasPrefix("Chargement")
-        if isLoading {
-            stateIconView.isHidden = true
-            stateSpinner.startAnimating()
+        stateIconView.isHidden = false
+        let lower = text.lowercased()
+        let symbol: String
+        if lower.contains("connexion") || lower.contains("réseau") || lower.contains("erreur")
+            || lower.contains("indisponible") || lower.contains("expir") {
+            symbol = "wifi.slash"
         } else {
-            stateSpinner.stopAnimating()
-            stateIconView.isHidden = false
-            let lower = text.lowercased()
-            let symbol: String
-            if lower.contains("connexion") || lower.contains("réseau") || lower.contains("erreur")
-                || lower.contains("indisponible") || lower.contains("expir") {
-                symbol = "wifi.slash"
-            } else {
-                symbol = "magnifyingglass"
-            }
-            stateIconView.image = UIImage(systemName: symbol,
-                                          withConfiguration: UIImage.SymbolConfiguration(pointSize: 26, weight: .semibold))
+            symbol = "magnifyingglass"
         }
+        stateIconView.image = UIImage(systemName: symbol,
+                                      withConfiguration: UIImage.SymbolConfiguration(pointSize: 26, weight: .semibold))
         stateActionButton.isHidden = !(showsVideos && text.hasPrefix("Saisissez"))
         applyStateTheme()
+    }
+
+    // MARK: - V4.6.25 Squelettes de chargement
+
+    private func showLoadingState() {
+        stateView.isHidden = true
+        skeletonGrid.isHidden = false
+        skeletonGrid.setSkeletonAnimating(true)
+    }
+
+    private func hideLoadingState() {
+        skeletonGrid.setSkeletonAnimating(false)
+        skeletonGrid.isHidden = true
+    }
+
+    private func showLoadingMore(_ on: Bool) {
+        bottomSkeleton.isHidden = !on
+        bottomSkeleton.setSkeletonAnimating(on)
     }
 
     private func makeLayout() -> UICollectionViewLayout {
@@ -668,13 +734,23 @@ final class SearchViewController: UIViewController {
     // MARK: - Search & Popular Directory
 
     private func performSearch(reset: Bool) {
-        hideSuggestions()
-        let term = searchController.searchBar.text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        if reset { hideSuggestions() }
+        let term: String
+        if reset {
+            term = searchController.searchBar.text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        } else {
+            // V4.6.25 : la pagination utilise l'état de la recherche en cours, pas le champ.
+            term = currentQuery
+        }
 
         if term.isEmpty && mode == .videos && filters.category == nil {
             currentQuery = ""
             videos = []
             profiles = []
+            generation += 1
+            loading = false
+            showLoadingMore(false)
+            hideLoadingState()
             refreshControl.endRefreshing()
             applySnapshot()
             showEmptyState("Saisissez un terme ou passez sur « Comptes » pour explorer les stars, modèles et chaînes.")
@@ -686,14 +762,20 @@ final class SearchViewController: UIViewController {
             videos = []
             profiles = []
             lastPageReached = false
+            consecutiveEmptyPages = 0
+            lastLoadMoreAttempt = .distantPast
+            currentQuery = term
             applySnapshot()
             rebuildFilterChips()
+        } else {
+            guard !loading, !lastPageReached else { return }
+            lastLoadMoreAttempt = Date()
         }
-        currentQuery = term
+
         generation += 1
         let gen = generation
-        // V4.6.19 scroll infini : la page n'avance qu'après un chargement réussi.
         let pageToLoad = reset ? 1 : page + 1
+        let searchTerm = currentQuery
         let searchMode = mode
         let currentKindIndex = kindIndex
         let kind = kindForIndex(currentKindIndex)
@@ -701,60 +783,66 @@ final class SearchViewController: UIViewController {
         loading = true
 
         if pageToLoad == 1 {
-            showEmptyState("Chargement…")
-        } else {
             stateView.isHidden = true
-            bottomSpinner.startAnimating()
+            showLoadingMore(false)
+            showLoadingState()
+        } else {
+            showLoadingMore(true)
         }
 
         Task { [weak self] in
             guard let self = self else { return }
             do {
                 if searchMode == .videos {
-                    let found = try await ModernAPIService.shared.searchVideos(query: term, filters: activeFilters, page: pageToLoad)
+                    let found = try await ModernAPIService.shared.searchVideos(query: searchTerm, filters: activeFilters, page: pageToLoad)
                     await MainActor.run {
                         guard gen == self.generation, searchMode == self.mode else { return }
                         let known = Set(self.videos.map { $0.videoID })
-                        let unique = found.filter { !known.contains($0.videoID) }
-                        self.videos.append(contentsOf: unique)
-                        self.page = pageToLoad
-                        // V4.6.19 : on continue jusqu'à ce que le serveur ne renvoie plus rien
-                        // (ou qu'une page ne contienne que des doublons).
-                        self.lastPageReached = found.isEmpty || unique.isEmpty || pageToLoad >= 100
-                        self.finishLoading()
+                        var seen = known
+                        let unique = found.filter { seen.insert($0.videoID).inserted }
+                        self.applyLoadedPage(uniqueCount: unique.count, serverCount: found.count, pageToLoad: pageToLoad) {
+                            self.videos.append(contentsOf: unique)
+                        }
                     }
-                } else if term.isEmpty {
+                } else if searchTerm.isEmpty {
                     let found = try await ModernAPIService.shared.popularProfiles(kindIndex: currentKindIndex, page: pageToLoad)
                     await MainActor.run {
                         guard gen == self.generation, searchMode == self.mode, currentKindIndex == self.kindIndex else { return }
                         let known = Set(self.profiles.map { $0.id })
-                        let unique = found.filter { !known.contains($0.id) }
-                        self.profiles.append(contentsOf: unique)
-                        self.page = pageToLoad
-                        self.lastPageReached = found.isEmpty || unique.isEmpty || pageToLoad >= 100
-                        self.finishLoading()
+                        var seen = known
+                        let unique = found.filter { seen.insert($0.id).inserted }
+                        self.applyLoadedPage(uniqueCount: unique.count, serverCount: found.count, pageToLoad: pageToLoad) {
+                            self.profiles.append(contentsOf: unique)
+                        }
                     }
                 } else {
                     let found: [ProfileResult]
                     if currentKindIndex == 0 {
-                        found = await ModernAPIService.shared.searchAllProfiles(query: term, page: pageToLoad)
+                        found = await ModernAPIService.shared.searchAllProfiles(query: searchTerm, page: pageToLoad)
                     } else {
-                        found = (try? await ModernAPIService.shared.searchProfiles(query: term, kind: kind, page: pageToLoad)) ?? []
+                        found = (try? await ModernAPIService.shared.searchProfiles(query: searchTerm, kind: kind, page: pageToLoad)) ?? []
                     }
                     await MainActor.run {
                         guard gen == self.generation, searchMode == self.mode, currentKindIndex == self.kindIndex else { return }
                         let known = Set(self.profiles.map { $0.id })
-                        let unique = found.filter { !known.contains($0.id) }
-                        self.profiles.append(contentsOf: unique)
-                        self.page = pageToLoad
-                        self.lastPageReached = found.isEmpty || unique.isEmpty || pageToLoad >= 100
-                        self.finishLoading()
+                        var seen = known
+                        let unique = found.filter { seen.insert($0.id).inserted }
+                        self.applyLoadedPage(uniqueCount: unique.count, serverCount: found.count, pageToLoad: pageToLoad) {
+                            self.profiles.append(contentsOf: unique)
+                        }
                     }
                 }
             } catch {
                 await MainActor.run {
                     guard gen == self.generation, searchMode == self.mode else { return }
-                    self.finishLoading()
+                    self.loading = false
+                    self.showLoadingMore(false)
+                    self.refreshControl.endRefreshing()
+                    self.hideLoadingState()
+                    // Échec d'une page suivante : les résultats restent affichés et un
+                    // nouveau défilement relance la tentative.
+                    self.lastLoadMoreAttempt = .distantPast
+                    self.applySnapshot()
                     if self.videos.isEmpty && self.profiles.isEmpty {
                         self.showEmptyState(error.localizedDescription)
                     }
@@ -763,9 +851,34 @@ final class SearchViewController: UIViewController {
         }
     }
 
+    /// V4.6.25 : traite une page chargée. Les doublons sont éliminés à l'intérieur de la
+    /// page et par rapport aux pages précédentes. Si une page ne contient que des doublons
+    /// (le serveur peut répéter la dernière page), on enchaîne sur la suivante avant de
+    /// conclure que la fin est atteinte.
+    private func applyLoadedPage(uniqueCount: Int, serverCount: Int, pageToLoad: Int, append: () -> Void) {
+        if uniqueCount > 0 {
+            append()
+            page = pageToLoad
+            consecutiveEmptyPages = 0
+            lastPageReached = pageToLoad >= 100
+            finishLoading()
+            return
+        }
+        page = pageToLoad
+        consecutiveEmptyPages += 1
+        if serverCount == 0 || consecutiveEmptyPages >= 2 || pageToLoad >= 100 {
+            lastPageReached = true
+            finishLoading()
+            return
+        }
+        finishLoading()
+        performSearch(reset: false)
+    }
+
     private func finishLoading() {
         loading = false
-        bottomSpinner.stopAnimating()
+        showLoadingMore(false)
+        hideLoadingState()
         refreshControl.endRefreshing()
         if !isEditingQuery || !searchController.searchBar.isFirstResponder {
             suggestionsContainer.isHidden = true
@@ -800,8 +913,12 @@ final class SearchViewController: UIViewController {
         videos = []
         profiles = []
         lastPageReached = false
+        consecutiveEmptyPages = 0
+        lastLoadMoreAttempt = .distantPast
         loading = false
         refreshControl.endRefreshing()
+        showLoadingMore(false)
+        hideLoadingState()
         generation += 1
         applySnapshot()
         if mode == .accounts || !currentQuery.isEmpty || filters.category != nil {
@@ -1049,16 +1166,20 @@ extension SearchViewController: UICollectionViewDelegate {
         loadMoreIfNeeded(collectionView)
     }
 
-    /// V4.6.19 : déclencheur unique de pagination pour vidéos et profils.
+    /// V4.6.25 : déclencheur unique de pagination pour vidéos et profils. Se déclenche
+    /// dès qu'on approche du bas (420 pt avant la fin), même si le contenu est plus court
+    /// que l'écran, et jamais pendant qu'une page est déjà en cours de chargement.
     private func loadMoreIfNeeded(_ scrollView: UIScrollView) {
         guard !loading, !lastPageReached else { return }
         if showsVideos && currentQuery.isEmpty && filters.category == nil { return }
+        let count = showsVideos ? videos.count : profiles.count
+        guard count > 0 else { return }
         guard Date().timeIntervalSince(lastLoadMoreAttempt) > 0.6 else { return }
-        if scrollView.contentSize.height > scrollView.bounds.height {
-            let threshold = scrollView.contentSize.height - scrollView.bounds.height - 300
-            guard scrollView.contentOffset.y > threshold else { return }
+        let visibleHeight = max(1, scrollView.bounds.height - scrollView.adjustedContentInset.top - scrollView.adjustedContentInset.bottom)
+        if scrollView.contentSize.height > visibleHeight {
+            let threshold = scrollView.contentSize.height - visibleHeight - 420
+            guard scrollView.contentOffset.y + scrollView.adjustedContentInset.top > threshold else { return }
         }
-        // Si le contenu ne remplit pas l'écran mais que d'autres pages existent, on continue.
         lastLoadMoreAttempt = Date()
         performSearch(reset: false)
     }

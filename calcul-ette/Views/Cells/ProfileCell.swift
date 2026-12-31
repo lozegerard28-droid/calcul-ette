@@ -128,7 +128,7 @@ final class ProfileCell: UICollectionViewCell {
         containerView.layer.cornerRadius = 16
         containerView.layer.borderWidth = incognito ? 1 : 0.6
         containerView.layer.borderColor = theme.cardBorderColor.cgColor
-        avatarView.backgroundColor = incognito ? theme.backgroundColor : .tertiarySystemGroupedBackground
+        avatarView.backgroundColor = incognito ? ThemeManager.incognitoCard : .tertiarySystemGroupedBackground
         avatarView.layer.borderWidth = incognito ? 2 : 1.5
         avatarView.layer.borderColor = theme.accentColor.withAlphaComponent(0.5).cgColor
         nameLabel.textColor = incognito ? .white : .label

@@ -469,9 +469,11 @@ final class ShortiesViewController: UIViewController, UIGestureRecognizerDelegat
     private let cameraHUD = CameraRecordingHUD(style: .pill)
     private let stallDetector = PlaybackStallDetector()
 
-    private let loadingSpinner = UIActivityIndicatorView(style: .large)
+    // V4.6.25 : squelette de chargement à la place de la roue d'attente.
+    private let skeletonLoading = SkeletonShortiesView()
     private let statusLabel = UILabel()
     private let retryButton = UIButton(type: .system)
+    private var pendingIncognitoReset = false
 
     private var items: [ModernAPIService.ShortieItem] = []
     private var seenVkeys = Set<String>()
@@ -757,9 +759,7 @@ final class ShortiesViewController: UIViewController, UIGestureRecognizerDelegat
 
     private func setupStatusOverlay() {
         let accent = ThemeManager.shared.accentColor
-        loadingSpinner.translatesAutoresizingMaskIntoConstraints = false
-        loadingSpinner.color = .white
-        loadingSpinner.hidesWhenStopped = true
+        skeletonLoading.isHidden = true
 
         statusLabel.translatesAutoresizingMaskIntoConstraints = false
         statusLabel.font = .preferredFont(forTextStyle: .subheadline)
@@ -780,13 +780,15 @@ final class ShortiesViewController: UIViewController, UIGestureRecognizerDelegat
         retryButton.isHidden = true
         retryButton.addTarget(self, action: #selector(onRefreshTap), for: .touchUpInside)
 
-        view.addSubview(loadingSpinner)
+        view.addSubview(skeletonLoading)
         view.addSubview(statusLabel)
         view.addSubview(retryButton)
 
         NSLayoutConstraint.activate([
-            loadingSpinner.centerXAnchor.constraint(equalTo: view.centerXAnchor),
-            loadingSpinner.centerYAnchor.constraint(equalTo: view.centerYAnchor),
+            skeletonLoading.topAnchor.constraint(equalTo: view.topAnchor),
+            skeletonLoading.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            skeletonLoading.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            skeletonLoading.bottomAnchor.constraint(equalTo: view.bottomAnchor),
 
             statusLabel.centerXAnchor.constraint(equalTo: view.centerXAnchor),
             statusLabel.centerYAnchor.constraint(equalTo: view.centerYAnchor, constant: -14),
@@ -845,7 +847,8 @@ final class ShortiesViewController: UIViewController, UIGestureRecognizerDelegat
             items.removeAll()
             seenVkeys.removeAll()
             collectionView.reloadData()
-            loadingSpinner.startAnimating()
+            skeletonLoading.isHidden = false
+            skeletonLoading.setSkeletonAnimating(true)
             statusLabel.isHidden = true
             retryButton.isHidden = true
         }
@@ -856,7 +859,15 @@ final class ShortiesViewController: UIViewController, UIGestureRecognizerDelegat
                 await MainActor.run { [weak self] in
                     guard let self = self else { return }
                     self.isFetchingBatch = false
-                    self.loadingSpinner.stopAnimating()
+                    self.skeletonLoading.setSkeletonAnimating(false)
+                    self.skeletonLoading.isHidden = true
+                    // V4.6.25 : bascule de mode pendant le chargement → on jette ce lot
+                    // (ancien mode) et on repart d'une nouvelle session.
+                    if self.pendingIncognitoReset {
+                        self.pendingIncognitoReset = false
+                        self.fetchBatch(reset: true)
+                        return
+                    }
 
                     var newItems: [ModernAPIService.ShortieItem] = []
                     for it in batch where !self.hiddenVkeys.contains(it.vkey) && self.seenVkeys.insert(it.vkey).inserted {
@@ -894,7 +905,13 @@ final class ShortiesViewController: UIViewController, UIGestureRecognizerDelegat
                 await MainActor.run { [weak self] in
                     guard let self = self else { return }
                     self.isFetchingBatch = false
-                    self.loadingSpinner.stopAnimating()
+                    self.skeletonLoading.setSkeletonAnimating(false)
+                    self.skeletonLoading.isHidden = true
+                    if self.pendingIncognitoReset {
+                        self.pendingIncognitoReset = false
+                        self.fetchBatch(reset: true)
+                        return
+                    }
                     if self.items.isEmpty {
                         self.statusLabel.text = "Impossible de charger les Shorties.\nVérifiez votre connexion."
                         self.statusLabel.isHidden = false
@@ -1605,10 +1622,17 @@ final class ShortiesViewController: UIViewController, UIGestureRecognizerDelegat
     }
 
     /// V4.6.22 : recharge les cellules visibles et marque l'en-tête en incognito.
+    /// V4.6.25 : chaque mode a son propre flux de Shorties (aucun lot de l'ancien mode
+    /// n'est conservé) : on repart d'une nouvelle session à chaque bascule.
     @objc private func onIncognitoChanged() {
         let incognito = IncognitoManager.shared.isActive
         badgeLabel.text = incognito ? "Shorties · Privé" : "Shorties"
         badgeLabel.textColor = incognito ? ThemeManager.incognitoAccent : .white
+        pendingIncognitoReset = true
+        if !isFetchingBatch {
+            pendingIncognitoReset = false
+            fetchBatch(reset: true)
+        }
         collectionView?.reloadItems(at: (collectionView?.indexPathsForVisibleItems ?? []))
     }
 }

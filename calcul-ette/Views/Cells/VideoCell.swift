@@ -263,7 +263,9 @@ final class VideoCell: UICollectionViewCell {
         containerView.layer.cornerRadius = 16
         containerView.layer.borderWidth = incognito ? 1 : 0.6
         containerView.layer.borderColor = theme.cardBorderColor.cgColor
-        thumbnailView.backgroundColor = incognito ? theme.backgroundColor : .tertiarySystemGroupedBackground
+        // V4.6.25 : en incognito, fond de miniature violet sombre (plus de grand aplat noir
+        // avant le chargement ou autour de l'image).
+        thumbnailView.backgroundColor = incognito ? ThemeManager.incognitoCard : .tertiarySystemGroupedBackground
         metaLabel.textColor = theme.secondaryLabelColor
         titleLabel.textColor = incognito ? .white : .label
     }
@@ -339,7 +341,10 @@ final class VideoCell: UICollectionViewCell {
             ratingBadge.transform = .identity
             durationBadge.transform = .identity
         }
-        offlineBadge.isHidden = !OfflineDownloadManager.shared.isDownloaded(video.videoID)
+        // V4.6.25 : le pastille noire « Hors ligne » (haut gauche de la miniature) n'est
+        // jamais affichée en incognito : elle faisait un carré noir transparent par-dessus
+        // les miniatures des résultats de recherche, alors que les téléchargements y sont privés.
+        offlineBadge.isHidden = IncognitoManager.shared.isActive || !OfflineDownloadManager.shared.isDownloaded(video.videoID)
         if !offlineBadge.isHidden {
             if let local = OfflineDownloadManager.shared.localThumbnail(for: video.videoID), urls.isEmpty {
                 thumbnailView.image = local

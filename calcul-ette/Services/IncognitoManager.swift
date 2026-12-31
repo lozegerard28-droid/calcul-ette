@@ -27,6 +27,39 @@ final class IncognitoManager {
     /// Session volatile : jamais persistée. Repasse à false à chaque lancement de l'app.
     private(set) var isActive = false
 
+    // MARK: - V4.6.25 : navigateur privé isolé
+
+    /// Jeton de session propre à l'incognito (cookie PHPSESSID anonyme envoyé au site).
+    /// Régénéré à CHAQUE ouverture du mode, jamais persisté, purgé à la fermeture :
+    /// le site ne peut pas relier deux sessions incognito entre elles ni au mode normal.
+    private(set) var sessionToken = ""
+
+    /// Incrémenté à chaque ouverture / fermeture : permet aux écrans de jeter les
+    /// réponses réseau de l'ancien mode et de repartir d'un état vierge.
+    private(set) var sessionEpoch = 0
+
+    /// Jeton d'autocomplétion propre à la session incognito : gardé en mémoire
+    /// uniquement (jamais dans UserDefaults), effacé à la fermeture.
+    var incognitoAutocompleteToken: String?
+
+    /// Cookies d'âge envoyés en incognito, complétés par le jeton de session privé.
+    var requestCookieHeader: String {
+        var header = Self.ephemeralCookieHeader
+        if isActive && !sessionToken.isEmpty {
+            header += "; PHPSESSID=\(sessionToken)"
+        }
+        return header
+    }
+
+    /// Cookies d'âge seuls (requêtes anonymes hors incognito : fiches, filtres…).
+    static let ephemeralCookieHeader = "accessAgeDisclaimerPH=1; accessPH=1; age_verified=1; cookieConsent=3"
+
+    private static func makeSessionToken() -> String {
+        let raw = UUID().uuidString.replacingOccurrences(of: "-", with: "").lowercased()
+        let extra = UUID().uuidString.replacingOccurrences(of: "-", with: "").lowercased()
+        return String((raw + extra).prefix(40))
+    }
+
     private init() {}
 
     // MARK: - Fonctions « interdites » en incognito (grisées selon les Réglages)
@@ -109,16 +142,32 @@ final class IncognitoManager {
         let window = Self.keyWindow()
         let oldSnapshot = window?.snapshotView(afterScreenUpdates: false)
         isActive = on
+        sessionEpoch += 1
+        if on {
+            // V4.6.25 : nouvelle ouverture = nouveau « navigateur privé » (nouveau jeton,
+            // aucun état repris de la session précédente ni du mode normal).
+            sessionToken = Self.makeSessionToken()
+            incognitoAutocompleteToken = nil
+        } else {
+            // V4.6.25 : fermeture = purge complète de la session privée.
+            sessionToken = ""
+            incognitoAutocompleteToken = nil
+        }
         ThemeManager.shared.haptic(.medium)
         // V4.6.19 : le thème incognito (sombre + fond) s'applique tout de suite.
         ThemeManager.shared.apply()
+        // V4.6.25 : caches partagés (images, réponses HTTP, caches API) purgés à chaque
+        // bascule pour que les deux modes ne partagent jamais leurs données.
+        URLCache.shared.removeAllCachedResponses()
+        NativeImageLoader.shared.clearAllCaches()
+        ModernAPIService.shared.purgeSessionCaches()
         NotificationCenter.default.post(name: .didChangeAccentColor, object: nil)
         NotificationCenter.default.post(name: .didUpdateAppSettings, object: nil)
-        NotificationCenter.default.post(name: Self.didChange, object: nil)
         if !on {
             // À la sortie, on s'assure que la session du compte est intacte.
             AccountSession.shared.ensureFreshCookies()
         }
+        NotificationCenter.default.post(name: Self.didChange, object: nil)
         DispatchQueue.main.async { [weak self] in
             self?.refreshBanner()
         }

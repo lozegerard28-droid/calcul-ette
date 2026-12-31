@@ -18,6 +18,10 @@ final class HomeViewController: UIViewController {
     private var localSections: [TrendingSection] = []
     private var displaySections: [TrendingSection] { localSections + trendingSections }
     private var isLoading = false
+    // V4.6.25 : squelette de chargement + suivi du mode pour isoler normal / incognito.
+    private let skeletonHome = SkeletonHomeView()
+    private var lastIncognitoState: Bool?
+    private var loadEpoch = 0
 
     private let headerView: UIView = {
         let v = UIView()
@@ -420,6 +424,19 @@ final class HomeViewController: UIViewController {
     /// le bouton incognito devient un bouton « Quitter ».
     @objc private func onIncognitoStateChanged() {
         let active = IncognitoManager.shared.isActive
+        // V4.6.25 : les deux modes sont deux navigateurs distincts. En changeant de mode,
+        // le flux tendances de l'ancien mode est jeté et un nouveau est chargé.
+        let modeChanged = (lastIncognitoState != nil && lastIncognitoState != active)
+        lastIncognitoState = active
+        if modeChanged {
+            loadEpoch += 1
+            trendingSections = []
+            isLoading = false
+            skeletonHome.setSkeletonAnimating(false)
+            skeletonHome.isHidden = true
+            statusLabel.isHidden = true
+            retryButton.isHidden = true
+        }
 
         quickLockButton.isHidden = !AppSettings.shared.hasPasscode
         themeButton.isHidden = active
@@ -458,6 +475,9 @@ final class HomeViewController: UIViewController {
         rebuildLocalSections()
         collectionView?.reloadData()
         view.layoutIfNeeded()
+        if modeChanged && view.window != nil {
+            loadTrending()
+        }
     }
 
     private func setupCollectionView() {
@@ -483,11 +503,18 @@ final class HomeViewController: UIViewController {
         collectionView.refreshControl = refreshControl
 
         view.addSubview(collectionView)
+        skeletonHome.isHidden = true
+        view.addSubview(skeletonHome)
         NSLayoutConstraint.activate([
             collectionView.topAnchor.constraint(equalTo: headerView.bottomAnchor),
             collectionView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             collectionView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-            collectionView.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor)
+            collectionView.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor),
+
+            skeletonHome.topAnchor.constraint(equalTo: headerView.bottomAnchor),
+            skeletonHome.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            skeletonHome.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            skeletonHome.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor)
         ])
     }
 
@@ -660,6 +687,7 @@ final class HomeViewController: UIViewController {
 
         view.backgroundColor = theme.backgroundColor
         headerView.backgroundColor = theme.backgroundColor
+        skeletonHome.backgroundColor = theme.backgroundColor
         titleLabel.textColor = incognito ? .white : .label
         subtitleLabel.textColor = incognito ? accent : .secondaryLabel
 
@@ -691,9 +719,14 @@ final class HomeViewController: UIViewController {
         guard !isLoading else { return }
         isLoading = true
         retryButton.isHidden = true
+        loadEpoch += 1
+        let epoch = loadEpoch
+        let modeEpoch = IncognitoManager.shared.sessionEpoch
         if trendingSections.isEmpty && localSections.isEmpty {
-            statusLabel.isHidden = false
-            statusLabel.text = "Chargement des tendances…"
+            // V4.6.25 : squelette de chargement à la place du texte d'attente.
+            statusLabel.isHidden = true
+            skeletonHome.isHidden = false
+            skeletonHome.setSkeletonAnimating(true)
         }
 
         Task { [weak self] in
@@ -701,9 +734,13 @@ final class HomeViewController: UIViewController {
             do {
                 let sections = try await ModernAPIService.shared.trendingSections()
                 await MainActor.run {
+                    // Réponse d'un autre mode ou d'un autre chargement : ignorée.
+                    guard epoch == self.loadEpoch, modeEpoch == IncognitoManager.shared.sessionEpoch else { return }
                     self.trendingSections = sections
                     self.isLoading = false
                     self.refreshControl.endRefreshing()
+                    self.skeletonHome.setSkeletonAnimating(false)
+                    self.skeletonHome.isHidden = true
                     self.statusLabel.isHidden = !sections.isEmpty || !self.localSections.isEmpty
                     self.statusLabel.text = sections.isEmpty ? "Aucune tendance disponible pour le moment." : nil
                     self.retryButton.isHidden = !sections.isEmpty
@@ -711,8 +748,11 @@ final class HomeViewController: UIViewController {
                 }
             } catch {
                 await MainActor.run {
+                    guard epoch == self.loadEpoch, modeEpoch == IncognitoManager.shared.sessionEpoch else { return }
                     self.isLoading = false
                     self.refreshControl.endRefreshing()
+                    self.skeletonHome.setSkeletonAnimating(false)
+                    self.skeletonHome.isHidden = true
                     if self.trendingSections.isEmpty && !self.localSections.isEmpty {
                         // Hors ligne : les rangées locales restent affichées
                         self.statusLabel.isHidden = true

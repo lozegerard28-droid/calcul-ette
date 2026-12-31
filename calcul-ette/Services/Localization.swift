@@ -1303,6 +1303,12 @@ Soutenir le projet
 Me soutenir sur Ko-fi
 Mon GitHub
 Merci pour votre soutien ❤️
+Lire avec historique
+Lire en incognito
+Lire avec historique ?
+Lire en incognito ?
+Cette vidéo va s'ouvrir dans une nouvelle session incognito : rien ne sera enregistré, ni dans l'historique de l'app, ni dans celui du compte. Votre session normale reste intacte.
+Vous quittez le mode incognito pour cette vidéo : elle va s'ouvrir en mode normal, avec l'historique de votre compte. La session incognito actuelle sera fermée et purgée.
 """#
 
     static let values: [String: String] = [
@@ -2010,6 +2016,12 @@ Support the project
 Support me on Ko-fi
 My GitHub
 Thank you for your support ❤️
+Watch with history
+Watch in incognito
+Watch with history?
+Watch in incognito?
+This video will open in a new incognito session: nothing will be saved, neither in the app history nor in the account history. Your normal session stays untouched.
+You are leaving incognito mode for this video: it will open in normal mode, with your account history. The current incognito session will be closed and purged.
 """#,
         "de": #"""
 \n%@ verfügbar auf dem iPhone
@@ -2715,6 +2727,12 @@ Projekt unterstützen
 Unterstütze mich auf Ko-fi
 Mein GitHub
 Danke für deine Unterstützung ❤️
+Mit Verlauf ansehen
+Im Inkognito ansehen
+Mit Verlauf ansehen?
+Im Inkognito ansehen?
+Dieses Video öffnet sich in einer neuen Inkognito-Sitzung: Nichts wird gespeichert, weder im App-Verlauf noch im Kontoverlauf. Deine normale Sitzung bleibt unberührt.
+Du verlässt den Inkognito-Modus für dieses Video: Es öffnet sich im normalen Modus, mit dem Verlauf deines Kontos. Die aktuelle Inkognito-Sitzung wird geschlossen und gelöscht.
 """#,
         "es": #"""
 \n%@ disponible en el iPhone
@@ -3420,6 +3438,12 @@ Apoyar el proyecto
 Apóyame en Ko-fi
 Mi GitHub
 Gracias por tu apoyo ❤️
+Ver con historial
+Ver en incógnito
+¿Ver con historial?
+¿Ver en incógnito?
+Este vídeo se abrirá en una nueva sesión de incógnito: no se guardará nada, ni en el historial de la app ni en el de la cuenta. Tu sesión normal permanece intacta.
+Vas a salir del modo incógnito para este vídeo: se abrirá en modo normal, con el historial de tu cuenta. La sesión incógnito actual se cerrará y se purgará.
 """#,
         "it": #"""
 \n%@ disponibile su iPhone
@@ -4125,6 +4149,12 @@ Sostieni il progetto
 Sostienimi su Ko-fi
 Il mio GitHub
 Grazie per il tuo supporto ❤️
+Guarda con cronologia
+Guarda in incognito
+Guardare con cronologia?
+Guardare in incognito?
+Questo video si aprirà in una nuova sessione in incognito: nulla verrà salvato, né nella cronologia dell'app né in quella dell'account. La tua sessione normale resta intatta.
+Stai uscendo dalla modalità in incognito per questo video: si aprirà in modalità normale, con la cronologia del tuo account. La sessione in incognito attuale verrà chiusa e svuotata.
 """#,
         "pt": #"""
 \n%@ disponível no iPhone
@@ -4830,6 +4860,12 @@ Apoiar o projeto
 Me apoie no Ko-fi
 Meu GitHub
 Obrigado pelo seu apoio ❤️
+Assistir com histórico
+Assistir no anônimo
+Assistir com histórico?
+Assistir no anônimo?
+Este vídeo abrirá em uma nova sessão anônima: nada será salvo, nem no histórico do app nem no da conta. Sua sessão normal permanece intacta.
+Você está saindo do modo anônimo para este vídeo: ele abrirá no modo normal, com o histórico da sua conta. A sessão anônima atual será fechada e limpa.
 """#,
         "nl": #"""
 \n%@ beschikbaar op de iPhone
@@ -5535,6 +5571,12 @@ Steun het project
 Steun me op Ko-fi
 Mijn GitHub
 Bedankt voor je steun ❤️
+Kijken met geschiedenis
+Kijken in incognito
+Kijken met geschiedenis?
+Kijken in incognito?
+Deze video opent in een nieuwe incognitosessie: er wordt niets opgeslagen, niet in de app-geschiedenis en niet in de accountgeschiedenis. Je normale sessie blijft ongewijzigd.
+Je verlaat de incognitomodus voor deze video: hij opent in de normale modus, met de geschiedenis van je account. De huidige incognitosessie wordt gesloten en gewist.
 """#,
         "pl": #"""
 \n%@ dostępny na iPhonie
@@ -6240,6 +6282,12 @@ Wesprzyj projekt
 Wesprzyj mnie na Ko-fi
 Mój GitHub
 Dziękuję za wsparcie ❤️
+Oglądaj z historią
+Oglądaj w trybie prywatnym
+Oglądać z historią?
+Oglądać w trybie prywatnym?
+To wideo otworzy się w nowej sesji prywatnej: nic nie zostanie zapisane — ani w historii aplikacji, ani na koncie. Twoja zwykła sesja pozostaje nietknięta.
+Opuszczasz tryb prywatny dla tego wideo: otworzy się on w trybie normalnym, z historią Twojego konta. Bieżąca sesja prywatna zostanie zamknięta i wyczyszczona.
 """#,
         "ru": #"""
 \n%@ доступен на iPhone
@@ -6945,6 +6993,12 @@ Shortie
 Поддержите меня на Ko-fi
 Мой GitHub
 Спасибо за вашу поддержку ❤️
+Смотреть с историей
+Смотреть в инкогнито
+Смотреть с историей?
+Смотреть в инкогнито?
+Это видео откроется в новом сеансе инкогнито: ничего не сохранится — ни в истории приложения, ни в истории аккаунта. Ваш обычный сеанс останется нетронутым.
+Вы выходите из режима инкогнито ради этого видео: оно откроется в обычном режиме, с историей вашего аккаунта. Текущий сеанс инкогнито будет закрыт и очищен.
 """#,
         "uk": #"""
 \n%@ доступний на iPhone
@@ -7650,6 +7704,12 @@ Shortie
 Підтримайте мене на Ko-fi
 Мій GitHub
 Дякую за вашу підтримку ❤️
+Дивитися з історією
+Дивитися в інкогніто
+Дивитися з історією?
+Дивитися в інкогніто?
+Це відео відкриється в новому сеансі інкогніто: нічого не збережеться — ні в історії застосунку, ні в історії акаунта. Ваш звичайний сеанс залишиться недоторканим.
+Ви виходите з режиму інкогніто для цього відео: воно відкриється у звичайному режимі, з історією вашого акаунта. Поточний сеанс інкогніто буде закрито й очищено.
 """#,
         "tr": #"""
 \n%@ iPhone'da mevcut
@@ -8355,6 +8415,12 @@ Projeyi destekle
 Ko-fi'de beni destekle
 GitHub hesabım
 Desteğin için teşekkürler ❤️
+Geçmişle izle
+Gizli modda izle
+Geçmişle izlensin mi?
+Gizli modda izlensin mi?
+Bu video yeni bir gizli oturumda açılacak: uygulama geçmişine de hesap geçmişine de hiçbir şey kaydedilmeyecek. Normal oturumunuz olduğu gibi kalır.
+Bu video için gizli moddan çıkıyorsunuz: video normal modda, hesabınızın geçmişiyle açılacak. Mevcut gizli oturum kapatılıp temizlenecek.
 """#,
         "ar": #"""
 \n%@ متاح على iPhone
@@ -9060,6 +9126,12 @@ Shortie
 ادعمني على Ko-fi
 حسابي على GitHub
 شكرًا على دعمك ❤️
+المشاهدة مع السجل
+المشاهدة في التصفح الخاص
+المشاهدة مع السجل؟
+المشاهدة في التصفح الخاص؟
+سيُفتح هذا الفيديو في جلسة تصفح خاص جديدة: لن يُحفظ أي شيء، لا في سجل التطبيق ولا في سجل الحساب. تبقى جلستك العادية كما هي.
+أنت تغادر وضع التصفح الخاص من أجل هذا الفيديو: سيُفتح في الوضع العادي مع سجل حسابك. ستُغلق جلسة التصفح الخاص الحالية وتُمسح.
 """#,
         "zh": #"""
 \n%@ 在 iPhone 上可用
@@ -9765,6 +9837,12 @@ Shortie
 在 Ko-fi 上支持我
 我的 GitHub
 感谢你的支持 ❤️
+带历史记录观看
+无痕观看
+带历史记录观看？
+无痕观看？
+此视频将在新的无痕会话中打开：不会保存任何内容，应用历史记录和账号历史记录都不会记录。你的普通会话保持不变。
+你将退出无痕模式来观看此视频：它将在普通模式下打开，并显示你账号的历史记录。当前无痕会话将被关闭并清除。
 """#,
         "ja": #"""
 \n%@ は iPhone で利用可能です
@@ -10470,6 +10548,12 @@ Shortie
 Ko-fiで応援する
 私のGitHub
 ご支援ありがとうございます ❤️
+履歴ありで視聴
+シークレットで視聴
+履歴ありで視聴しますか？
+シークレットで視聴しますか？
+この動画は新しいシークレットセッションで開きます。アプリの履歴にもアカウントの履歴にも何も保存されません。通常のセッションはそのまま残ります。
+この動画のためにシークレットモードを終了します：通常モードで、アカウントの履歴とともに開きます。現在のシークレットセッションは閉じられ、消去されます。
 """#,
         "ko": #"""
 \niPhone에서 %@ 사용 가능
@@ -11175,6 +11259,12 @@ Shortie
 Ko-fi에서 후원하기
 내 GitHub
 후원해 주셔서 감사합니다 ❤️
+기록과 함께 보기
+시크릿 모드로 보기
+기록과 함께 볼까요?
+시크릿 모드로 볼까요?
+이 동영상은 새 시크릿 세션에서 열립니다. 앱 기록에도 계정 기록에도 아무것도 저장되지 않습니다. 일반 세션은 그대로 유지됩니다.
+이 동영상을 위해 시크릿 모드를 종료합니다. 일반 모드에서 계정 기록과 함께 열립니다. 현재 시크릿 세션은 닫히고 삭제됩니다.
 """#,
         "zh-Hant": #"""
 \n%@ 可在 iPhone 上使用
@@ -11880,6 +11970,12 @@ VPN 狀態
 在 Ko-fi 上支持我
 我的 GitHub
 感謝你的支持 ❤️
+帶歷史記錄觀看
+無痕觀看
+帶歷史記錄觀看？
+無痕觀看？
+此影片將在新的無痕工作階段中開啟：不會儲存任何內容，應用程式記錄與帳號記錄都不會留下。你的普通工作階段保持不變。
+你將離開無痕模式來觀看此影片：它會在普通模式下開啟，並顯示你帳號的記錄。目前的無痕工作階段將會關閉並清除。
 """#,
         "pt-PT": #"""
 \n%@ disponível no iPhone
@@ -12585,6 +12681,12 @@ Apoiar o projeto
 Apoie-me no Ko-fi
 O meu GitHub
 Obrigado pelo seu apoio ❤️
+Ver com histórico
+Ver em anónimo
+Ver com histórico?
+Ver em anónimo?
+Este vídeo vai abrir numa nova sessão anónima: nada será guardado, nem no histórico da app nem no da conta. A sua sessão normal fica intacta.
+Está a sair do modo anónimo para este vídeo: vai abrir no modo normal, com o histórico da sua conta. A sessão anónima atual será fechada e limpa.
 """#,
         "ca": #"""
 \n%@ disponible a l'iPhone
@@ -13290,6 +13392,12 @@ Dona suport al projecte
 Dona'm suport a Ko-fi
 El meu GitHub
 Gràcies pel teu suport ❤️
+Veure amb historial
+Veure en incògnit
+Veure amb historial?
+Veure en incògnit?
+Aquest vídeo s'obrirà en una nova sessió incògnita: no es desarà res, ni a l'historial de l'app ni al del compte. La teva sessió normal queda intacta.
+Surts del mode incògnit per a aquest vídeo: s'obrirà en mode normal, amb l'historial del teu compte. La sessió incògnita actual es tancarà i es purgarà.
 """#,
         "sv": #"""
 \n%@ tillgängligt på iPhone
@@ -13995,6 +14103,12 @@ Stöd projektet
 Stöd mig på Ko-fi
 Min GitHub
 Tack för ditt stöd ❤️
+Titta med historik
+Titta i inkognito
+Titta med historik?
+Titta i inkognito?
+Den här videon öppnas i en ny inkognitosession: inget sparas, varken i appens historik eller i kontots historik. Din vanliga session påverkas inte.
+Du lämnar inkognitoläget för den här videon: den öppnas i normalt läge med ditt kontos historik. Den aktuella inkognitosessionen stängs och rensas.
 """#,
         "da": #"""
 \n%@ tilgængelig på iPhone
@@ -14700,6 +14814,12 @@ Støt projektet
 Støt mig på Ko-fi
 Min GitHub
 Tak for din støtte ❤️
+Se med historik
+Se i inkognito
+Se med historik?
+Se i inkognito?
+Denne video åbner i en ny inkognitosession: intet gemmes, hverken i appens historik eller på kontoens historik. Din normale session forbliver uændret.
+Du forlader inkognitotilstand for denne video: den åbner i normal tilstand med din kontos historik. Den aktuelle inkognitosession lukkes og ryddes.
 """#,
         "nb": #"""
 \n%@ tilgjengelig på iPhone
@@ -15405,6 +15525,12 @@ Støtt prosjektet
 Støtt meg på Ko-fi
 Min GitHub
 Takk for støtten ❤️
+Se med historikk
+Se i inkognito
+Se med historikk?
+Se i inkognito?
+Denne videoen åpnes i en ny inkognitosesjon: ingenting lagres, verken i appens historikk eller i kontoens historikk. Din vanlige økt forblir uendret.
+Du forlater inkognitomodus for denne videoen: den åpnes i normal modus med kontoens historikk. Den aktuelle inkognitosesjonen lukkes og tømmes.
 """#,
         "fi": #"""
 \n%@ saatavilla iPhonessa
@@ -16110,6 +16236,12 @@ Tue projektia
 Tue minua Ko-fissa
 GitHubini
 Kiitos tuestasi ❤️
+Katso historian kanssa
+Katso incognitossa
+Katsoa historian kanssa?
+Katsoa incognitossa?
+Tämä video avautuu uudessa incognito-istunnossa: mitään ei tallenneta, ei sovelluksen eikä tilin historiaan. Normaali istuntosi pysyy ennallaan.
+Poistut incognito-tilasta tämän videon vuoksi: se avautuu normaalitilassa tilisi historian kanssa. Nykyinen incognito-istunto suljetaan ja tyhjennetään.
 """#,
         "cs": #"""
 \n%@ k dispozici pro iPhone
@@ -16815,6 +16947,12 @@ Podpořit projekt
 Podpořte mě na Ko-fi
 Můj GitHub
 Děkuji za vaši podporu ❤️
+Sledovat s historií
+Sledovat v anonymním režimu
+Sledovat s historií?
+Sledovat v anonymním režimu?
+Toto video se otevře v novém anonymním sezení: nic se neuloží, ani do historie aplikace, ani do historie účtu. Vaše běžné sezení zůstane nedotčeno.
+Pro toto video opouštíte anonymní režim: otevře se v běžném režimu s historií vašeho účtu. Aktuální anonymní sezení bude zavřeno a vymazáno.
 """#,
         "sk": #"""
 \n%@ k dispozícii pre iPhone
@@ -17520,6 +17658,12 @@ Podporiť projekt
 Podporte ma na Ko-fi
 Môj GitHub
 Ďakujem za vašu podporu ❤️
+Sledovať s históriou
+Sledovať v anonymnom režime
+Sledovať s históriou?
+Sledovať v anonymnom režime?
+Toto video sa otvorí v novom anonymnom sedení: nič sa neuloží, ani do histórie aplikácie, ani do histórie účtu. Vaše bežné sedenie zostane nedotknuté.
+Pre toto video opúšťate anonymný režim: otvorí sa v bežnom režime s históriou vášho účtu. Aktuálne anonymné sedenie sa zatvorí a vymaže.
 """#,
         "hr": #"""
 \n%@ dostupno na iPhoneu
@@ -18225,6 +18369,12 @@ Podrži projekt
 Podrži me na Ko-fiju
 Moj GitHub
 Hvala na podršci ❤️
+Gledaj s poviješću
+Gledaj u anonimnom načinu
+Gledati s poviješću?
+Gledati u anonimnom načinu?
+Ovaj će se video otvoriti u novoj anonimnoj sesiji: ništa se neće spremiti, ni u povijest aplikacije ni u povijest računa. Vaša normalna sesija ostaje netaknuta.
+Napuštate anonimni način za ovaj video: otvorit će se u normalnom načinu, s poviješću vašeg računa. Trenutna anonimna sesija bit će zatvorena i očišćena.
 """#,
         "ro": #"""
 \n%@ disponibil pe iPhone
@@ -18930,6 +19080,12 @@ Susține proiectul
 Susține-mă pe Ko-fi
 GitHub-ul meu
 Mulțumesc pentru sprijin ❤️
+Vizionează cu istoricul
+Vizionează în incognito
+Vizionezi cu istoricul?
+Vizionezi în incognito?
+Acest videoclip se va deschide într-o sesiune incognito nouă: nimic nu va fi salvat, nici în istoricul aplicației, nici în cel al contului. Sesiunea ta normală rămâne neatinsă.
+Părăsești modul incognito pentru acest videoclip: se va deschide în modul normal, cu istoricul contului tău. Sesiunea incognito actuală va fi închisă și ștearsă.
 """#,
         "hu": #"""
 \n%@ elérhető az iPhone-on
@@ -19635,6 +19791,12 @@ Támogasd a projektet
 Támogass a Ko-fin
 GitHubom
 Köszönöm a támogatásodat ❤️
+Megtekintés előzményekkel
+Megtekintés inkognitóban
+Megtekintés előzményekkel?
+Megtekintés inkognitóban?
+Ez a videó új inkognitó munkamenetben nyílik meg: semmi sem lesz mentve, sem az alkalmazás, sem a fiók előzményeibe. A normál munkameneted érintetlen marad.
+Elhagyod az inkognitó módot ehhez a videóhoz: normál módban nyílik meg, a fiókod előzményeivel. A jelenlegi inkognitó munkamenet bezárul és törlődik.
 """#,
         "el": #"""
 \n%@ διαθέσιμο στο iPhone
@@ -20340,6 +20502,12 @@ Refresh Shorties
 Στήριξέ με στο Ko-fi
 Το GitHub μου
 Ευχαριστώ για την υποστήριξή σου ❤️
+Προβολή με ιστορικό
+Προβολή σε ανώνυμη περιήγηση
+Προβολή με ιστορικό;
+Προβολή σε ανώνυμη περιήγηση;
+Αυτό το βίντεο θα ανοίξει σε νέα ανώνυμη συνεδρία: δεν θα αποθηκευτεί τίποτα, ούτε στο ιστορικό της εφαρμογής ούτε στο ιστορικό του λογαριασμού. Η κανονική συνεδρία σας μένει ανέπαφη.
+Αφήνετε τη λειτουργία ανώνυμης περιήγησης για αυτό το βίντεο: θα ανοίξει σε κανονική λειτουργία, με το ιστορικό του λογαριασμού σας. Η τρέχουσα ανώνυμη συνεδρία θα κλείσει και θα διαγραφεί.
 """#,
         "he": #"""
 \n%@ זמין ב-iPhone
@@ -21045,6 +21213,12 @@ calcul'ette בודק ש-VPN חיצוני פעיל (Mullvad, NordVPN, Proton VPN,
 תמכו בי ב-Ko-fi
 ה-GitHub שלי
 תודה על התמיכה ❤️
+צפייה עם היסטוריה
+צפייה במצב פרטי
+לצפות עם היסטוריה?
+לצפות במצב פרטי?
+הסרטון ייפתח בהפעלה פרטית חדשה: שום דבר לא יישמר, לא בהיסטוריית האפליקציה ולא בהיסטוריית החשבון. ההפעלה הרגילה שלך נשארת ללא שינוי.
+אתה יוצא ממצב פרטי עבור הסרטון הזה: הוא ייפתח במצב רגיל, עם היסטוריית החשבון שלך. ההפעלה הפרטית הנוכחית תיסגר ותימחק.
 """#,
         "hi": #"""
 \n%@ iPhone पर उपलब्ध है
@@ -21750,6 +21924,12 @@ HTTP त्रुटि %@
 Ko-fi पर मेरा समर्थन करें
 मेरा GitHub
 आपके समर्थन के लिए धन्यवाद ❤️
+इतिहास के साथ देखें
+गुप्त मोड में देखें
+इतिहास के साथ देखें?
+गुप्त मोड में देखें?
+यह वीडियो एक नए गुप्त सत्र में खुलेगा: ऐप के इतिहास या खाते के इतिहास में कुछ भी सेव नहीं होगा। आपका सामान्य सत्र वैसा ही रहेगा।
+आप इस वीडियो के लिए गुप्त मोड छोड़ रहे हैं: यह सामान्य मोड में, आपके खाते के इतिहास के साथ खुलेगा। मौजूदा गुप्त सत्र बंद और साफ़ कर दिया जाएगा।
 """#,
         "th": #"""
 \n%@ พร้อมใช้งานบน iPhone
@@ -22455,6 +22635,12 @@ Wi-Fi ที่รวดเร็ว: ดาวน์โหลดครั้ง
 สนับสนุนฉันบน Ko-fi
 GitHub ของฉัน
 ขอบคุณสำหรับการสนับสนุน ❤️
+ดูพร้อมประวัติ
+ดูในโหมดไม่ระบุตัวตน
+ดูพร้อมประวัติหรือไม่?
+ดูในโหมดไม่ระบุตัวตนหรือไม่?
+วิดีโอนี้จะเปิดในเซสชันไม่ระบุตัวตนใหม่: จะไม่มีการบันทึกสิ่งใด ทั้งในประวัติของแอปและประวัติของบัญชี เซสชันปกติของคุณจะไม่เปลี่ยนแปลง
+คุณกำลังออกจากโหมดไม่ระบุตัวตนสำหรับวิดีโอนี้: วิดีโอจะเปิดในโหมดปกติพร้อมประวัติบัญชีของคุณ เซสชันไม่ระบุตัวตนปัจจุบันจะถูกปิดและล้างข้อมูล
 """#,
         "vi": #"""
 \n%@ có sẵn trên iPhone
@@ -23160,6 +23346,12 @@ Ngôi sao
 Ủng hộ tôi trên Ko-fi
 GitHub của tôi
 Cảm ơn bạn đã ủng hộ ❤️
+Xem cùng lịch sử
+Xem ở chế độ ẩn danh
+Xem cùng lịch sử?
+Xem ở chế độ ẩn danh?
+Video này sẽ mở trong một phiên ẩn danh mới: không có gì được lưu, cả trong lịch sử ứng dụng lẫn lịch sử tài khoản. Phiên thường của bạn vẫn giữ nguyên.
+Bạn đang rời chế độ ẩn danh cho video này: video sẽ mở ở chế độ thường, cùng lịch sử tài khoản của bạn. Phiên ẩn danh hiện tại sẽ được đóng và xóa sạch.
 """#,
         "id": #"""
 \n%@ tersedia di iPhone
@@ -23865,6 +24057,12 @@ Dukung proyek ini
 Dukung saya di Ko-fi
 GitHub saya
 Terima kasih atas dukungan Anda ❤️
+Tonton dengan riwayat
+Tonton dalam mode penyamaran
+Tonton dengan riwayat?
+Tonton dalam mode penyamaran?
+Video ini akan dibuka dalam sesi penyamaran baru: tidak ada yang disimpan, baik di riwayat aplikasi maupun di riwayat akun. Sesi normal Anda tetap utuh.
+Anda keluar dari mode penyamaran untuk video ini: video akan dibuka dalam mode normal, dengan riwayat akun Anda. Sesi penyamaran saat ini akan ditutup dan dibersihkan.
 """#,
         "ms": #"""
 \n%@ tersedia pada iPhone
@@ -24570,6 +24768,12 @@ Sokong projek ini
 Sokong saya di Ko-fi
 GitHub saya
 Terima kasih atas sokongan anda ❤️
+Tonton dengan sejarah
+Tonton dalam mod inkognito
+Tonton dengan sejarah?
+Tonton dalam mod inkognito?
+Video ini akan dibuka dalam sesi inkognito baharu: tiada apa akan disimpan, sama ada dalam sejarah apl atau sejarah akaun. Sesi biasa anda kekal tidak berubah.
+Anda keluar daripada mod inkognito untuk video ini: ia akan dibuka dalam mod biasa, dengan sejarah akaun anda. Sesi inkognito semasa akan ditutup dan dikosongkan.
 """#
     ]
 }

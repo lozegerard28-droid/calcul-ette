@@ -509,7 +509,8 @@ final class ProfileDetailViewController: UIViewController {
     private let refreshControl = UIRefreshControl()
     private let closeButton = UIButton(type: .system)
     private let statusLabel = UILabel()
-    private let bottomSpinner = UIActivityIndicatorView(style: .medium)
+    // V4.6.25 : squelette de pagination à la place de la roue d'attente.
+    private let bottomSkeleton = SkeletonFooterView()
 
     private var videos: [Video] = []
     private var richHeaderMeta: HtmlParserService.RichProfileHeaderMetadata?
@@ -568,7 +569,6 @@ final class ProfileDetailViewController: UIViewController {
     @objc private func onIncognitoChanged() {
         view.backgroundColor = ThemeManager.shared.backgroundColor
         refreshControl.tintColor = ThemeManager.shared.accentColor
-        bottomSpinner.color = ThemeManager.shared.accentColor
         collectionView.reloadData()
         applySnapshot(reconfigureHeader: true)
     }
@@ -684,10 +684,7 @@ final class ProfileDetailViewController: UIViewController {
         closeButton.addTarget(self, action: #selector(onClose), for: .touchUpInside)
         blur.contentView.addSubview(closeButton)
 
-        bottomSpinner.translatesAutoresizingMaskIntoConstraints = false
-        bottomSpinner.hidesWhenStopped = true
-        bottomSpinner.color = ThemeManager.shared.accentColor
-        view.addSubview(bottomSpinner)
+        view.addSubview(bottomSkeleton)
 
         NSLayoutConstraint.activate([
             blur.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 10),
@@ -700,8 +697,8 @@ final class ProfileDetailViewController: UIViewController {
             closeButton.leadingAnchor.constraint(equalTo: blur.contentView.leadingAnchor),
             closeButton.trailingAnchor.constraint(equalTo: blur.contentView.trailingAnchor),
 
-            bottomSpinner.centerXAnchor.constraint(equalTo: view.centerXAnchor),
-            bottomSpinner.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -8)
+            bottomSkeleton.centerXAnchor.constraint(equalTo: view.centerXAnchor),
+            bottomSkeleton.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -8)
         ])
     }
 
@@ -817,7 +814,8 @@ final class ProfileDetailViewController: UIViewController {
             statusLabel.text = "Chargement du profil complet…"
             statusLabel.isHidden = false
         } else {
-            bottomSpinner.startAnimating()
+            bottomSkeleton.isHidden = false
+            bottomSkeleton.setSkeletonAnimating(true)
         }
         reconfigureVisibleHeader()
 
@@ -833,7 +831,8 @@ final class ProfileDetailViewController: UIViewController {
                     guard let self = self, self.loadGeneration == reqGen else { return }
                     self.loading = false
                     self.refreshControl.endRefreshing()
-                    self.bottomSpinner.stopAnimating()
+                    self.bottomSkeleton.isHidden = true
+                    self.bottomSkeleton.setSkeletonAnimating(false)
 
                     if currentPage == 1 {
                         var updatedName = self.profile.name
@@ -886,7 +885,8 @@ final class ProfileDetailViewController: UIViewController {
                     // pouvoir réessayer sans sauter de résultats.
                     if currentPage > 1 { self.page = currentPage - 1 }
                     self.refreshControl.endRefreshing()
-                    self.bottomSpinner.stopAnimating()
+                    self.bottomSkeleton.isHidden = true
+                    self.bottomSkeleton.setSkeletonAnimating(false)
                     self.reconfigureVisibleHeader()
                     if self.videos.isEmpty {
                         self.statusLabel.text = "Impossible de charger ce profil.\nTirez vers le bas pour réessayer."
@@ -935,7 +935,6 @@ final class ProfileDetailViewController: UIViewController {
         let accent = ThemeManager.shared.accentColor
         view.backgroundColor = ThemeManager.shared.backgroundColor
         refreshControl.tintColor = accent
-        bottomSpinner.color = accent
         reconfigureVisibleHeader()
         collectionView.reloadData()
     }

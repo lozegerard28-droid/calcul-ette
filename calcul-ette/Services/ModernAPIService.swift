@@ -97,11 +97,19 @@ final class ModernAPIService {
 
     private var anonymousSession: URLSession = ModernAPIService.makeAnonymousSession()
 
+    // V4.6.25 : session propre à l'ouverture incognito en cours. Recréée pour chaque
+    // ouverture (nouveau « navigateur privé ») et détruite à la fermeture. Jamais
+    // partagée avec le mode normal.
+    private var incognitoSession: URLSession?
+    private var incognitoSessionToken = ""
+
     private static func makeAnonymousSession() -> URLSession {
         let cfg = URLSessionConfiguration.ephemeral
         cfg.httpShouldSetCookies = false
         cfg.httpCookieAcceptPolicy = .never
         cfg.httpCookieStorage = nil
+        cfg.urlCache = URLCache(memoryCapacity: 4 * 1024 * 1024, diskCapacity: 0)
+        cfg.requestCachePolicy = .reloadIgnoringLocalCacheData
         cfg.timeoutIntervalForRequest = 20
         return URLSession(configuration: cfg)
     }
@@ -112,15 +120,46 @@ final class ModernAPIService {
         old.finishTasksAndInvalidate()
     }
 
+    /// V4.6.25 : purge des caches liés aux requêtes (appelé à chaque bascule normal ↔ incognito).
+    func purgeSessionCaches() {
+        femaleStarsCache = nil
+        maleStarNames = []
+        categoriesCache = nil
+        incognitoSession?.invalidateAndCancel()
+        incognitoSession = nil
+        incognitoSessionToken = ""
+        rebuildAnonymousSession()
+    }
+
+    /// V4.6.25 : session privée de l'ouverture en cours (jeton différent à chaque ouverture).
+    private func currentIncognitoSession() -> URLSession {
+        let token = IncognitoManager.shared.sessionToken
+        if let session = incognitoSession, incognitoSessionToken == token, !token.isEmpty {
+            return session
+        }
+        incognitoSession?.invalidateAndCancel()
+        let session = ModernAPIService.makeAnonymousSession()
+        incognitoSession = session
+        incognitoSessionToken = token
+        return session
+    }
+
     /// Performs an HTTP GET completely isolated from the user's logged-in account cookies
     /// (sending only age-gate cookies) so inspecting a video sheet (`VideoDetailViewController`)
     /// NEVER triggers Pornhub's server-side Watch History (`/users/<u>/videos/recent`).
+    /// V4.6.25 : en incognito, la requête part dans la session privée dédiée avec le jeton
+    /// de session anonyme (PHPSESSID) propre à cette ouverture ; hors incognito, session
+    /// anonyme sans état et cookies d'âge seuls.
     private func anonymousDataWithResponse(with baseReq: URLRequest) async throws -> (Data, HTTPURLResponse?) {
         var req = baseReq
         req.httpShouldHandleCookies = false
-        req.setValue("accessAgeDisclaimerPH=1; accessPH=1", forHTTPHeaderField: "Cookie")
+        req.cachePolicy = .reloadIgnoringLocalCacheData
+        let incognito = IncognitoManager.shared.isActive
+        req.setValue(incognito ? IncognitoManager.shared.requestCookieHeader : IncognitoManager.ephemeralCookieHeader,
+                     forHTTPHeaderField: "Cookie")
+        let session = incognito ? currentIncognitoSession() : anonymousSession
         return try await withCheckedThrowingContinuation { cont in
-            anonymousSession.dataTask(with: req) { data, resp, err in
+            session.dataTask(with: req) { data, resp, err in
                 if let err = err { cont.resume(throwing: err); return }
                 guard let data = data else { cont.resume(throwing: ModernAPIError.noData); return }
                 let http = resp as? HTTPURLResponse
@@ -1007,18 +1046,28 @@ final class ModernAPIService {
     }
 
     private func autocompleteToken() async -> String? {
-        if let token = AccountSession.shared.autocompleteToken, !token.isEmpty { return token }
+        let incognito = IncognitoManager.shared.isActive
+        // V4.6.25 : en incognito, jeton propre à la session privée (mémoire, purgé à la fermeture) ;
+        // le jeton persisté du mode normal n'est ni lu ni modifié.
+        let cached = incognito ? IncognitoManager.shared.incognitoAutocompleteToken : AccountSession.shared.autocompleteToken
+        if let token = cached, !token.isEmpty { return token }
         guard let req = request(path: "/") else { return nil }
         guard let data = try? await data(with: req),
               let html = String(data: data, encoding: .utf8),
-              let range = html.range(of: "data-autocomplete=\"token=") else { return nil }
-        let rest = html[range.upperBound...]
-        let end = rest.firstIndex(of: "&") ?? rest.firstIndex(of: "\"")
-        guard let end = end else { return nil }
-        let token = String(rest[..<end])
-        guard !token.isEmpty else { return nil }
-        AccountSession.shared.autocompleteToken = token
+              let token = Self.extractAutocompleteToken(from: html), !token.isEmpty else { return nil }
+        if incognito {
+            IncognitoManager.shared.incognitoAutocompleteToken = token
+        } else {
+            AccountSession.shared.autocompleteToken = token
+        }
         return token
+    }
+
+    private static func extractAutocompleteToken(from html: String) -> String? {
+        guard let range = html.range(of: "data-autocomplete=\"token=") else { return nil }
+        let rest = html[range.upperBound...]
+        guard let end = rest.firstIndex(of: "&") ?? rest.firstIndex(of: "\"") else { return nil }
+        return String(rest[..<end])
     }
 
     private func localSuggestions(for q: String) async -> SearchSuggestions {
