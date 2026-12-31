@@ -1948,7 +1948,7 @@ final class ModernAPIService {
             req.setValue(liuId, forHTTPHeaderField: "__m")
         }
         guard let (payload, http) = try? await dataWithResponse(with: req) else { return nil }
-        guard (200...299).contains(http.statusCode) else { return false }
+        guard (200...299).contains(http?.statusCode ?? 0) else { return false }
         if let json = (try? JSONSerialization.jsonObject(with: payload)) as? [String: Any] {
             if let s = json["success"] as? Bool, !s { return false }
             if let s = json["success"] as? String, s.lowercased() == "false" { return false }
