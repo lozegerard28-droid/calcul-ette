@@ -130,6 +130,8 @@ final class IncognitoManager {
     /// nouvelle carte jaillit en plein écran avec un léger rebond, comme quand
     /// on touche une app dans le sélecteur d'apps.
     private func animateWindowChange(window: UIWindow?, oldSnapshot: UIView?) {
+        // V4.6.23 : respecte « Réduire les animations ».
+        guard !UIAccessibility.isReduceMotionEnabled else { return }
         guard let window = window else { return }
         window.layoutIfNeeded()
         guard let oldSnapshot = oldSnapshot,
@@ -215,8 +217,8 @@ final class IncognitoManager {
         if host.presentedViewController is UIAlertController { return }
         let title = on ? "Activer le mode incognito ?" : "Quitter le mode incognito ?"
         let message = on
-            ? "Rien ne sera enregistré : ni l'historique de l'app, ni celui du compte. L'interface passe en sombre et l'onglet Suggestions disparaît."
-            : "L'historique, les favoris et votre compte retrouvent leur fonctionnement normal. La session incognito actuelle n'a rien enregistré."
+            ? "Rien ne sera enregistré : ni l'historique de l'app, ni celui du compte. Les Réglages et le changement de thème ne seront plus accessibles, l'onglet Suggestions disparaît."
+            : "L'historique, les favoris, votre compte, les Réglages et le thème retrouvent leur fonctionnement normal. La session incognito actuelle n'a rien enregistré."
         let alert = UIAlertController(title: title, message: message, preferredStyle: .alert)
         alert.addAction(UIAlertAction(title: "Annuler", style: .cancel) { _ in
             completion?(self.isActive)

@@ -72,9 +72,9 @@ final class VideoCell: UICollectionViewCell {
         let v = UIView()
         v.translatesAutoresizingMaskIntoConstraints = false
         v.backgroundColor = .secondarySystemGroupedBackground
-        v.layer.cornerRadius = 13
+        v.layer.cornerRadius = 16
         v.layer.cornerCurve = .continuous
-        v.layer.borderWidth = 0.5
+        v.layer.borderWidth = 0.6
         v.layer.borderColor = UIColor.separator.withAlphaComponent(0.28).cgColor
         v.clipsToBounds = true
         return v
@@ -140,7 +140,7 @@ final class VideoCell: UICollectionViewCell {
         let l = UILabel()
         l.translatesAutoresizingMaskIntoConstraints = false
         l.numberOfLines = 2
-        l.font = .systemFont(ofSize: 13, weight: .semibold)
+        l.font = .systemFont(ofSize: 13.5, weight: .semibold)
         l.textColor = .label
         return l
     }()
@@ -236,6 +236,16 @@ final class VideoCell: UICollectionViewCell {
         metaLabel.text = nil
         progressBar.isHidden = true
         offlineBadge.isHidden = true
+        contentView.transform = .identity
+    }
+
+    /// V4.6.23 : léger enfoncement au toucher, comme les cartes systeme.
+    override var isHighlighted: Bool {
+        didSet {
+            UIView.animate(withDuration: 0.16, delay: 0, options: [.beginFromCurrentState, .allowUserInteraction]) {
+                self.contentView.transform = self.isHighlighted ? CGAffineTransform(scaleX: 0.96, y: 0.96) : .identity
+            }
+        }
     }
 
     override func traitCollectionDidChange(_ previous: UITraitCollection?) {
@@ -250,10 +260,12 @@ final class VideoCell: UICollectionViewCell {
         let theme = ThemeManager.shared
         let incognito = IncognitoManager.shared.isActive
         containerView.backgroundColor = theme.cardColor
-        containerView.layer.borderWidth = incognito ? 1 : 0.5
+        containerView.layer.cornerRadius = 16
+        containerView.layer.borderWidth = incognito ? 1 : 0.6
         containerView.layer.borderColor = theme.cardBorderColor.cgColor
         thumbnailView.backgroundColor = incognito ? theme.backgroundColor : .tertiarySystemGroupedBackground
         metaLabel.textColor = theme.secondaryLabelColor
+        titleLabel.textColor = incognito ? .white : .label
     }
 
     func configure(with video: Video) {
@@ -297,8 +309,11 @@ final class VideoCell: UICollectionViewCell {
         metaLabel.text = meta.joined(separator: " · ")
 
         let cfg = UIImage.SymbolConfiguration(pointSize: 24, weight: .regular)
+        let placeholderColor: UIColor = IncognitoManager.shared.isActive
+            ? ThemeManager.shared.accentColor.withAlphaComponent(0.65)
+            : .tertiaryLabel
         let placeholder = UIImage(systemName: "play.rectangle.fill", withConfiguration: cfg)?
-            .withTintColor(.tertiaryLabel, renderingMode: .alwaysOriginal)
+            .withTintColor(placeholderColor, renderingMode: .alwaysOriginal)
 
         let urls = Self.rankedThumbnailURLs(for: video)
         scrimView.isHidden = urls.isEmpty

@@ -48,10 +48,38 @@ final class ThemeManager {
     var mode: Mode {
         get { Mode(rawValue: UserDefaults.standard.string(forKey: key) ?? "") ?? .system }
         set {
+            // V4.6.23 : le thème est verrouillé pendant l'incognito (toujours sombre).
+            guard !IncognitoManager.shared.isActive else { return }
             UserDefaults.standard.set(newValue.rawValue, forKey: key)
             apply()
             NotificationCenter.default.post(name: .didUpdateAppSettings, object: nil)
         }
+    }
+
+    /// V4.6.23 : segments (Account/Search) assortis à l'identité incognito.
+    static func styleSegmentedControl(_ control: UISegmentedControl) {
+        if IncognitoManager.shared.isActive {
+            control.selectedSegmentTintColor = incognitoAccentFill
+            control.backgroundColor = incognitoCard
+            control.setTitleTextAttributes([.foregroundColor: UIColor.white,
+                                            .font: UIFont.systemFont(ofSize: 13, weight: .semibold)], for: .selected)
+            control.setTitleTextAttributes([.foregroundColor: incognitoSecondaryText,
+                                            .font: UIFont.systemFont(ofSize: 13, weight: .medium)], for: .normal)
+        } else {
+            control.selectedSegmentTintColor = nil
+            control.backgroundColor = nil
+            control.setTitleTextAttributes(nil, for: .selected)
+            control.setTitleTextAttributes(nil, for: .normal)
+        }
+    }
+
+    /// Police arrondie (titres, boutons).
+    static func roundedFont(size: CGFloat, weight: UIFont.Weight) -> UIFont {
+        let base = UIFont.systemFont(ofSize: size, weight: weight)
+        if let d = base.fontDescriptor.withDesign(.rounded) {
+            return UIFont(descriptor: d, size: size)
+        }
+        return base
     }
 
     var isDark: Bool {

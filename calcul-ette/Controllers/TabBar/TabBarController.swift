@@ -343,6 +343,8 @@ final class TabBarController: UITabBarController, UITabBarControllerDelegate {
     // MARK: - UITabBarControllerDelegate
 
     func tabBarController(_ tabBarController: UITabBarController, didSelect viewController: UIViewController) {
+        // V4.6.23 : petit retour haptique au changement d'onglet.
+        ThemeManager.shared.selectionHaptic()
         setupAppearance()
     }
 

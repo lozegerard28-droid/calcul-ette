@@ -15,9 +15,9 @@ final class ProfileCell: UICollectionViewCell {
         let v = UIView()
         v.translatesAutoresizingMaskIntoConstraints = false
         v.backgroundColor = .secondarySystemGroupedBackground
-        v.layer.cornerRadius = 13
+        v.layer.cornerRadius = 16
         v.layer.cornerCurve = .continuous
-        v.layer.borderWidth = 0.5
+        v.layer.borderWidth = 0.6
         v.layer.borderColor = UIColor.separator.withAlphaComponent(0.28).cgColor
         v.clipsToBounds = true
         return v
@@ -41,7 +41,7 @@ final class ProfileCell: UICollectionViewCell {
         l.translatesAutoresizingMaskIntoConstraints = false
         l.numberOfLines = 2
         l.textAlignment = .center
-        l.font = .systemFont(ofSize: 13, weight: .semibold)
+        l.font = .systemFont(ofSize: 13.5, weight: .semibold)
         l.textColor = .label
         return l
     }()
@@ -101,6 +101,16 @@ final class ProfileCell: UICollectionViewCell {
         avatarView.image = nil
         nameLabel.text = nil
         metaLabel.text = nil
+        contentView.transform = .identity
+    }
+
+    /// V4.6.23 : léger enfoncement au toucher.
+    override var isHighlighted: Bool {
+        didSet {
+            UIView.animate(withDuration: 0.16, delay: 0, options: [.beginFromCurrentState, .allowUserInteraction]) {
+                self.contentView.transform = self.isHighlighted ? CGAffineTransform(scaleX: 0.96, y: 0.96) : .identity
+            }
+        }
     }
 
     override func traitCollectionDidChange(_ previous: UITraitCollection?) {
@@ -115,10 +125,13 @@ final class ProfileCell: UICollectionViewCell {
         let theme = ThemeManager.shared
         let incognito = IncognitoManager.shared.isActive
         containerView.backgroundColor = theme.cardColor
-        containerView.layer.borderWidth = incognito ? 1 : 0.5
+        containerView.layer.cornerRadius = 16
+        containerView.layer.borderWidth = incognito ? 1 : 0.6
         containerView.layer.borderColor = theme.cardBorderColor.cgColor
         avatarView.backgroundColor = incognito ? theme.backgroundColor : .tertiarySystemGroupedBackground
-        avatarView.layer.borderColor = theme.accentColor.withAlphaComponent(0.45).cgColor
+        avatarView.layer.borderWidth = incognito ? 2 : 1.5
+        avatarView.layer.borderColor = theme.accentColor.withAlphaComponent(0.5).cgColor
+        nameLabel.textColor = incognito ? .white : .label
         metaLabel.textColor = theme.secondaryLabelColor
     }
 

@@ -122,7 +122,12 @@ final class AppLockManager {
         } else {
             win.tag = 0
             let mode = ThemeManager.shared.mode
-            win.overrideUserInterfaceStyle = mode == .dark ? .dark : (mode == .light ? .light : .unspecified)
+            // V4.6.23 : l'incognito impose le thème sombre, même sur l'écran de code.
+            if IncognitoManager.shared.isActive {
+                win.overrideUserInterfaceStyle = .dark
+            } else {
+                win.overrideUserInterfaceStyle = mode == .dark ? .dark : (mode == .light ? .light : .unspecified)
+            }
             win.tintColor = ThemeManager.shared.accentColor
             rootVC = makePasscodeUnlockController()
         }

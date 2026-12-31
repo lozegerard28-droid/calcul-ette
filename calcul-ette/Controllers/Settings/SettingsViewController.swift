@@ -88,7 +88,7 @@ final class SettingsViewController_V37: UIViewController {
         ])
 
         NotificationCenter.default.addObserver(self, selector: #selector(reloadRows), name: .didUpdateAppSettings, object: nil)
-        NotificationCenter.default.addObserver(self, selector: #selector(reloadRows), name: IncognitoManager.didChange, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(onIncognitoChanged), name: IncognitoManager.didChange, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(reloadRows), name: .didUpdateDownloadedIPA, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(reloadRows), name: .didUpdateAccountSession, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(reloadRows), name: .didUpdateVPNStatus, object: nil)
@@ -401,8 +401,25 @@ final class SettingsViewController_V37: UIViewController {
     }
 
     @objc private func reloadRows() {
+        view.backgroundColor = ThemeManager.shared.backgroundColor
         rebuildSections()
         tableView.reloadData()
+    }
+
+    /// V4.6.23 : les Réglages ne sont pas accessibles en incognito. Si l'incognito
+    /// s'active depuis l'interrupteur de la section Incognito, on referme les Réglages.
+    @objc private func onIncognitoChanged() {
+        reloadRows()
+        guard IncognitoManager.shared.isActive else { return }
+        if let nav = navigationController {
+            if nav.presentingViewController != nil {
+                nav.dismiss(animated: true)
+            } else if nav.viewControllers.first !== self {
+                nav.popToRootViewController(animated: true)
+            }
+        } else if presentingViewController != nil {
+            dismiss(animated: true)
+        }
     }
 
     // MARK: - Section Builder
@@ -537,7 +554,7 @@ final class SettingsViewController_V37: UIViewController {
         built.append(SectionModel(
             id: .incognito,
             header: "Incognito",
-            footer: "Pendant l'incognito : aucun historique local, lecture sans vos cookies de compte (aucune vue enregistrée côté serveur), recherche anonyme. Chaque fonction « interdite » (abonnements, favoris, playlists, enregistrement, téléchargements) est grisée selon les interrupteurs ci-dessous — tout est désactivable/modifiable. L'accent noir, le masquage de l'onglet Compte et du bandeau historique sont configurables. La session se coupe automatiquement à la fermeture de l'app et tout remet exactement comme avant.",
+            footer: "Pendant l'incognito : aucun historique local, lecture sans vos cookies de compte (aucune vue enregistrée côté serveur), recherche anonyme. Chaque fonction « interdite » (abonnements, favoris, playlists, enregistrement, téléchargements) est grisée selon les interrupteurs ci-dessous. L'accent violet propre à l'incognito, le masquage de l'onglet Compte et du bandeau historique se règlent ici, hors incognito. Pendant l'incognito, les Réglages et le changement de thème ne sont pas accessibles. La session se coupe automatiquement à la fermeture de l'app et tout remet exactement comme avant.",
             rows: incognitoRows
         ))
 
@@ -1123,7 +1140,7 @@ final class SettingsViewController_V37: UIViewController {
             RowItem(
                 id: "theme_mode",
                 title: "Apparence",
-                subtitle: nil,
+                subtitle: "Auto, clair ou sombre · Actuel : \(ThemeManager.shared.mode.label)",
                 symbol: "circle.lefthalf.filled",
                 badgeColor: .systemBlue,
                 kind: .valueNavigation(detail: ThemeManager.shared.mode.label) { [weak self] in
@@ -1879,7 +1896,7 @@ fileprivate final class SettingsSubmenuViewController: UIViewController, UITable
 
         let nc = NotificationCenter.default
         nc.addObserver(self, selector: #selector(reloadRows), name: .didUpdateAppSettings, object: nil)
-        nc.addObserver(self, selector: #selector(reloadRows), name: IncognitoManager.didChange, object: nil)
+        nc.addObserver(self, selector: #selector(onIncognitoChanged), name: IncognitoManager.didChange, object: nil)
         nc.addObserver(self, selector: #selector(reloadRows), name: .didUpdateDownloadedIPA, object: nil)
         nc.addObserver(self, selector: #selector(reloadRows), name: .didUpdateAccountSession, object: nil)
         nc.addObserver(self, selector: #selector(reloadRows), name: .didUpdateVPNStatus, object: nil)
@@ -1898,8 +1915,20 @@ fileprivate final class SettingsSubmenuViewController: UIViewController, UITable
     }
 
     @objc private func reloadRows() {
+        view.backgroundColor = ThemeManager.shared.backgroundColor
         sections = sectionsProvider()
         tableView.reloadData()
+    }
+
+    /// V4.6.23 : l'incognito s'active depuis ce sous-menu → on referme les Réglages.
+    @objc private func onIncognitoChanged() {
+        reloadRows()
+        guard IncognitoManager.shared.isActive, let nav = navigationController else { return }
+        if nav.presentingViewController != nil {
+            nav.dismiss(animated: true)
+        } else if nav.viewControllers.first !== self {
+            nav.popToRootViewController(animated: true)
+        }
     }
 
     private func makeBadge(symbol: String, color: UIColor) -> UIImage? {

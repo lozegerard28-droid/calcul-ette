@@ -66,6 +66,7 @@ final class AccountTabsViewController: UIViewController {
         setupCollectionView()
         setupStatusViews()
         updateNavigationItem()
+        applyThemeAppearance()
         if let idx = presetSectionIndex, idx >= 0, idx < segmented.numberOfSegments {
             segmented.selectedSegmentIndex = idx
             currentSection = idx
@@ -77,8 +78,7 @@ final class AccountTabsViewController: UIViewController {
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
         updateOfflineCard()
-        refreshControl.tintColor = ThemeManager.shared.accentColor
-        updateLoginButtonAccent()
+        applyThemeAppearance()
         updateNavigationItem()
         // V4.6.19 : l'historique du compte est toujours rechargé à l'affichage,
         // notamment après une sortie du mode incognito.
@@ -372,6 +372,32 @@ final class AccountTabsViewController: UIViewController {
         offlineIcon.tintColor = ThemeManager.shared.accentForegroundColor
     }
 
+    /// V4.6.23 : cartes, tuile et segments assortis au thème (et à l'identité violette
+    /// en incognito).
+    private func applyThemeAppearance() {
+        let theme = ThemeManager.shared
+        let incognito = IncognitoManager.shared.isActive
+        view.backgroundColor = theme.backgroundColor
+        ThemeManager.styleSegmentedControl(segmented)
+        for card in [offlineCard, recordingsTile] {
+            card.backgroundColor = theme.cardColor
+            card.layer.cornerRadius = 16
+            card.layer.borderWidth = incognito ? 1 : 0.6
+            card.layer.borderColor = theme.cardBorderColor.cgColor
+        }
+        offlineTitle.textColor = .label
+        offlineSubtitle.textColor = theme.secondaryLabelColor
+        recordingsCount.textColor = theme.secondaryLabelColor
+        updateLoginButtonAccent()
+    }
+
+    override func traitCollectionDidChange(_ previous: UITraitCollection?) {
+        super.traitCollectionDidChange(previous)
+        if traitCollection.hasDifferentColorAppearance(comparedTo: previous) {
+            applyThemeAppearance()
+        }
+    }
+
     private func makeLayout() -> UICollectionViewLayout {
         UICollectionViewCompositionalLayout { [weak self] _, env in
             guard let self = self else { return nil }
@@ -424,14 +450,19 @@ final class AccountTabsViewController: UIViewController {
                                        action: connected ? #selector(onLogoutTap) : #selector(onLoginTap))
         authItem.accessibilityLabel = connected ? "Se déconnecter" : "Se connecter"
 
-        let gearItem = UIBarButtonItem(
-            image: UIImage(systemName: "gearshape"),
-            style: .plain,
-            target: self,
-            action: #selector(onSettingsGearTap)
-        )
-        gearItem.accessibilityLabel = "Paramètres"
-        var items: [UIBarButtonItem] = [gearItem, authItem]
+        // V4.6.23 : les Réglages ne sont pas accessibles en incognito.
+        var items: [UIBarButtonItem] = []
+        if !IncognitoManager.shared.isActive {
+            let gearItem = UIBarButtonItem(
+                image: UIImage(systemName: "gearshape"),
+                style: .plain,
+                target: self,
+                action: #selector(onSettingsGearTap)
+            )
+            gearItem.accessibilityLabel = "Paramètres"
+            items.append(gearItem)
+        }
+        items.append(authItem)
         // V4.6.19 : bouton « Supprimer l'historique » dans l'onglet Historique.
         if currentSection == 1 {
             let trashItem = UIBarButtonItem(
@@ -656,13 +687,15 @@ final class AccountTabsViewController: UIViewController {
     }
 
     @objc private func onSettingsChanged() {
-        view.backgroundColor = ThemeManager.shared.backgroundColor
-        refreshControl.tintColor = ThemeManager.shared.accentColor
-        updateLoginButtonAccent()
+        applyThemeAppearance()
         updateNavigationItem()
     }
 
     @objc private func onIncognitoChanged() {
+        // V4.6.23 : l'engrenage disparaît en incognito, les cartes changent de couleur.
+        applyThemeAppearance()
+        updateNavigationItem()
+        updateOfflineCard()
         // V4.6.19 : à la sortie de l'incognito, on recharge immédiatement l'historique.
         if !IncognitoManager.shared.isActive {
             reloadAfterIncognitoExit()
@@ -788,6 +821,7 @@ final class AccountTabsViewController: UIViewController {
     }
 
     @objc private func onSettingsGearTap() {
+        guard !IncognitoManager.shared.isActive else { return }
         ThemeManager.shared.haptic()
         let settings = SettingsViewController_V37()
         navigationController?.pushViewController(settings, animated: true)
@@ -1073,9 +1107,9 @@ final class PlaylistCell: UICollectionViewCell {
     override init(frame: CGRect) {
         super.init(frame: frame)
         contentView.backgroundColor = .secondarySystemGroupedBackground
-        contentView.layer.cornerRadius = 13
+        contentView.layer.cornerRadius = 16
         contentView.layer.cornerCurve = .continuous
-        contentView.layer.borderWidth = 0.5
+        contentView.layer.borderWidth = 0.6
         contentView.layer.borderColor = UIColor.separator.withAlphaComponent(0.28).cgColor
         contentView.clipsToBounds = true
 
@@ -1135,9 +1169,38 @@ final class PlaylistCell: UICollectionViewCell {
         thumbView.image = nil
         titleLabel.text = nil
         countLabel.text = nil
+        contentView.transform = .identity
+    }
+
+    /// V4.6.23 : léger enfoncement au toucher.
+    override var isHighlighted: Bool {
+        didSet {
+            UIView.animate(withDuration: 0.16, delay: 0, options: [.beginFromCurrentState, .allowUserInteraction]) {
+                self.contentView.transform = self.isHighlighted ? CGAffineTransform(scaleX: 0.97, y: 0.97) : .identity
+            }
+        }
+    }
+
+    override func traitCollectionDidChange(_ previous: UITraitCollection?) {
+        super.traitCollectionDidChange(previous)
+        if traitCollection.hasDifferentColorAppearance(comparedTo: previous) {
+            applyThemeColors()
+        }
+    }
+
+    private func applyThemeColors() {
+        let theme = ThemeManager.shared
+        let incognito = IncognitoManager.shared.isActive
+        contentView.backgroundColor = theme.cardColor
+        contentView.layer.borderWidth = incognito ? 1 : 0.6
+        contentView.layer.borderColor = theme.cardBorderColor.cgColor
+        titleLabel.textColor = incognito ? .white : .label
+        countLabel.textColor = theme.secondaryLabelColor
+        thumbView.backgroundColor = incognito ? theme.backgroundColor : .tertiarySystemGroupedBackground
     }
 
     func configure(with playlist: AccountPlaylist) {
+        applyThemeColors()
         titleLabel.text = playlist.title
         countLabel.text = "\(playlist.videoCount) vidéo\(playlist.videoCount > 1 ? "s" : "")"
         let placeholder = UIImage(systemName: playlist.id.lowercased() == "watchlater" ? "clock.fill" : "play.square.stack.fill")?

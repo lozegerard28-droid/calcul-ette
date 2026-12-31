@@ -28,9 +28,12 @@ final class HomeViewController: UIViewController {
     private let titleLabel: UILabel = {
         let l = UILabel()
         l.translatesAutoresizingMaskIntoConstraints = false
-        l.font = .systemFont(ofSize: 34, weight: .bold)
+        l.font = .systemFont(ofSize: 32, weight: .bold)
         l.text = "calcul'ette"
         l.textColor = .label
+        l.numberOfLines = 1
+        l.adjustsFontSizeToFitWidth = true
+        l.minimumScaleFactor = 0.7
         l.adjustsFontForContentSizeCategory = true
         return l
     }()
@@ -48,60 +51,83 @@ final class HomeViewController: UIViewController {
     private let searchButton: UIButton = {
         var cfg = UIButton.Configuration.plain()
         cfg.title = "Rechercher vidéos, stars, chaînes…"
-        cfg.image = UIImage(systemName: "magnifyingglass")
+        cfg.image = UIImage(systemName: "magnifyingglass",
+                            withConfiguration: UIImage.SymbolConfiguration(pointSize: 15, weight: .semibold))
         cfg.imagePadding = 10
-        cfg.contentInsets = NSDirectionalEdgeInsets(top: 12, leading: 16, bottom: 12, trailing: 16)
+        cfg.imageColorTransformer = UIConfigurationColorTransformer { _ in ThemeManager.shared.accentColor }
+        cfg.contentInsets = NSDirectionalEdgeInsets(top: 12, leading: 14, bottom: 12, trailing: 14)
         cfg.baseForegroundColor = .secondaryLabel
+        cfg.titleLineBreakMode = .byTruncatingTail
         let b = UIButton(configuration: cfg)
         b.translatesAutoresizingMaskIntoConstraints = false
         b.contentHorizontalAlignment = .leading
         b.backgroundColor = .secondarySystemGroupedBackground
-        b.layer.cornerRadius = 12
+        b.layer.cornerRadius = 14
         b.layer.cornerCurve = .continuous
+        b.layer.borderWidth = 0.7
+        b.layer.borderColor = UIColor.separator.withAlphaComponent(0.28).cgColor
         return b
     }()
 
-    private let quickLockButton: UIButton = {
-        let b = UIButton(type: .system)
+    /// V4.6.23 : bouton rond « pastille douce » de l'en-tête.
+    private static func makeIconButton(_ symbol: String, pointSize: CGFloat = 15) -> UIButton {
+        var cfg = UIButton.Configuration.plain()
+        cfg.image = UIImage(systemName: symbol,
+                            withConfiguration: UIImage.SymbolConfiguration(pointSize: pointSize, weight: .semibold))
+        cfg.contentInsets = .zero
+        let b = UIButton(configuration: cfg)
         b.translatesAutoresizingMaskIntoConstraints = false
-        let cfg = UIImage.SymbolConfiguration(pointSize: 18, weight: .semibold)
-        b.setImage(UIImage(systemName: "lock.fill", withConfiguration: cfg), for: .normal)
-        b.tintColor = ThemeManager.shared.accentColor
+        b.layer.cornerRadius = 17
+        b.layer.cornerCurve = .continuous
+        b.layer.borderWidth = 0.7
+        return b
+    }
+
+    private let quickLockButton: UIButton = {
+        let b = HomeViewController.makeIconButton("lock.fill")
         b.accessibilityLabel = "Verrouiller maintenant"
         b.isHidden = !AppSettings.shared.hasPasscode
         return b
     }()
 
     private let themeButton: UIButton = {
-        let b = UIButton(type: .system)
-        b.translatesAutoresizingMaskIntoConstraints = false
-        let cfg = UIImage.SymbolConfiguration(pointSize: 19, weight: .medium)
-        b.setImage(UIImage(systemName: "circle.lefthalf.filled", withConfiguration: cfg), for: .normal)
-        b.tintColor = ThemeManager.shared.accentColor
+        let b = HomeViewController.makeIconButton("circle.lefthalf.filled")
         b.accessibilityLabel = "Changer de thème"
         return b
     }()
 
     private let settingsButton: UIButton = {
-        let b = UIButton(type: .system)
-        b.translatesAutoresizingMaskIntoConstraints = false
-        let cfg = UIImage.SymbolConfiguration(pointSize: 19, weight: .medium)
-        b.setImage(UIImage(systemName: "gearshape.fill", withConfiguration: cfg), for: .normal)
-        b.tintColor = ThemeManager.shared.accentColor
+        let b = HomeViewController.makeIconButton("gearshape.fill")
         b.accessibilityLabel = "Paramètres"
         return b
     }()
 
-    /// V4.6.18 : icône permanente d'activation du mode incognito (à gauche des icônes existantes).
+    /// V4.6.18 : icône permanente d'activation du mode incognito.
+    /// V4.6.23 : devient un bouton « Quitter » violet pendant l'incognito.
     private let incognitoButton: UIButton = {
-        let b = UIButton(type: .system)
+        var cfg = UIButton.Configuration.plain()
+        cfg.image = IncognitoManager.shared.icon(pointSize: 15, weight: .semibold)
+        cfg.contentInsets = .zero
+        let b = UIButton(configuration: cfg)
         b.translatesAutoresizingMaskIntoConstraints = false
-        let cfg = UIImage.SymbolConfiguration(pointSize: 19, weight: .medium)
-        b.setImage(IncognitoManager.shared.icon(pointSize: 19, weight: .medium), for: .normal)
-        b.tintColor = ThemeManager.shared.accentColor
+        b.layer.cornerRadius = 17
+        b.layer.cornerCurve = .continuous
+        b.layer.borderWidth = 0.7
         b.accessibilityLabel = "Mode incognito"
         return b
     }()
+
+    /// V4.6.23 : range les boutons de l'en-tête ; les boutons masqués (thème et
+    /// réglages en incognito) se replient tout seuls.
+    private let headerActions: UIStackView = {
+        let st = UIStackView()
+        st.translatesAutoresizingMaskIntoConstraints = false
+        st.axis = .horizontal
+        st.alignment = .center
+        st.spacing = 6
+        return st
+    }()
+    private var incognitoWidthConstraint: NSLayoutConstraint?
 
     /// V4.6.22 : carte « Navigation privée » intégrée à l'en-tête (visible en incognito).
     private let incognitoBanner = UIView()
@@ -246,25 +272,29 @@ final class HomeViewController: UIViewController {
 
     @objc private func onAccentChanged() {
         let accent = ThemeManager.shared.accentColor
-        themeButton.tintColor = accent
-        settingsButton.tintColor = accent
-        quickLockButton.tintColor = accent
-        // V4.6.19 : l'icône incognito suit l'accent dynamique (blanc en sombre).
-        incognitoButton.tintColor = accent
         incognitoBannerIcon.tintColor = accent
         refreshControl.tintColor = accent
         var rCfg = retryButton.configuration
         rCfg?.baseBackgroundColor = ThemeManager.shared.accentBackgroundColor
         rCfg?.baseForegroundColor = ThemeManager.shared.accentForegroundColor
         retryButton.configuration = rCfg
-        updateColors()
+        applyHeaderTheme()
         collectionView?.reloadData()
+    }
+
+    /// V4.6.23 : rafraîchit les bordures selon clair / sombre.
+    override func traitCollectionDidChange(_ previous: UITraitCollection?) {
+        super.traitCollectionDidChange(previous)
+        if traitCollection.hasDifferentColorAppearance(comparedTo: previous) {
+            applyHeaderTheme()
+        }
     }
 
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
         quickLockButton.isHidden = !AppSettings.shared.hasPasscode
         onIncognitoStateChanged()
+        applyHeaderTheme()
         rebuildLocalSections()
         collectionView?.reloadData()
         if trendingSections.isEmpty && !isLoading { loadTrending() }
@@ -275,10 +305,17 @@ final class HomeViewController: UIViewController {
         headerView.addSubview(titleLabel)
         headerView.addSubview(subtitleLabel)
         headerView.addSubview(searchButton)
-        headerView.addSubview(quickLockButton)
-        headerView.addSubview(themeButton)
-        headerView.addSubview(incognitoButton)
-        headerView.addSubview(settingsButton)
+        headerView.addSubview(headerActions)
+
+        for b in [quickLockButton, themeButton, incognitoButton, settingsButton] {
+            headerActions.addArrangedSubview(b)
+            b.heightAnchor.constraint(equalToConstant: 34).isActive = true
+            if b !== incognitoButton {
+                b.widthAnchor.constraint(equalToConstant: 34).isActive = true
+            }
+        }
+        let incognitoWidth = incognitoButton.widthAnchor.constraint(equalToConstant: 34)
+        incognitoWidthConstraint = incognitoWidth
 
         // V4.6.22 : carte « Navigation privée » (visible uniquement en mode incognito).
         incognitoBanner.translatesAutoresizingMaskIntoConstraints = false
@@ -348,36 +385,20 @@ final class HomeViewController: UIViewController {
 
             titleLabel.leadingAnchor.constraint(equalTo: headerView.leadingAnchor, constant: 20),
             titleLabel.topAnchor.constraint(equalTo: headerView.topAnchor, constant: 8),
-            titleLabel.trailingAnchor.constraint(lessThanOrEqualTo: quickLockButton.leadingAnchor, constant: -6),
+            titleLabel.trailingAnchor.constraint(lessThanOrEqualTo: headerActions.leadingAnchor, constant: -8),
 
-            quickLockButton.trailingAnchor.constraint(equalTo: themeButton.leadingAnchor, constant: -2),
-            quickLockButton.centerYAnchor.constraint(equalTo: titleLabel.centerYAnchor),
-            quickLockButton.widthAnchor.constraint(equalToConstant: 40),
-            quickLockButton.heightAnchor.constraint(equalToConstant: 40),
+            headerActions.trailingAnchor.constraint(equalTo: headerView.trailingAnchor, constant: -16),
+            headerActions.centerYAnchor.constraint(equalTo: titleLabel.centerYAnchor),
+            headerActions.heightAnchor.constraint(equalToConstant: 34),
 
             subtitleLabel.leadingAnchor.constraint(equalTo: titleLabel.leadingAnchor),
             subtitleLabel.topAnchor.constraint(equalTo: titleLabel.bottomAnchor, constant: 2),
             subtitleLabel.trailingAnchor.constraint(equalTo: titleLabel.trailingAnchor),
 
-            themeButton.trailingAnchor.constraint(equalTo: incognitoButton.leadingAnchor, constant: -2),
-            themeButton.centerYAnchor.constraint(equalTo: titleLabel.centerYAnchor),
-            themeButton.widthAnchor.constraint(equalToConstant: 40),
-            themeButton.heightAnchor.constraint(equalToConstant: 40),
-
-            incognitoButton.trailingAnchor.constraint(equalTo: settingsButton.leadingAnchor, constant: -2),
-            incognitoButton.centerYAnchor.constraint(equalTo: titleLabel.centerYAnchor),
-            incognitoButton.widthAnchor.constraint(equalToConstant: 40),
-            incognitoButton.heightAnchor.constraint(equalToConstant: 40),
-
-            settingsButton.trailingAnchor.constraint(equalTo: headerView.trailingAnchor, constant: -14),
-            settingsButton.centerYAnchor.constraint(equalTo: titleLabel.centerYAnchor),
-            settingsButton.widthAnchor.constraint(equalToConstant: 40),
-            settingsButton.heightAnchor.constraint(equalToConstant: 40),
-
             searchButton.topAnchor.constraint(equalTo: subtitleLabel.bottomAnchor, constant: 12),
             searchButton.leadingAnchor.constraint(equalTo: headerView.leadingAnchor, constant: 20),
             searchButton.trailingAnchor.constraint(equalTo: headerView.trailingAnchor, constant: -20),
-            searchButton.heightAnchor.constraint(equalToConstant: 46),
+            searchButton.heightAnchor.constraint(equalToConstant: 48),
 
             incognitoBanner.bottomAnchor.constraint(equalTo: headerView.bottomAnchor, constant: -8)
         ])
@@ -395,15 +416,18 @@ final class HomeViewController: UIViewController {
     }
 
     /// V4.6.19 : reflète l'état incognito (icône, fond, bandeau, titres, disposition).
+    /// V4.6.23 : en incognito, le thème et les réglages disparaissent de l'en-tête et
+    /// le bouton incognito devient un bouton « Quitter ».
     @objc private func onIncognitoStateChanged() {
         let active = IncognitoManager.shared.isActive
-        let accent = ThemeManager.shared.accentColor
-        incognitoButton.setImage(IncognitoManager.shared.icon(pointSize: 19, weight: .medium), for: .normal)
-        incognitoButton.tintColor = accent
-        incognitoButton.alpha = active ? 1.0 : 0.9
+
+        quickLockButton.isHidden = !AppSettings.shared.hasPasscode
+        themeButton.isHidden = active
+        settingsButton.isHidden = active
+        incognitoWidthConstraint?.isActive = !active
 
         incognitoBanner.isHidden = !active
-        incognitoBannerHeight?.constant = active ? 80 : 0
+        incognitoBannerHeight?.constant = active ? 78 : 0
         incognitoBannerTop?.constant = active ? 12 : 0
         incognitoBannerIcon.image = IncognitoManager.shared.icon(pointSize: 18, weight: .semibold)
         incognitoBannerIcon.tintColor = .white
@@ -417,18 +441,20 @@ final class HomeViewController: UIViewController {
                 .foregroundColor: UIColor.white
             ])
             subtitleLabel.text = "Navigation privée · aucune trace"
+            incognitoButton.accessibilityLabel = "Quitter le mode incognito"
         } else {
             titleLabel.attributedText = nil
             titleLabel.text = "calcul'ette"
-            titleLabel.font = .systemFont(ofSize: 34, weight: .bold)
+            titleLabel.font = .systemFont(ofSize: 32, weight: .bold)
             titleLabel.textColor = .label
             subtitleLabel.text = "Tendances du jour"
+            incognitoButton.accessibilityLabel = "Mode incognito"
         }
         var cfg = searchButton.configuration
         cfg?.title = active ? "Rechercher en incognito…" : "Rechercher vidéos, stars, chaînes…"
         searchButton.configuration = cfg
 
-        updateColors()
+        applyHeaderTheme()
         rebuildLocalSections()
         collectionView?.reloadData()
         view.layoutIfNeeded()
@@ -535,6 +561,8 @@ final class HomeViewController: UIViewController {
     }
 
     @objc private func onSettingsTap() {
+        // V4.6.23 : les Réglages ne sont pas accessibles en incognito.
+        guard !IncognitoManager.shared.isActive else { return }
         ThemeManager.shared.haptic()
         let settings = SettingsViewController_V37()
         let nav = UINavigationController(rootViewController: settings)
@@ -558,6 +586,8 @@ final class HomeViewController: UIViewController {
     }
 
     @objc private func onThemeTap() {
+        // V4.6.23 : le thème ne se change pas en incognito.
+        guard !IncognitoManager.shared.isActive else { return }
         ThemeManager.shared.haptic()
         let sheet = ThemeSelectionViewController_V29()
         sheet.onSelect = { [weak self] _ in
@@ -575,28 +605,79 @@ final class HomeViewController: UIViewController {
     @objc private func onRefresh() { loadTrending() }
 
     private func updateColors() {
-        let incognito = IncognitoManager.shared.isActive
+        applyHeaderTheme()
+    }
+
+    /// V4.6.23 : en-tête unifié — pastilles douces (fond carte + liseré discret) en
+    /// mode normal, bouton « Quitter » violet en incognito, champ de recherche net.
+    private func applyHeaderTheme() {
         let theme = ThemeManager.shared
+        let incognito = IncognitoManager.shared.isActive
+        let accent = theme.accentColor
+
+        func styleCircle(_ b: UIButton, symbolColor: UIColor) {
+            b.layer.cornerRadius = 17
+            b.layer.borderWidth = 0.7
+            b.backgroundColor = incognito ? ThemeManager.incognitoCard : .secondarySystemGroupedBackground
+            b.layer.borderColor = (incognito ? accent.withAlphaComponent(0.34)
+                                             : UIColor.separator.withAlphaComponent(0.28)).cgColor
+            var c = b.configuration
+            c?.baseForegroundColor = symbolColor
+            b.configuration = c
+        }
+        styleCircle(quickLockButton, symbolColor: accent)
+        styleCircle(themeButton, symbolColor: accent)
+        styleCircle(settingsButton, symbolColor: accent)
+
+        if incognito {
+            // Pastille « Quitter » pleine, violette.
+            incognitoButton.backgroundColor = .clear
+            incognitoButton.layer.borderWidth = 0
+            var cfg = UIButton.Configuration.plain()
+            cfg.image = IncognitoManager.shared.icon(pointSize: 13, weight: .bold)
+            cfg.title = "Quitter"
+            cfg.imagePadding = 6
+            cfg.contentInsets = NSDirectionalEdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 14)
+            cfg.background.backgroundColor = theme.accentBackgroundColor
+            cfg.background.cornerRadius = 17
+            cfg.baseForegroundColor = .white
+            cfg.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { incoming in
+                var out = incoming
+                out.font = UIFont.systemFont(ofSize: 14, weight: .bold)
+                return out
+            }
+            incognitoButton.configuration = cfg
+        } else {
+            incognitoButton.backgroundColor = accent.withAlphaComponent(0.12)
+            incognitoButton.layer.borderWidth = 0.7
+            incognitoButton.layer.borderColor = accent.withAlphaComponent(0.30).cgColor
+            var cfg = UIButton.Configuration.plain()
+            cfg.image = IncognitoManager.shared.icon(pointSize: 15, weight: .semibold)
+            cfg.contentInsets = .zero
+            cfg.baseForegroundColor = accent
+            incognitoButton.configuration = cfg
+        }
+
         view.backgroundColor = theme.backgroundColor
         headerView.backgroundColor = theme.backgroundColor
         titleLabel.textColor = incognito ? .white : .label
-        subtitleLabel.textColor = incognito ? theme.accentColor : .secondaryLabel
+        subtitleLabel.textColor = incognito ? accent : .secondaryLabel
 
-        // V4.6.22 : champ de recherche bordé de violet en incognito.
         searchButton.backgroundColor = theme.cardColor
-        searchButton.layer.cornerRadius = incognito ? 15 : 12
-        searchButton.layer.borderWidth = incognito ? 1 : 0
+        searchButton.layer.cornerRadius = incognito ? 15 : 14
+        searchButton.layer.borderWidth = incognito ? 1 : 0.7
         searchButton.layer.borderColor = incognito
-            ? theme.accentColor.withAlphaComponent(0.45).cgColor
-            : UIColor.clear.cgColor
+            ? accent.withAlphaComponent(0.45).cgColor
+            : UIColor.separator.withAlphaComponent(0.28).cgColor
         var sCfg = searchButton.configuration
         sCfg?.baseForegroundColor = incognito ? ThemeManager.incognitoSecondaryText : .secondaryLabel
+        sCfg?.imageColorTransformer = UIConfigurationColorTransformer { _ in accent }
         searchButton.configuration = sCfg
 
         if incognito {
             incognitoBanner.backgroundColor = theme.cardColor
             incognitoBanner.layer.borderWidth = 1
-            incognitoBanner.layer.borderColor = theme.accentColor.withAlphaComponent(0.5).cgColor
+            incognitoBanner.layer.borderColor = accent.withAlphaComponent(0.5).cgColor
             incognitoBannerIconBg.backgroundColor = theme.accentBackgroundColor
             incognitoBannerSubLabel.textColor = ThemeManager.incognitoSecondaryText
         } else {
@@ -704,17 +785,27 @@ extension HomeViewController {
 
 final class SectionHeaderView: UICollectionReusableView {
     static let reuseID = "SectionHeader"
+    private let bar = UIView()
     private let label = UILabel()
 
     override init(frame: CGRect) {
         super.init(frame: frame)
+        // V4.6.23 : petit trait d'accent avant le titre de section.
+        bar.translatesAutoresizingMaskIntoConstraints = false
+        bar.layer.cornerRadius = 2
+        bar.layer.cornerCurve = .continuous
+        addSubview(bar)
         label.translatesAutoresizingMaskIntoConstraints = false
         label.font = .systemFont(ofSize: 20, weight: .bold)
         label.adjustsFontForContentSizeCategory = true
         label.textColor = .label
         addSubview(label)
         NSLayoutConstraint.activate([
-            label.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 6),
+            bar.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 6),
+            bar.centerYAnchor.constraint(equalTo: centerYAnchor),
+            bar.widthAnchor.constraint(equalToConstant: 4),
+            bar.heightAnchor.constraint(equalToConstant: 18),
+            label.leadingAnchor.constraint(equalTo: bar.trailingAnchor, constant: 9),
             label.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -6),
             label.centerYAnchor.constraint(equalTo: centerYAnchor)
         ])
@@ -725,5 +816,6 @@ final class SectionHeaderView: UICollectionReusableView {
     func configure(_ title: String, incognito: Bool = false) {
         label.text = title
         label.textColor = incognito ? ThemeManager.incognitoAccent : .label
+        bar.backgroundColor = ThemeManager.shared.accentColor
     }
 }

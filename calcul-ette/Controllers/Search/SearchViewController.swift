@@ -117,6 +117,8 @@ final class SearchViewController: UIViewController {
         refreshControl.tintColor = accent
         bottomSpinner.color = accent
         let incognito = IncognitoManager.shared.isActive
+        // V4.6.23 : segments assortis à l'identité incognito (violet), natifs sinon.
+        ThemeManager.styleSegmentedControl(kindSegmented)
         title = incognito ? "Recherche privée" : (screenTitle ?? "Recherche")
         searchController.searchBar.placeholder = incognito ? "Rechercher en incognito…" : "Vidéos, stars, modèles, chaînes…"
         let field = searchController.searchBar.searchTextField
