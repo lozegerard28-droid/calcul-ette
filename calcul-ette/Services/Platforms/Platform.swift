@@ -1,0 +1,208 @@
+//
+//  Platform.swift
+//  calcul'ette
+//
+//  V5.0.0 : socle multi-sites. Chaque plateforme intégrée (Pornhub toujours actif,
+//  les autres activables dans les Réglages) est décrite ici : identité, couleur de
+//  marque, domaine, capacités. Le registre expose les plateformes activées et le
+//  provider associé.
+//
+
+import UIKit
+
+enum PlatformID: String, Codable, CaseIterable, Hashable {
+    case pornhub
+    case thisvid
+    case xvideos
+    case xhamster
+    case redtube
+    case spankbang
+    case eporner
+
+    /// Nom affiché de la plateforme.
+    var displayName: String {
+        switch self {
+        case .pornhub: return "Pornhub"
+        case .thisvid: return "ThisVid"
+        case .xvideos: return "XVideos"
+        case .xhamster: return "xHamster"
+        case .redtube: return "RedTube"
+        case .spankbang: return "SpankBang"
+        case .eporner: return "Eporner"
+        }
+    }
+
+    /// Monogramme court utilisé par `PlatformBadgeView` quand aucun logo n'est disponible.
+    var monogram: String {
+        switch self {
+        case .pornhub: return "PH"
+        case .thisvid: return "TV"
+        case .xvideos: return "XV"
+        case .xhamster: return "xH"
+        case .redtube: return "RT"
+        case .spankbang: return "SB"
+        case .eporner: return "EP"
+        }
+    }
+
+    /// Couleur de marque (badge, accents discrets).
+    var brandColor: UIColor {
+        switch self {
+        case .pornhub: return UIColor(red: 1.00, green: 0.56, blue: 0.00, alpha: 1)
+        case .thisvid: return UIColor(red: 0.12, green: 0.49, blue: 0.88, alpha: 1)
+        case .xvideos: return UIColor(red: 0.90, green: 0.10, blue: 0.16, alpha: 1)
+        case .xhamster: return UIColor(red: 0.95, green: 0.55, blue: 0.13, alpha: 1)
+        case .redtube: return UIColor(red: 0.88, green: 0.09, blue: 0.12, alpha: 1)
+        case .spankbang: return UIColor(red: 0.11, green: 0.36, blue: 0.48, alpha: 1)
+        case .eporner: return UIColor(red: 0.00, green: 0.66, blue: 0.56, alpha: 1)
+        }
+    }
+
+    /// Domaine principal de la plateforme.
+    var host: String {
+        switch self {
+        case .pornhub: return "www.pornhub.com"
+        case .thisvid: return "thisvid.com"
+        case .xvideos: return "www.xvideos.com"
+        case .xhamster: return "xhamster.com"
+        case .redtube: return "www.redtube.com"
+        case .spankbang: return "spankbang.com"
+        case .eporner: return "www.eporner.com"
+        }
+    }
+
+    /// Origine HTTPS de la plateforme.
+    var baseURL: String { "https://\(host)" }
+
+    /// Site principal (toujours actif, connexion compte native + navigateur).
+    var isPrimary: Bool { self == .pornhub }
+
+    /// Connexion native (formulaire dans l'app) disponible pour ce site.
+    /// Pornhub : Oui. Les autres sites : connexion par navigateur (WKWebView) uniquement
+    /// tant qu'aucun flux natif n'est vérifié.
+    var supportsNativeLogin: Bool { self == .pornhub }
+
+    /// La connexion par navigateur est disponible pour tous les sites intégrés.
+    var supportsBrowserLogin: Bool { true }
+
+    /// Profils (stars, modèles, chaînes) intégrés au mix multi-sites.
+    var supportsProfiles: Bool { self == .pornhub }
+
+    /// Favoris distants (compte du site). Pornhub : via le compte existant.
+    var supportsRemoteFavorites: Bool { self == .pornhub }
+
+    /// Historique distant (compte du site). Pornhub : via le compte existant.
+    var supportsRemoteHistory: Bool { self == .pornhub }
+
+    /// Abonnements distants (compte du site).
+    var supportsRemoteSubscriptions: Bool { self == .pornhub }
+
+    /// Lecture des flux vidéo (mp4 / HLS) extraits de la plateforme.
+    var supportsStreaming: Bool { true }
+}
+
+/// Registre central des plateformes : celles qui sont activées et leurs providers.
+final class PlatformRegistry {
+
+    static let shared = PlatformRegistry()
+    private init() {}
+
+    /// Toutes les plateformes intégrées dans l'ordre d'affichage.
+    var allPlatforms: [PlatformID] { PlatformID.allCases }
+
+    /// Plateformes actives : Pornhub toujours en premier, puis les sites cochés dans
+    /// les Réglages (uniquement si l'option multi-sites est activée). Sans option,
+    /// seule Pornhub est active : le comportement historique est inchangé.
+    var enabledPlatforms: [PlatformID] {
+        let settings = AppSettings.shared
+        guard settings.multiSiteEnabled else { return [.pornhub] }
+        let chosen = Set(settings.enabledPlatforms.compactMap { PlatformID(rawValue: $0) })
+        return PlatformID.allCases.filter { $0 == .pornhub || chosen.contains($0) }
+    }
+
+    /// Sites supplémentaires (hors Pornhub) actuellement activés.
+    var extraPlatforms: [PlatformID] { enabledPlatforms.filter { $0 != .pornhub } }
+
+    func isEnabled(_ platform: PlatformID) -> Bool {
+        if platform == .pornhub { return true }
+        return enabledPlatforms.contains(platform)
+    }
+
+    private lazy var providers: [PlatformID: PlatformProvider] = {
+        var map: [PlatformID: PlatformProvider] = [
+            .pornhub: PornhubProvider(),
+            .thisvid: ThisVidProvider(),
+            .xvideos: XVideosProvider(),
+            .xhamster: XHamsterProvider(),
+            .redtube: RedTubeProvider(),
+            .spankbang: SpankBangProvider(),
+            .eporner: EpornerProvider()
+        ]
+        return map
+    }()
+
+    func provider(for platform: PlatformID) -> PlatformProvider {
+        if let existing = providers[platform] { return existing }
+        return PornhubProvider()
+    }
+
+    /// Providers des plateformes actives, dans l'ordre de `enabledPlatforms`.
+    var enabledProviders: [PlatformProvider] {
+        enabledPlatforms.map { provider(for: $0) }
+    }
+}
+
+// MARK: - Réglages multi-sites (AppSettings)
+
+extension AppSettings {
+
+    private static let multiSiteEnabledKey = "v50.multiSiteEnabled"
+    private static let enabledPlatformsKey = "v50.enabledPlatforms"
+
+    /// Option générale « Autres sites » (désactivée par défaut : seule Pornhub est utilisée).
+    var multiSiteEnabled: Bool {
+        get { UserDefaults.standard.bool(forKey: Self.multiSiteEnabledKey) }
+        set {
+            UserDefaults.standard.set(newValue, forKey: Self.multiSiteEnabledKey)
+            notifyPlatformSettingsChanged()
+        }
+    }
+
+    /// Identifiants bruts des sites cochés par l'utilisateur (hors Pornhub).
+    var enabledPlatforms: [String] {
+        get { UserDefaults.standard.stringArray(forKey: Self.enabledPlatformsKey) ?? [] }
+        set {
+            UserDefaults.standard.set(newValue, forKey: Self.enabledPlatformsKey)
+            notifyPlatformSettingsChanged()
+        }
+    }
+
+    func isPlatformEnabled(_ platform: PlatformID) -> Bool {
+        if platform == .pornhub { return true }
+        return enabledPlatforms.contains(platform.rawValue)
+    }
+
+    func setPlatform(_ platform: PlatformID, enabled: Bool) {
+        guard platform != .pornhub else { return }
+        var list = enabledPlatforms
+        if enabled {
+            if !list.contains(platform.rawValue) { list.append(platform.rawValue) }
+        } else {
+            list.removeAll { $0 == platform.rawValue }
+        }
+        enabledPlatforms = list
+    }
+
+    private func notifyPlatformSettingsChanged() {
+        Task { await MultiSourceService.shared.resetAllSessions() }
+        DispatchQueue.main.async {
+            NotificationCenter.default.post(name: .didUpdateAppSettings, object: nil)
+            NotificationCenter.default.post(name: .platformSettingsDidChange, object: nil)
+        }
+    }
+}
+
+extension Notification.Name {
+    /// Émis quand les sites activés changent (Réglages).
+    static let platformSettingsDidChange = Notification.Name("purio.platform.v50.settingsDidChange")
+}

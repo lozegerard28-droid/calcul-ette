@@ -83,6 +83,8 @@ final class SearchViewController: UIViewController {
     private var requestMode: SearchMode = .videos
     private var requestKindIndex = 0
     private var requestFilters = SearchFilters()
+    /// V5.0.0 : lien réel de la page suivante fourni par le site (pagination 1, 2, 3…).
+    private var requestNextURL: String?
     private var hasActiveSearch = false
     private var footerState: LoadMoreFooterView.State = .hidden
     private var kindHeightConstraint: NSLayoutConstraint!
@@ -161,6 +163,7 @@ final class SearchViewController: UIViewController {
         requestMode = .videos
         requestKindIndex = 0
         requestFilters = SearchFilters()
+        requestNextURL = nil
         hasActiveSearch = false
         footerState = .hidden
         videos = []
@@ -829,6 +832,7 @@ final class SearchViewController: UIViewController {
         requestMode = mode
         requestKindIndex = kindIndex
         requestFilters = filters
+        requestNextURL = nil
         hasActiveSearch = true
         page = 0
         videos = []
@@ -853,6 +857,7 @@ final class SearchViewController: UIViewController {
         lastPageReached = false
         consecutiveEmptyPages = 0
         requestTerm = ""
+        requestNextURL = nil
         footerState = .hidden
         reloadFooter()
         hideLoadingState()
@@ -880,6 +885,7 @@ final class SearchViewController: UIViewController {
         let searchMode = requestMode
         let kindIdx = requestKindIndex
         let activeFilters = requestFilters
+        let explicitNextURL = targetPage > 1 ? requestNextURL : nil
 
         if targetPage == 1 {
             stateView.isHidden = true
@@ -895,17 +901,24 @@ final class SearchViewController: UIViewController {
             guard let self = self else { return }
             do {
                 if searchMode == .videos {
-                    let found = try await ModernAPIService.shared.searchVideos(query: searchTerm,
-                                                                               filters: activeFilters,
-                                                                               page: targetPage)
+                    // V5.0.0 : pagination réelle par lien de page du site (« page 1, 2, 3… »).
+                    let pageResult = try await ModernAPIService.shared.searchVideosPage(query: searchTerm,
+                                                                                        filters: activeFilters,
+                                                                                        page: targetPage,
+                                                                                        explicitURL: explicitNextURL)
+                    let found = pageResult.videos
                     await MainActor.run {
                         guard gen == self.generation else { return }
                         self.loading = false
+                        self.requestNextURL = pageResult.nextURL
                         let known = Set(self.videos.map { $0.videoID })
                         var seen = known
                         let unique = found.filter { seen.insert($0.videoID).inserted }
                         self.videos.append(contentsOf: unique)
-                        self.handleLoadedPage(targetPage: targetPage, serverCount: found.count, uniqueCount: unique.count)
+                        self.handleLoadedPage(targetPage: targetPage,
+                                              serverCount: found.count,
+                                              uniqueCount: unique.count,
+                                              nextPageAvailable: pageResult.hasMore)
                     }
                 } else if searchTerm.isEmpty {
                     let found = try await ModernAPIService.shared.popularProfiles(kindIndex: kindIdx, page: targetPage)
@@ -963,14 +976,20 @@ final class SearchViewController: UIViewController {
 
     /// Traite une page chargée : avance la pagination, met à jour le pied de liste
     /// et enchaîne si la page ne contenait que des doublons ou si l'écran n'est pas rempli.
-    private func handleLoadedPage(targetPage: Int, serverCount: Int, uniqueCount: Int) {
+    private func handleLoadedPage(targetPage: Int, serverCount: Int, uniqueCount: Int, nextPageAvailable: Bool? = nil) {
         refreshControl.endRefreshing()
         hideLoadingState()
         if uniqueCount > 0 {
             page = targetPage
             consecutiveEmptyPages = 0
-            lastPageReached = false
-            footerState = .idle
+            if let available = nextPageAvailable, !available {
+                // V5.0.0 : le site n'a pas fourni de lien « page suivante » : fin de liste.
+                lastPageReached = true
+                footerState = .hidden
+            } else {
+                lastPageReached = false
+                footerState = .idle
+            }
         } else {
             page = targetPage
             consecutiveEmptyPages += 1

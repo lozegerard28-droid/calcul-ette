@@ -17,6 +17,30 @@ final class HtmlParserService {
 
     private init() {}
 
+    // MARK: - V5.0.0 Pagination réelle (liens de page du site)
+
+    /// Extrait le lien « page suivante » fourni par le site (par exemple
+    /// `<link rel="next" href="https://fr.pornhub.com/video/search?...&page=2">`).
+    /// Rejouer exactement ce lien est la pagination la plus fiable : elle conserve
+    /// tous les paramètres de la page (terme, tri, filtres) et suit les pages 1, 2, 3…
+    func nextPageURL(in html: String, base: String) -> String? {
+        let patterns = [
+            "<link[^>]*rel=\"next\"[^>]*href=\"([^\"]+)\"",
+            "<link[^>]*href=\"([^\"]+)\"[^>]*rel=\"next\"",
+            "<a[^>]*rel=\"next\"[^>]*href=\"([^\"]+)\"",
+            "<a[^>]*href=\"([^\"]+)\"[^>]*rel=\"next\""
+        ]
+        for pattern in patterns {
+            if let raw = PlatformHTML.firstCapture(pattern, in: html) {
+                let decoded = PlatformHTML.decodeEntities(raw)
+                if let absolute = PlatformHTML.absoluteURL(decoded, base: base) {
+                    return absolute
+                }
+            }
+        }
+        return nil
+    }
+
     // MARK: - Videos (Favorites, History, Playlists, Search HTML, Home 480x270, Profile Videos)
 
     func parseVideos(_ html: String) -> [Video] {

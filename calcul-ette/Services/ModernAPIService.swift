@@ -182,6 +182,11 @@ final class ModernAPIService {
                     AccountSession.shared.activeHost = host
                 }
                 if let http = http, http.statusCode >= 400 {
+                    // V5.0.0 : 403/429 = compte probablement limité temporairement par le site.
+                    // On le mémorise pour arrêter toute reconnexion automatique.
+                    if !IncognitoManager.shared.isActive, http.statusCode == 403 || http.statusCode == 429 {
+                        AccountSession.shared.notePossibleRestriction(status: http.statusCode)
+                    }
                     cont.resume(throwing: ModernAPIError.httpStatus(http.statusCode))
                     return
                 }
@@ -249,6 +254,100 @@ final class ModernAPIService {
     }
 
     // MARK: - Video Search (480x270 16:9 Native HTML Primary + Webmasters Fallback)
+
+    /// V5.0.0 : résultat paginé réel — les vidéos + le lien de la page suivante fourni
+    /// par le site (`<link rel="next">`). `hasMore` indique s'il reste des pages.
+    struct PagedVideosResult {
+        let videos: [Video]
+        let nextURL: String?
+        let hasMore: Bool
+    }
+
+    /// V5.0.0 : recherche paginée fiable. La page 1 est chargée normalement ; les pages
+    /// suivantes rejouent le lien « page suivante » extrait du HTML (pagination par
+    /// pages 1, 2, 3 du site), avec repli sur le numéro de page / l'API webmasters.
+    func searchVideosPage(query: String, filters: SearchFilters, page: Int, explicitURL: String?) async throws -> PagedVideosResult {
+        let term = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        if filters.minimumRating == 0 {
+            do {
+                let res = try await searchVideosHTMLPage(term: term, page: page, filters: filters, explicitURL: explicitURL)
+                if res.videos.isEmpty && res.nextURL == nil {
+                    // Page HTML sans vidéo ni pagination : page de vérification ou résultat
+                    // illisible → repli sur l'API webmasters (comportement historique).
+                    throw ModernAPIError.noData
+                }
+                var filtered = res.videos.filter { v in
+                    guard isStraight(v) else { return false }
+                    if filters.minimumDurationMinutes > 0, durationMinutes(v.duration) < filters.minimumDurationMinutes {
+                        return false
+                    }
+                    return true
+                }
+                if filters.sort == .longest {
+                    filtered.sort { durationMinutes($0.duration) > durationMinutes($1.duration) }
+                }
+                return PagedVideosResult(videos: filtered, nextURL: res.nextURL, hasMore: res.nextURL != nil)
+            } catch {
+                // La requête HTML a échoué (réseau/HTTP) : repli sur l'API webmasters.
+            }
+        }
+        let fallbackItems = try await searchVideosWebmasters(term: term, filters: filters, page: page)
+        return PagedVideosResult(videos: fallbackItems,
+                                 nextURL: nil,
+                                 hasMore: !fallbackItems.isEmpty && fallbackItems.count >= 20 && page < 100)
+    }
+
+    /// V5.0.0 : page HTML de recherche. Si `explicitURL` est fourni, la requête rejoue
+    /// exactement le lien « page suivante » du site. Renvoie aussi le lien suivant.
+    private func searchVideosHTMLPage(term: String, page: Int, filters: SearchFilters, explicitURL: String?) async throws -> (videos: [Video], nextURL: String?) {
+        AccountSession.shared.ensureFreshCookies()
+        var pageRequest: URLRequest
+        if let explicitURL = explicitURL, !explicitURL.isEmpty, let req = request(absoluteURL: explicitURL) {
+            pageRequest = req
+        } else {
+            var params: [String: String] = [:]
+            if page > 1 { params["page"] = "\(page)" }
+
+            let path: String
+            if !term.isEmpty {
+                path = "/video/search"
+                params["search"] = term
+                if let category = filters.category, !category.isEmpty {
+                    params["filter_category"] = category
+                }
+            } else if let category = filters.category, !category.isEmpty {
+                path = "/video/search"
+                params["search"] = category
+            } else {
+                path = "/video"
+            }
+
+            switch filters.sort {
+            case .views: params["o"] = "mv"
+            case .rating: params["o"] = "tr"
+            case .newest: params["o"] = "cm"
+            case .longest: params["o"] = "lg"
+            case .relevant: break
+            }
+            if filters.onlyHD || AppSettings.shared.onlyHDByDefault {
+                params["hd"] = "1"
+            }
+            guard let req = request(path: path, query: params) else { throw ModernAPIError.invalidURL }
+            pageRequest = req
+        }
+        pageRequest.setValue(base + "/", forHTTPHeaderField: "Referer")
+        let payload = try await data(with: pageRequest)
+        let html = String(data: payload, encoding: .utf8) ?? String(data: payload, encoding: .isoLatin1) ?? ""
+        let found = HtmlParserService.shared.parseSearchVideosHTML(html)
+        let finalBase: String = {
+            if let url = pageRequest.url, let scheme = url.scheme, let host = url.host {
+                return "\(scheme)://\(host)"
+            }
+            return base
+        }()
+        let next = HtmlParserService.shared.nextPageURL(in: html, base: finalBase)
+        return (found, next)
+    }
 
     func searchVideos(query: String, filters: SearchFilters, page: Int) async throws -> [Video] {
         let term = query.trimmingCharacters(in: .whitespacesAndNewlines)

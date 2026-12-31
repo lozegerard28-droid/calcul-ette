@@ -23,9 +23,85 @@ struct Video: Codable, Identifiable {
     let categories: [Category]?
     let url: String?
     let segment: String?
+    /// V5.0.0 : plateforme d'origine. Pornhub par défaut (rétrocompatible avec les
+    /// historiques, favoris et caches existants qui ne contiennent pas la clé).
+    var platform: PlatformID
 
     var id: String { video_id }
     var videoID: String { video_id }
+    /// Identifiant unique global : deux sites peuvent avoir le même identifiant local.
+    var globalID: String { "\(platform.rawValue):\(video_id)" }
+
+    init(video_id: String, title: String?, duration: String?, views: Int?, rating: Double?, ratings: Int?,
+         publish_date: String?, thumb: String?, default_thumb: String?, thumbs: [Thumb]?, tags: [Tag]?,
+         pornstars: [Pornstar]?, categories: [Category]?, url: String?, segment: String?,
+         platform: PlatformID = .pornhub) {
+        self.video_id = video_id
+        self.title = title
+        self.duration = duration
+        self.views = views
+        self.rating = rating
+        self.ratings = ratings
+        self.publish_date = publish_date
+        self.thumb = thumb
+        self.default_thumb = default_thumb
+        self.thumbs = thumbs
+        self.tags = tags
+        self.pornstars = pornstars
+        self.categories = categories
+        self.url = url
+        self.segment = segment
+        self.platform = platform
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case video_id, title, duration, views, rating, ratings, publish_date
+        case thumb, default_thumb, thumbs, tags, pornstars, categories, url, segment, platform
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        video_id = try c.decode(String.self, forKey: .video_id)
+        title = try c.decodeIfPresent(String.self, forKey: .title)
+        duration = try c.decodeIfPresent(String.self, forKey: .duration)
+        views = try c.decodeIfPresent(Int.self, forKey: .views)
+        rating = try c.decodeIfPresent(Double.self, forKey: .rating)
+        ratings = try c.decodeIfPresent(Int.self, forKey: .ratings)
+        publish_date = try c.decodeIfPresent(String.self, forKey: .publish_date)
+        thumb = try c.decodeIfPresent(String.self, forKey: .thumb)
+        default_thumb = try c.decodeIfPresent(String.self, forKey: .default_thumb)
+        thumbs = try c.decodeIfPresent([Thumb].self, forKey: .thumbs)
+        tags = try c.decodeIfPresent([Tag].self, forKey: .tags)
+        pornstars = try c.decodeIfPresent([Pornstar].self, forKey: .pornstars)
+        categories = try c.decodeIfPresent([Category].self, forKey: .categories)
+        url = try c.decodeIfPresent(String.self, forKey: .url)
+        segment = try c.decodeIfPresent(String.self, forKey: .segment)
+        do {
+            platform = (try c.decodeIfPresent(PlatformID.self, forKey: .platform)) ?? .pornhub
+        } catch {
+            platform = .pornhub
+        }
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(video_id, forKey: .video_id)
+        try c.encodeIfPresent(title, forKey: .title)
+        try c.encodeIfPresent(duration, forKey: .duration)
+        try c.encodeIfPresent(views, forKey: .views)
+        try c.encodeIfPresent(rating, forKey: .rating)
+        try c.encodeIfPresent(ratings, forKey: .ratings)
+        try c.encodeIfPresent(publish_date, forKey: .publish_date)
+        try c.encodeIfPresent(thumb, forKey: .thumb)
+        try c.encodeIfPresent(default_thumb, forKey: .default_thumb)
+        try c.encodeIfPresent(thumbs, forKey: .thumbs)
+        try c.encodeIfPresent(tags, forKey: .tags)
+        try c.encodeIfPresent(pornstars, forKey: .pornstars)
+        try c.encodeIfPresent(categories, forKey: .categories)
+        try c.encodeIfPresent(url, forKey: .url)
+        try c.encodeIfPresent(segment, forKey: .segment)
+        try c.encode(platform, forKey: .platform)
+    }
 }
 
 struct VideosResponseModel: Codable {
@@ -63,6 +139,54 @@ struct ProfileResult: Identifiable, Codable {
     let videoCountText: String?
     let viewsText: String?
     let path: String
+    /// V5.0.0 : plateforme d'origine (Pornhub par défaut, rétrocompatible).
+    var platform: PlatformID
+
+    var globalID: String { "\(platform.rawValue):\(id)" }
+
+    init(id: String, name: String, kind: ProfileKind, avatarURL: String?, videoCountText: String?,
+         viewsText: String?, path: String, platform: PlatformID = .pornhub) {
+        self.id = id
+        self.name = name
+        self.kind = kind
+        self.avatarURL = avatarURL
+        self.videoCountText = videoCountText
+        self.viewsText = viewsText
+        self.path = path
+        self.platform = platform
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case id, name, kind, avatarURL, videoCountText, viewsText, path, platform
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(String.self, forKey: .id)
+        name = try c.decode(String.self, forKey: .name)
+        kind = (try? c.decodeIfPresent(ProfileKind.self, forKey: .kind)) ?? .pornstars
+        avatarURL = try c.decodeIfPresent(String.self, forKey: .avatarURL)
+        videoCountText = try c.decodeIfPresent(String.self, forKey: .videoCountText)
+        viewsText = try c.decodeIfPresent(String.self, forKey: .viewsText)
+        path = try c.decodeIfPresent(String.self, forKey: .path) ?? ""
+        do {
+            platform = (try c.decodeIfPresent(PlatformID.self, forKey: .platform)) ?? .pornhub
+        } catch {
+            platform = .pornhub
+        }
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(id, forKey: .id)
+        try c.encode(name, forKey: .name)
+        try c.encode(kind, forKey: .kind)
+        try c.encodeIfPresent(avatarURL, forKey: .avatarURL)
+        try c.encodeIfPresent(videoCountText, forKey: .videoCountText)
+        try c.encodeIfPresent(viewsText, forKey: .viewsText)
+        try c.encode(path, forKey: .path)
+        try c.encode(platform, forKey: .platform)
+    }
 }
 
 enum ProfileKind: String, Codable, CaseIterable {
@@ -176,4 +300,26 @@ struct SearchSuggestionChannel: Codable {
     let name: String
     let rank: Int?
     let id: Int?
+}
+
+extension Video {
+    /// V5.0.0 : fabrique une vidéo pour une plateforme autre que Pornhub (ou Pornhub).
+    static func platformVideo(platform: PlatformID,
+                              id: String,
+                              title: String,
+                              duration: String? = nil,
+                              views: Int? = nil,
+                              rating: Double? = nil,
+                              thumb: String? = nil,
+                              pageURL: String?,
+                              uploader: String? = nil) -> Video {
+        let stars: [Pornstar]? = {
+            guard let u = uploader, !u.isEmpty else { return nil }
+            return [Pornstar(pornstar_name: u)]
+        }()
+        let thumbItems: [Thumb]? = thumb.map { [Thumb(size: "480x270", width: "480", height: "270", src: $0)] }
+        return Video(video_id: id, title: title, duration: duration, views: views, rating: rating, ratings: nil,
+                     publish_date: nil, thumb: thumb, default_thumb: thumb, thumbs: thumbItems, tags: nil,
+                     pornstars: stars, categories: nil, url: pageURL, segment: "straight", platform: platform)
+    }
 }

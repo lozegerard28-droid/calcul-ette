@@ -122,6 +122,11 @@ final class IncognitoManager {
         NativeImageLoader.shared.clearAllCaches()
         HLSCacheProxy.shared.purgeImmediately()
         ModernAPIService.shared.purgeSessionCaches()
+        // V5.0.0 : sessions multi-sites — cookies incognito en mémoire uniquement,
+        // session HTTP privée fermée, sessions de pagination oubliées. Le mode normal
+        // n'est jamais touché.
+        PlatformSessionStore.shared.clearIncognitoSessions()
+        Task { await MultiSourceService.shared.resetAllSessions() }
         Self.removeTemporaryExports()
     }
 

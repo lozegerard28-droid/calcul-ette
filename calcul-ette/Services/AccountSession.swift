@@ -71,6 +71,45 @@ final class AccountSession {
     }
     private let reloginGate = ReloginGate()
 
+    // MARK: - V5.0.0 Protection du compte (limites temporaires du site)
+
+    private let restrictionUntilKey = "v50.accountRestrictionUntil"
+    private let reloginFailCountKey = "v50.silentReloginFailCount"
+    private var lastEnsureAt = Date.distantPast
+    private var lastPersistAt = Date.distantPast
+    private let loginStateLock = NSLock()
+    private var loginInFlight = false
+
+    /// Le site a répondu 403/429 ou un message de limitation : on arrête toute
+    /// tentative automatique pendant un moment pour ne pas aggraver la restriction.
+    var isTemporarilyRestricted: Bool {
+        guard let until = UserDefaults.standard.object(forKey: restrictionUntilKey) as? Date else { return false }
+        return Date() < until
+    }
+
+    var restrictionRemainingMinutes: Int {
+        guard let until = UserDefaults.standard.object(forKey: restrictionUntilKey) as? Date else { return 0 }
+        return max(0, Int(ceil(until.timeIntervalSinceNow / 60)))
+    }
+
+    func notePossibleRestriction(status: Int) {
+        let duration: TimeInterval = status == 429 ? 30 * 60 : 20 * 60
+        noteRestriction(duration: duration)
+    }
+
+    private func noteRestriction(duration: TimeInterval) {
+        let defaults = UserDefaults.standard
+        let existing = defaults.object(forKey: restrictionUntilKey) as? Date ?? .distantPast
+        let until = max(existing, Date().addingTimeInterval(duration))
+        defaults.set(until, forKey: restrictionUntilKey)
+    }
+
+    private func looksLikeRestriction(_ message: String) -> Bool {
+        let lower = message.lowercased()
+        let needles = ["restrict", "limit", "captcha", "too many", "try again", "réessayer", "temporaire", "temporarily", "verification", "vérification", "http 403", "http 429"]
+        return needles.contains { lower.contains($0) }
+    }
+
     var isLoggedIn: Bool {
         get { UserDefaults.standard.bool(forKey: loggedInKey) }
         set { UserDefaults.standard.set(newValue, forKey: loggedInKey) }
@@ -370,6 +409,9 @@ final class AccountSession {
 
         guard isLoggedIn else { return }
         if !hasAuthSessionCookie, hasStoredCredentials {
+            // V5.0.0 : aucune reconnexion silencieuse si le compte est temporairement
+            // limité par le site (on ne fait qu'aggraver la restriction).
+            guard !isTemporarilyRestricted else { return }
             Task {
                 _ = await silentReloginIfPossible()
             }
@@ -396,6 +438,16 @@ final class AccountSession {
     func ensureFreshCookies() {
         // V4.6.25 : l'incognito ne touche JAMAIS au pot de cookies du mode normal.
         guard !IncognitoManager.shared.isActive else { return }
+        // V5.0.0 : debounce — inutile de re-normaliser/miroiter les cookies à chaque
+        // requête (appelé auparavant sur chaque page : travail et écritures inutiles).
+        cookieLock.lock()
+        let now = Date()
+        if now.timeIntervalSince(lastEnsureAt) < 4 {
+            cookieLock.unlock()
+            return
+        }
+        lastEnsureAt = now
+        cookieLock.unlock()
         HTTPCookieStorage.shared.cookieAcceptPolicy = .always
         ensureAgeCookies()
         let hasPornhubSession = (HTTPCookieStorage.shared.cookies ?? []).contains {
@@ -411,6 +463,15 @@ final class AccountSession {
         // V4.6.25 : aucune capture de cookies pendant l'incognito (session privée à part).
         guard !IncognitoManager.shared.isActive else { return }
         normalizeAndMirrorHTTPCookies()
+        // V5.0.0 : n'écrit dans le Keychain/UserDefaults qu'au plus une fois toutes les 3 s.
+        cookieLock.lock()
+        let now = Date()
+        if now.timeIntervalSince(lastPersistAt) < 3 {
+            cookieLock.unlock()
+            return
+        }
+        lastPersistAt = now
+        cookieLock.unlock()
         persistHTTPCookiesToStorage()
     }
 
@@ -582,18 +643,38 @@ final class AccountSession {
             DispatchQueue.main.async { completion(.failure("Veuillez saisir votre adresse e-mail et votre mot de passe.")) }
             return
         }
-        runLoginAttempt(identifier: trimmedID, password: password) { outcome in
-            switch outcome {
-            case .success, .twoFactorRequired:
-                completion(outcome)
-            case .failure:
-                // 4.6.1 : UNE seule re-tentative avec une page et un jeton TOUT FRAIS —
-                // un jeton consommé/périmé (tentatives répétées, relogin silencieux)
-                // produit exactement la même réponse que de mauvais identifiants.
-                DispatchQueue.global(qos: .userInitiated).asyncAfter(deadline: .now() + 1.2) {
-                    self.runLoginAttempt(identifier: trimmedID, password: password, completion: completion)
-                }
+        // V5.0.0 : plus AUCUNE re-tentative automatique (chaque POST avec identifiants
+        // compte pour le anti-bot et peut restreindre le compte). Une seule tentative
+        // par action de l'utilisateur, jamais deux en parallèle.
+        if isTemporarilyRestricted {
+            let minutes = max(1, restrictionRemainingMinutes)
+            DispatchQueue.main.async {
+                completion(.failure("Votre compte est temporairement limité par le site. Patientez encore \(minutes) min avant de réessayer : aucune tentative automatique n'est faite."))
             }
+            return
+        }
+        loginStateLock.lock()
+        if loginInFlight {
+            loginStateLock.unlock()
+            DispatchQueue.main.async { completion(.failure("Une connexion est déjà en cours. Patientez quelques secondes.")) }
+            return
+        }
+        loginInFlight = true
+        loginStateLock.unlock()
+
+        runLoginAttempt(identifier: trimmedID, password: password) { [weak self] outcome in
+            guard let self = self else {
+                completion(outcome)
+                return
+            }
+            self.loginStateLock.lock()
+            self.loginInFlight = false
+            self.loginStateLock.unlock()
+            if case .failure(let message) = outcome, self.looksLikeRestriction(message) {
+                // Compte probablement limité : pause automatique de 20 min.
+                self.noteRestriction(duration: 20 * 60)
+            }
+            completion(outcome)
         }
     }
 
@@ -891,22 +972,30 @@ final class AccountSession {
                   let creds = self.loadCredentialsFromKeychain() else {
                 return false
             }
-            // 4.6.1 anti-tempête : au plus UNE tentative silencieuse par session d'app,
-            // et rien pendant 10 min après un échec — chaque POST « identifiants
-            // invalides » aggrave la réputation du compte/IP côté anti-bot.
+            // V5.0.0 anti-restriction :
+            //  • jamais si le compte est temporairement limité par le site ;
+            //  • au plus UNE tentative silencieuse par session d'app ;
+            //  • backoff exponentiel persistant après échec : 15 min, 1 h, 6 h, 24 h.
+            guard !self.isTemporarilyRestricted else { return false }
             guard !self.silentReloginAttemptedThisSession else { return false }
             self.silentReloginAttemptedThisSession = true
-            if let lastFail = UserDefaults.standard.object(forKey: Self.silentReloginLastFailKey) as? Date,
-               Date().timeIntervalSince(lastFail) < 600 {
-                return false
+            let defaults = UserDefaults.standard
+            let failCount = defaults.integer(forKey: Self.reloginFailCountKey)
+            if let lastFail = defaults.object(forKey: Self.silentReloginLastFailKey) as? Date {
+                let windows: [TimeInterval] = [15 * 60, 60 * 60, 6 * 60 * 60, 24 * 60 * 60]
+                let idx = min(max(failCount - 1, 0), windows.count - 1)
+                if Date().timeIntervalSince(lastFail) < windows[idx] { return false }
             }
             return await withCheckedContinuation { cont in
                 self.loginWithOutcome(identifier: creds.identifier, password: creds.password) { outcome in
-                    if case .success = outcome {
-                        UserDefaults.standard.removeObject(forKey: AccountSession.silentReloginLastFailKey)
+                    switch outcome {
+                    case .success:
+                        defaults.removeObject(forKey: AccountSession.silentReloginLastFailKey)
+                        defaults.set(0, forKey: Self.reloginFailCountKey)
                         cont.resume(returning: true)
-                    } else {
-                        UserDefaults.standard.set(Date(), forKey: AccountSession.silentReloginLastFailKey)
+                    case .twoFactorRequired, .failure:
+                        defaults.set(Date(), forKey: AccountSession.silentReloginLastFailKey)
+                        defaults.set(failCount + 1, forKey: Self.reloginFailCountKey)
                         cont.resume(returning: false)
                     }
                 }
