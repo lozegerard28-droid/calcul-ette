@@ -104,8 +104,8 @@ final class IncognitoManager {
 
     func setActive(_ on: Bool) {
         guard isActive != on else { return }
-        // V4.6.20 : capture l'ancienne fenêtre avant le changement, pour une
-        // transition animée comme un changement d'onglet / de fenêtre.
+        // V4.6.21 : capture l'ancienne fenêtre avant le changement, pour une
+        // transition animée façon saut dans le multitâche (sélecteur d'apps).
         let window = Self.keyWindow()
         let oldSnapshot = window?.snapshotView(afterScreenUpdates: false)
         isActive = on
@@ -122,43 +122,71 @@ final class IncognitoManager {
         DispatchQueue.main.async { [weak self] in
             self?.refreshBanner()
         }
-        animateWindowChange(entering: on, window: window, oldSnapshot: oldSnapshot)
+        animateWindowChange(window: window, oldSnapshot: oldSnapshot)
     }
 
-    /// V4.6.20 : transition façon changement d'onglet / de fenêtre.
-    /// L'ancienne interface glisse et s'efface pendant que la nouvelle entre
-    /// depuis le côté opposé (droite en entrant en incognito, gauche en sortant).
-    private func animateWindowChange(entering: Bool, window: UIWindow?, oldSnapshot: UIView?) {
+    /// V4.6.21 : transition façon « saut dans le multitâche » (sélecteur d'apps).
+    /// L'ancienne fenêtre recule en carte aux coins arrondis pendant que la
+    /// nouvelle carte jaillit en plein écran avec un léger rebond, comme quand
+    /// on touche une app dans le sélecteur d'apps.
+    private func animateWindowChange(window: UIWindow?, oldSnapshot: UIView?) {
         guard let window = window else { return }
         window.layoutIfNeeded()
         guard let oldSnapshot = oldSnapshot,
               let newSnapshot = window.snapshotView(afterScreenUpdates: true) else { return }
         let bounds = window.bounds
         guard bounds.width > 0, bounds.height > 0 else { return }
+
+        let cardScale: CGFloat = 0.86
+        let cardCorner = min(bounds.width, bounds.height) * 0.11
+        let cardTransform = CGAffineTransform(scaleX: cardScale, y: cardScale)
+
+        // Fond assombri, comme derrière les cartes du sélecteur d'apps.
+        let backdrop = UIView(frame: bounds)
+        backdrop.backgroundColor = UIColor.black.withAlphaComponent(0.55)
+        backdrop.alpha = 0
+        backdrop.isUserInteractionEnabled = false
+        window.addSubview(backdrop)
+
         oldSnapshot.frame = bounds
-        newSnapshot.frame = bounds
         oldSnapshot.isUserInteractionEnabled = false
-        newSnapshot.isUserInteractionEnabled = false
+        oldSnapshot.layer.cornerCurve = .continuous
+        oldSnapshot.layer.masksToBounds = true
+        oldSnapshot.layer.cornerRadius = 0
         window.addSubview(oldSnapshot)
+
+        newSnapshot.frame = bounds
+        newSnapshot.isUserInteractionEnabled = false
+        newSnapshot.layer.cornerCurve = .continuous
+        newSnapshot.layer.masksToBounds = true
+        newSnapshot.layer.cornerRadius = cardCorner
+        newSnapshot.transform = cardTransform
         window.addSubview(newSnapshot)
-        let dir: CGFloat = entering ? 1 : -1
-        newSnapshot.alpha = 0
-        newSnapshot.transform = CGAffineTransform(translationX: dir * bounds.width * 0.22, y: 0)
-            .scaledBy(x: 0.97, y: 0.97)
-        oldSnapshot.alpha = 1
+
+        // L'ancienne carte recule et s'efface derrière.
         UIView.animate(withDuration: 0.42,
                        delay: 0,
-                       usingSpringWithDamping: 0.9,
-                       initialSpringVelocity: 0.2,
-                       options: [.curveEaseOut, .allowUserInteraction]) {
-            newSnapshot.alpha = 1
-            newSnapshot.transform = .identity
+                       options: [.curveEaseInOut, .allowUserInteraction]) {
+            backdrop.alpha = 1
+            oldSnapshot.transform = cardTransform
+            oldSnapshot.layer.cornerRadius = cardCorner
             oldSnapshot.alpha = 0
-            oldSnapshot.transform = CGAffineTransform(translationX: -dir * bounds.width * 0.12, y: 0)
-                .scaledBy(x: 1.03, y: 1.03)
-        } completion: { _ in
-            oldSnapshot.removeFromSuperview()
-            newSnapshot.removeFromSuperview()
+        }
+        // La nouvelle carte saute en plein écran avec un petit rebond.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
+            UIView.animate(withDuration: 0.55,
+                           delay: 0,
+                           usingSpringWithDamping: 0.78,
+                           initialSpringVelocity: 0.45,
+                           options: [.curveEaseOut, .allowUserInteraction]) {
+                backdrop.alpha = 0
+                newSnapshot.transform = .identity
+                newSnapshot.layer.cornerRadius = 0
+            } completion: { _ in
+                backdrop.removeFromSuperview()
+                oldSnapshot.removeFromSuperview()
+                newSnapshot.removeFromSuperview()
+            }
         }
     }
 
