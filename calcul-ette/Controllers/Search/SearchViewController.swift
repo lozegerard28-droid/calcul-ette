@@ -121,6 +121,11 @@ final class SearchViewController: UIViewController {
     }
 
     @objc private func onAppSettingsChanged() {
+        // V5.1.0 : si le site choisi dans les filtres a été désactivé, on revient à « Toutes ».
+        if let selected = filters.platform, !PlatformRegistry.shared.isEnabled(selected) {
+            filters.platform = nil
+            rebuildFilterChips()
+        }
         updateTheme()
         collectionView?.reloadData()
         suggestionsTable.reloadData()
@@ -264,7 +269,19 @@ final class SearchViewController: UIViewController {
         navigationItem.hidesSearchBarWhenScrolling = false
         definesPresentationContext = true
         // V4.6.24 : les filtres vivent dans la barre de chips sous la recherche.
-        navigationItem.rightBarButtonItem = nil
+        // V5.1.0 : bouton « Lien » pour ouvrir une vidéo à partir de son lien collé.
+        var linkCfg = UIButton.Configuration.plain()
+        linkCfg.title = "Lien"
+        linkCfg.image = UIImage(systemName: "link",
+                               withConfiguration: UIImage.SymbolConfiguration(pointSize: 12, weight: .semibold))
+        linkCfg.imagePadding = 5
+        linkCfg.contentInsets = NSDirectionalEdgeInsets(top: 6, leading: 6, bottom: 6, trailing: 2)
+        linkCfg.baseForegroundColor = ThemeManager.shared.accentColor
+        let linkButton = UIButton(configuration: linkCfg, primaryAction: UIAction { [weak self] _ in
+            self?.presentVideoLinkSheet()
+        })
+        linkButton.accessibilityLabel = "Ouvrir un lien vidéo"
+        navigationItem.rightBarButtonItem = UIBarButtonItem(customView: linkButton)
     }
 
     private func setupControls() {
@@ -325,7 +342,7 @@ final class SearchViewController: UIViewController {
 
     private var hasActiveFilters: Bool {
         filters.category != nil || filters.sort != .relevant || filters.minimumRating > 0
-            || filters.minimumDurationMinutes > 0 || filters.onlyHD
+            || filters.minimumDurationMinutes > 0 || filters.onlyHD || filters.platform != nil
     }
 
     /// V4.6.24 : chips de filtres — « Filtres » puis chaque filtre actif.
@@ -337,6 +354,9 @@ final class SearchViewController: UIViewController {
                                                        symbol: "slider.horizontal.3",
                                                        highlighted: active))
         guard active else { return }
+        if let platform = filters.platform {
+            filtersStack.addArrangedSubview(makeFilterChip(title: "Site : \(platform.displayName)", symbol: "globe", highlighted: true))
+        }
         if let cat = filters.category ?? filters.categoryLabel, !cat.isEmpty {
             filtersStack.addArrangedSubview(makeFilterChip(title: "Catégorie : \(cat)", symbol: "tag.fill", highlighted: true))
         }
@@ -1151,89 +1171,42 @@ final class SearchViewController: UIViewController {
 
     @objc private func onFilterTap() {
         ThemeManager.shared.haptic()
-        let sheet = UIAlertController(title: "Filtres", message: nil, preferredStyle: .actionSheet)
-        sheet.addAction(UIAlertAction(title: "Catégorie : \(filters.categoryLabel ?? "Toutes")", style: .default) { [weak self] _ in
-            self?.presentCategoryPicker()
-        })
-        sheet.addAction(UIAlertAction(title: "Tri : \(filters.sort.label)", style: .default) { [weak self] _ in
-            self?.presentSortPicker()
-        })
-        sheet.addAction(UIAlertAction(title: "Durée min : \(filters.minimumDurationMinutes) min", style: .default) { [weak self] _ in
-            self?.presentOptions(title: "Durée minimale", options: ["0", "5", "10", "20", "30"]) { value in
-                self?.filters.minimumDurationMinutes = Int(value) ?? 0
-                self?.performSearch(reset: true)
-            }
-        })
-        sheet.addAction(UIAlertAction(title: "Note min : \(filters.minimumRating)", style: .default) { [weak self] _ in
-            self?.presentOptions(title: "Note minimale", options: ["0", "50", "70", "80", "85", "90"]) { value in
-                self?.filters.minimumRating = Int(value) ?? 0
-                self?.performSearch(reset: true)
-            }
-        })
-        sheet.addAction(UIAlertAction(title: filters.onlyHD ? "HD : activé" : "HD : désactivé", style: .default) { [weak self] _ in
-            self?.filters.onlyHD.toggle()
-            self?.performSearch(reset: true)
-        })
-        sheet.addAction(UIAlertAction(title: "Réinitialiser", style: .destructive) { [weak self] _ in
-            self?.filters = SearchFilters()
-            self?.performSearch(reset: true)
-        })
-        sheet.addAction(UIAlertAction(title: "Annuler", style: .cancel))
-        anchorPopover(sheet)
-        present(sheet, animated: true)
-    }
-
-    /// V4.6.24 : ancre les feuilles d'options au centre de l'écran (iPad).
-    private func anchorPopover(_ sheet: UIAlertController) {
-        if let pop = sheet.popoverPresentationController {
-            pop.sourceView = view
-            pop.sourceRect = CGRect(x: view.bounds.midX, y: view.bounds.midY, width: 1, height: 1)
-            pop.permittedArrowDirections = []
-        }
-    }
-
-    private func presentSortPicker() {
-        presentOptions(title: "Trier par", options: VideoSort.allCases.map { $0.label }) { [weak self] value in
+        // V5.1.0 : fenêtre complète des filtres (comme les fiches profil/vidéo),
+        // avec un bouton « Valider » en bas.
+        let vc = SearchFiltersViewController(filters: filters)
+        vc.onApply = { [weak self] newFilters in
             guard let self = self else { return }
-            if let sort = VideoSort.allCases.first(where: { $0.label == value }) {
-                self.filters.sort = sort
-                self.performSearch(reset: true)
-            }
+            self.filters = newFilters
+            self.performSearch(reset: true)
         }
+        let nav = UINavigationController(rootViewController: vc)
+        nav.modalPresentationStyle = .pageSheet
+        if #available(iOS 15.0, *) {
+            nav.sheetPresentationController?.detents = [.large()]
+            nav.sheetPresentationController?.prefersGrabberVisible = true
+            nav.sheetPresentationController?.preferredCornerRadius = 24
+        }
+        present(nav, animated: true)
     }
 
-    private func presentOptions(title: String, options: [String], completion: @escaping (String) -> Void) {
-        let sheet = UIAlertController(title: title, message: nil, preferredStyle: .actionSheet)
-        for option in options {
-            sheet.addAction(UIAlertAction(title: option, style: .default) { _ in completion(option) })
-        }
-        sheet.addAction(UIAlertAction(title: "Annuler", style: .cancel))
-        anchorPopover(sheet)
-        present(sheet, animated: true)
-    }
-
-    private func presentCategoryPicker() {
-        Task { [weak self] in
+    /// V5.1.0 : fenêtre « Lien vidéo » pour coller le lien d'une vidéo et l'ouvrir.
+    private func presentVideoLinkSheet() {
+        ThemeManager.shared.haptic()
+        let vc = VideoLinkViewController()
+        vc.onOpen = { [weak self] video in
             guard let self = self else { return }
-            let categories = (try? await ModernAPIService.shared.categories()) ?? []
-            await MainActor.run {
-                let picker = CategoryPickerViewController(categories: categories.map { $0.name },
-                                                          selected: self.filters.category)
-                picker.onSelect = { [weak self] name in
-                    guard let self = self else { return }
-                    self.filters.category = name
-                    self.filters.categoryLabel = name
-                    self.performSearch(reset: true)
-                }
-                let nav = UINavigationController(rootViewController: picker)
-                nav.modalPresentationStyle = .pageSheet
-                if #available(iOS 15.0, *) {
-                    nav.sheetPresentationController?.detents = [.medium(), .large()]
-                    nav.sheetPresentationController?.prefersGrabberVisible = true
-                }
-                self.present(nav, animated: true)
+            self.presentedViewController?.dismiss(animated: true) {
+                self.presentVideo(video)
             }
         }
+        let nav = UINavigationController(rootViewController: vc)
+        nav.modalPresentationStyle = .pageSheet
+        if #available(iOS 15.0, *) {
+            nav.sheetPresentationController?.detents = [.large()]
+            nav.sheetPresentationController?.prefersGrabberVisible = true
+            nav.sheetPresentationController?.preferredCornerRadius = 24
+        }
+        present(nav, animated: true)
     }
 
     private func hideSuggestions() {
@@ -1487,11 +1460,17 @@ final class CategoryPickerViewController: UITableViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         title = "Catégorie"
-        navigationItem.rightBarButtonItem = UIBarButtonItem(title: "Fermer", style: .done, target: self, action: #selector(close))
         tableView.register(UITableViewCell.self, forCellReuseIdentifier: "CategoryCell")
     }
 
-    @objc private func close() { dismiss(animated: true) }
+    /// V5.1.0 : poussé depuis la fenêtre des filtres (retour arrière), ou fermé s'il est présenté seul.
+    private func close() {
+        if let nav = navigationController, nav.viewControllers.first !== self {
+            nav.popViewController(animated: true)
+        } else {
+            dismiss(animated: true)
+        }
+    }
 
     override func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
         categories.count
@@ -1512,7 +1491,423 @@ final class CategoryPickerViewController: UITableViewController {
         tableView.deselectRow(at: indexPath, animated: true)
         let name = categories[indexPath.row]
         onSelect?(name == "Toutes" ? nil : name)
+        close()
+    }
+}
+
+// MARK: - V5.1.0 : fenêtre complète des filtres (bouton « Valider » en bas)
+
+/// Fenêtre entière de sélection des filtres, présentée comme les fiches profil/vidéo
+/// (feuille plein écran). Le filtre Plateforme ne propose que les sites activés.
+final class SearchFiltersViewController: UIViewController, UITableViewDataSource, UITableViewDelegate {
+
+    private var draft: SearchFilters
+    private let platforms: [PlatformID]
+    private let sorts = VideoSort.allCases
+    private let durations = [0, 5, 10, 20, 30]
+    private let ratings = [0, 50, 70, 80, 85, 90]
+    var onApply: ((SearchFilters) -> Void)?
+
+    private let tableView = UITableView(frame: .zero, style: .insetGrouped)
+    private let bottomBar = UIView()
+    private let applyButton = UIButton(type: .system)
+    private var loadingCategories = false
+
+    init(filters: SearchFilters) {
+        self.draft = filters
+        // V5.1.0 : uniquement les plateformes activées (Pornhub toujours en tête).
+        self.platforms = PlatformRegistry.shared.enabledPlatforms
+        super.init(nibName: nil, bundle: nil)
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        title = "Filtres"
+        navigationItem.leftBarButtonItem = UIBarButtonItem(title: "Réinitialiser", style: .plain,
+                                                           target: self, action: #selector(onReset))
+        navigationItem.rightBarButtonItem = UIBarButtonItem(title: "Fermer", style: .done,
+                                                            target: self, action: #selector(onClose))
+        let theme = ThemeManager.shared
+        view.backgroundColor = theme.backgroundColor
+
+        tableView.translatesAutoresizingMaskIntoConstraints = false
+        tableView.dataSource = self
+        tableView.delegate = self
+        tableView.backgroundColor = .clear
+        tableView.register(UITableViewCell.self, forCellReuseIdentifier: "FilterCell")
+        view.addSubview(tableView)
+
+        bottomBar.translatesAutoresizingMaskIntoConstraints = false
+        bottomBar.backgroundColor = theme.cardColor
+        view.addSubview(bottomBar)
+
+        let separator = UIView()
+        separator.translatesAutoresizingMaskIntoConstraints = false
+        separator.backgroundColor = UIColor.separator.withAlphaComponent(0.35)
+        bottomBar.addSubview(separator)
+
+        applyButton.translatesAutoresizingMaskIntoConstraints = false
+        var cfg = UIButton.Configuration.filled()
+        cfg.title = "Valider"
+        cfg.cornerStyle = .large
+        cfg.baseBackgroundColor = theme.accentBackgroundColor
+        cfg.baseForegroundColor = theme.accentForegroundColor
+        cfg.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { incoming in
+            var out = incoming
+            out.font = UIFont.systemFont(ofSize: 17, weight: .semibold)
+            return out
+        }
+        applyButton.configuration = cfg
+        applyButton.addAction(UIAction { [weak self] _ in
+            self?.onApplyTap()
+        }, for: .touchUpInside)
+        bottomBar.addSubview(applyButton)
+
+        NSLayoutConstraint.activate([
+            tableView.topAnchor.constraint(equalTo: view.topAnchor),
+            tableView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            tableView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            tableView.bottomAnchor.constraint(equalTo: bottomBar.topAnchor),
+
+            bottomBar.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            bottomBar.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            bottomBar.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+
+            separator.topAnchor.constraint(equalTo: bottomBar.topAnchor),
+            separator.leadingAnchor.constraint(equalTo: bottomBar.leadingAnchor),
+            separator.trailingAnchor.constraint(equalTo: bottomBar.trailingAnchor),
+            separator.heightAnchor.constraint(equalToConstant: 0.5),
+
+            applyButton.topAnchor.constraint(equalTo: bottomBar.topAnchor, constant: 10),
+            applyButton.leadingAnchor.constraint(equalTo: bottomBar.leadingAnchor, constant: 16),
+            applyButton.trailingAnchor.constraint(equalTo: bottomBar.trailingAnchor, constant: -16),
+            applyButton.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -8),
+            applyButton.heightAnchor.constraint(equalToConstant: 52)
+        ])
+    }
+
+    @objc private func onReset() {
+        ThemeManager.shared.haptic()
+        draft = SearchFilters()
+        tableView.reloadData()
+    }
+
+    @objc private func onClose() {
         dismiss(animated: true)
+    }
+
+    private func onApplyTap() {
+        ThemeManager.shared.haptic(.medium)
+        view.endEditing(true)
+        onApply?(draft)
+        dismiss(animated: true)
+    }
+
+    // MARK: - Table
+
+    func numberOfSections(in tableView: UITableView) -> Int { 6 }
+
+    func tableView(_ tableView: UITableView, titleForHeaderInSection section: Int) -> String? {
+        switch section {
+        case 0: return "Plateforme"
+        case 1: return "Tri"
+        case 2: return "Catégorie"
+        case 3: return "Durée minimale"
+        case 4: return "Note minimale"
+        default: return "Options"
+        }
+    }
+
+    func tableView(_ tableView: UITableView, titleForFooterInSection section: Int) -> String? {
+        guard section == 0 else { return nil }
+        return platforms.count > 1
+            ? "Seuls les sites activés dans Réglages → Sites partenaires sont proposés."
+            : "Activez d'autres sites dans Réglages → Sites partenaires pour filtrer par plateforme."
+    }
+
+    func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
+        switch section {
+        case 0: return 1 + platforms.count
+        case 1: return sorts.count
+        case 2: return 1
+        case 3: return durations.count
+        case 4: return ratings.count
+        default: return 1
+        }
+    }
+
+    private func makeCell(_ tableView: UITableView, title: String, checked: Bool = false, badge: UIImage? = nil) -> UITableViewCell {
+        let cell = tableView.dequeueReusableCell(withIdentifier: "FilterCell")
+            ?? UITableViewCell(style: .default, reuseIdentifier: "FilterCell")
+        let theme = ThemeManager.shared
+        var config = UIListContentConfiguration.cell()
+        config.text = title
+        config.textProperties.font = UIFont.systemFont(ofSize: 16, weight: .regular)
+        config.textProperties.color = .label
+        if let badge = badge {
+            config.image = badge
+            config.imageToTextPadding = 10
+        }
+        cell.contentConfiguration = config
+        cell.backgroundColor = theme.cardColor
+        cell.accessoryView = nil
+        cell.accessoryType = checked ? .checkmark : .none
+        cell.tintColor = theme.accentColor
+        cell.selectionStyle = .default
+        let bg = UIView()
+        bg.backgroundColor = theme.accentColor.withAlphaComponent(0.12)
+        cell.selectedBackgroundView = bg
+        return cell
+    }
+
+    func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
+        let theme = ThemeManager.shared
+        switch indexPath.section {
+        case 0:
+            if indexPath.row == 0 {
+                return makeCell(tableView, title: "Toutes", checked: draft.platform == nil)
+            }
+            let p = platforms[indexPath.row - 1]
+            return makeCell(tableView, title: p.displayName,
+                            checked: draft.platform == p,
+                            badge: PlatformBadgeRenderer.image(for: p, size: 20))
+        case 1:
+            let sort = sorts[indexPath.row]
+            return makeCell(tableView, title: sort.label, checked: draft.sort == sort)
+        case 2:
+            let cell = makeCell(tableView, title: draft.categoryLabel ?? draft.category ?? "Toutes")
+            cell.accessoryType = .disclosureIndicator
+            return cell
+        case 3:
+            let value = durations[indexPath.row]
+            return makeCell(tableView, title: value == 0 ? "Toutes" : "≥ \(value) min",
+                            checked: draft.minimumDurationMinutes == value)
+        case 4:
+            let value = ratings[indexPath.row]
+            return makeCell(tableView, title: value == 0 ? "Toutes" : "≥ \(value) %",
+                            checked: draft.minimumRating == value)
+        default:
+            let cell = tableView.dequeueReusableCell(withIdentifier: "SwitchCell")
+                ?? UITableViewCell(style: .default, reuseIdentifier: "SwitchCell")
+            var config = UIListContentConfiguration.cell()
+            config.text = "HD uniquement"
+            config.textProperties.font = UIFont.systemFont(ofSize: 16, weight: .regular)
+            config.textProperties.color = .label
+            cell.contentConfiguration = config
+            cell.backgroundColor = theme.cardColor
+            cell.selectionStyle = .none
+            let sw = UISwitch()
+            sw.isOn = draft.onlyHD
+            sw.onTintColor = theme.accentColor
+            sw.addAction(UIAction { [weak self] action in
+                guard let self = self, let sender = action.sender as? UISwitch else { return }
+                self.draft.onlyHD = sender.isOn
+            }, for: .valueChanged)
+            cell.accessoryView = sw
+            return cell
+        }
+    }
+
+    func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
+        tableView.deselectRow(at: indexPath, animated: true)
+        ThemeManager.shared.haptic()
+        switch indexPath.section {
+        case 0:
+            draft.platform = (indexPath.row == 0) ? nil : platforms[indexPath.row - 1]
+            tableView.reloadData()
+        case 1:
+            draft.sort = sorts[indexPath.row]
+            tableView.reloadData()
+        case 2:
+            openCategoryPicker()
+        case 3:
+            draft.minimumDurationMinutes = durations[indexPath.row]
+            tableView.reloadData()
+        case 4:
+            draft.minimumRating = ratings[indexPath.row]
+            tableView.reloadData()
+        default:
+            break
+        }
+    }
+
+    private func openCategoryPicker() {
+        guard !loadingCategories else { return }
+        loadingCategories = true
+        Task { [weak self] in
+            let categories = (try? await ModernAPIService.shared.categories()) ?? []
+            await MainActor.run { [weak self] in
+                guard let self = self else { return }
+                self.loadingCategories = false
+                let picker = CategoryPickerViewController(categories: categories.map { $0.name },
+                                                          selected: self.draft.category)
+                picker.onSelect = { [weak self] name in
+                    guard let self = self else { return }
+                    self.draft.category = name
+                    self.draft.categoryLabel = name
+                    self.tableView.reloadData()
+                }
+                self.navigationController?.pushViewController(picker, animated: true)
+            }
+        }
+    }
+}
+
+// MARK: - V5.1.0 : fenêtre « Lien vidéo » (coller un lien et ouvrir la vidéo)
+
+final class VideoLinkViewController: UIViewController, UITextFieldDelegate {
+
+    var onOpen: ((Video) -> Void)?
+
+    private let textField = UITextField()
+    private let errorLabel = UILabel()
+    private let openButton = UIButton(type: .system)
+    private var busy = false
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        title = "Lien vidéo"
+        navigationItem.rightBarButtonItem = UIBarButtonItem(title: "Fermer", style: .done,
+                                                            target: self, action: #selector(onClose))
+        let theme = ThemeManager.shared
+        view.backgroundColor = theme.backgroundColor
+
+        let stack = UIStackView()
+        stack.translatesAutoresizingMaskIntoConstraints = false
+        stack.axis = .vertical
+        stack.spacing = 14
+        view.addSubview(stack)
+
+        let info = UILabel()
+        info.numberOfLines = 0
+        info.font = UIFontMetrics(forTextStyle: .subheadline).scaledFont(for: .systemFont(ofSize: 15, weight: .medium))
+        info.adjustsFontForContentSizeCategory = true
+        info.textColor = .secondaryLabel
+        info.text = "Collez le lien d'une vidéo (Pornhub, ThisVid, xVideos, xHamster, RedTube, SpankBang ou Eporner) pour l'ouvrir directement."
+        stack.addArrangedSubview(info)
+
+        let fieldContainer = UIView()
+        fieldContainer.translatesAutoresizingMaskIntoConstraints = false
+        fieldContainer.backgroundColor = theme.cardColor
+        fieldContainer.layer.cornerRadius = 14
+        fieldContainer.layer.cornerCurve = .continuous
+        fieldContainer.layer.borderWidth = 1
+        fieldContainer.layer.borderColor = UIColor.separator.withAlphaComponent(0.35).cgColor
+        stack.addArrangedSubview(fieldContainer)
+
+        textField.translatesAutoresizingMaskIntoConstraints = false
+        textField.placeholder = "https://…"
+        textField.keyboardType = .URL
+        textField.autocapitalizationType = .none
+        textField.autocorrectionType = .no
+        textField.spellCheckingType = .no
+        textField.returnKeyType = .go
+        textField.clearButtonMode = .whileEditing
+        textField.textColor = .label
+        textField.font = UIFont.systemFont(ofSize: 16, weight: .regular)
+        textField.delegate = self
+        fieldContainer.addSubview(textField)
+        NSLayoutConstraint.activate([
+            textField.topAnchor.constraint(equalTo: fieldContainer.topAnchor),
+            textField.bottomAnchor.constraint(equalTo: fieldContainer.bottomAnchor),
+            textField.leadingAnchor.constraint(equalTo: fieldContainer.leadingAnchor, constant: 14),
+            textField.trailingAnchor.constraint(equalTo: fieldContainer.trailingAnchor, constant: -10),
+            textField.heightAnchor.constraint(equalToConstant: 50)
+        ])
+
+        errorLabel.numberOfLines = 0
+        errorLabel.font = UIFont.systemFont(ofSize: 13.5, weight: .medium)
+        errorLabel.textColor = .systemRed
+        errorLabel.isHidden = true
+        stack.addArrangedSubview(errorLabel)
+
+        NSLayoutConstraint.activate([
+            stack.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 18),
+            stack.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 16),
+            stack.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -16)
+        ])
+
+        openButton.translatesAutoresizingMaskIntoConstraints = false
+        var cfg = UIButton.Configuration.filled()
+        cfg.title = "Ouvrir la vidéo"
+        cfg.cornerStyle = .large
+        cfg.baseBackgroundColor = theme.accentBackgroundColor
+        cfg.baseForegroundColor = theme.accentForegroundColor
+        cfg.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { incoming in
+            var out = incoming
+            out.font = UIFont.systemFont(ofSize: 17, weight: .semibold)
+            return out
+        }
+        openButton.configuration = cfg
+        openButton.addAction(UIAction { [weak self] _ in
+            self?.submit()
+        }, for: .touchUpInside)
+        view.addSubview(openButton)
+        NSLayoutConstraint.activate([
+            openButton.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 16),
+            openButton.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -16),
+            openButton.bottomAnchor.constraint(equalTo: view.keyboardLayoutGuide.topAnchor, constant: -12),
+            openButton.heightAnchor.constraint(equalToConstant: 52)
+        ])
+    }
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        textField.becomeFirstResponder()
+    }
+
+    @objc private func onClose() {
+        dismiss(animated: true)
+    }
+
+    func textFieldShouldReturn(_ textField: UITextField) -> Bool {
+        submit()
+        return true
+    }
+
+    private func setBusy(_ value: Bool) {
+        busy = value
+        openButton.isEnabled = !value
+        var cfg = openButton.configuration
+        cfg?.showsActivityIndicator = value
+        openButton.configuration = cfg
+        textField.isEnabled = !value
+    }
+
+    private func showError(_ message: String) {
+        errorLabel.text = message
+        errorLabel.isHidden = false
+    }
+
+    private func submit() {
+        guard !busy else { return }
+        view.endEditing(true)
+        let raw = textField.text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        guard !raw.isEmpty else {
+            showError("Collez d'abord le lien d'une vidéo.")
+            return
+        }
+        errorLabel.isHidden = true
+        setBusy(true)
+        Task { [weak self] in
+            do {
+                let video = try await VideoLinkResolver.resolve(raw)
+                await MainActor.run { [weak self] in
+                    guard let self = self else { return }
+                    self.setBusy(false)
+                    ThemeManager.shared.haptic(.medium)
+                    self.onOpen?(video)
+                }
+            } catch {
+                await MainActor.run { [weak self] in
+                    guard let self = self else { return }
+                    self.setBusy(false)
+                    self.showError(error.localizedDescription)
+                }
+            }
+        }
     }
 }
 

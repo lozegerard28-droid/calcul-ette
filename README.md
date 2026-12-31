@@ -11,13 +11,16 @@ Ou via GitHub Actions : onglet **Actions → Build calcul'ette IPA → Run workf
 
 ## Version courante
 
-- Marketing : **5.0.1**
-- Build : **90**
+- Marketing : **5.1.0**
+- Build : **91**
 
-## Nouveautés 5.0.1
+## Nouveautés 5.1.0
 
 - **Logos réels des sites** : les badges de plateforme affichent le vrai logo de chaque site (Pornhub, ThisVid, xVideos, xHamster, RedTube, SpankBang, Eporner), intégré directement dans l'IPA (aucun chargement réseau).
 - **Accueil** : le bandeau « Les plus vus » (doublon exact de « Top du jour ») est retiré ; l'Accueil affiche Tendances, Top du jour, Les mieux notées et Nouveautés du jour.
+- **Recherche — lien vidéo** : bouton « Lien » pour coller le lien d'une vidéo (Pornhub, ThisVid, xVideos, xHamster, RedTube, SpankBang, Eporner) et l'ouvrir directement.
+- **Recherche — filtre Plateforme** : les filtres proposent un choix de plateforme limité aux sites activés (Pornhub toujours en tête).
+- **Recherche — fenêtre des filtres** : les filtres s'ouvrent dans une fenêtre entière, comme les fiches profil et vidéo, avec un bouton « Valider » en bas.
 
 ## Nouveautés 5.0.0
 

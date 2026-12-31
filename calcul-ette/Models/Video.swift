@@ -235,6 +235,8 @@ struct SearchFilters {
     var minimumRating: Int = 0
     var minimumDurationMinutes: Int = 0
     var onlyHD: Bool = false
+    /// V5.1.0 : filtre par plateforme (uniquement un site activé, nil = toutes).
+    var platform: PlatformID? = nil
 }
 
 enum VideoSort: String, CaseIterable {

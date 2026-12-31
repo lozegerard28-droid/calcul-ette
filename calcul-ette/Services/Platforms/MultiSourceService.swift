@@ -66,7 +66,14 @@ actor MultiSourceService {
     // MARK: - Recherche vidéos (mix de tous les sites activés)
 
     func searchVideos(query: String, filters: SearchFilters, page: Int) async -> MultiSourcePage<Video> {
-        let platforms = PlatformRegistry.shared.enabledPlatforms
+        let enabled = PlatformRegistry.shared.enabledPlatforms
+        // V5.1.0 : filtre par plateforme — uniquement un site activé (sinon tous).
+        let platforms: [PlatformID]
+        if let chosen = filters.platform, enabled.contains(chosen) {
+            platforms = [chosen]
+        } else {
+            platforms = enabled
+        }
         let key = "search|\(query)|\(filtersSignature(filters))"
         return await produceVideoPage(key: key, platforms: platforms, page: page, query: query, filters: filters, mode: nil)
     }
@@ -165,7 +172,7 @@ actor MultiSourceService {
     // MARK: - Implémentation vidéos
 
     private func filtersSignature(_ f: SearchFilters) -> String {
-        "\(f.category ?? "")|\(f.categoryLabel ?? "")|\(f.sort.rawValue)|\(f.minimumRating)|\(f.minimumDurationMinutes)|\(f.onlyHD)"
+        "\(f.category ?? "")|\(f.categoryLabel ?? "")|\(f.sort.rawValue)|\(f.minimumRating)|\(f.minimumDurationMinutes)|\(f.onlyHD)|\(f.platform?.rawValue ?? "")"
     }
 
     private func platformSignature(_ platforms: [PlatformID]) -> String {
@@ -515,5 +522,200 @@ actor MultiSourceService {
             index += 1
         }
         return out
+    }
+}
+
+// MARK: - V5.1.0 : ouverture d'une vidéo à partir de son lien
+
+/// Transforme un lien de vidéo collé par l'utilisateur (Pornhub, ThisVid, xVideos,
+/// xHamster, RedTube, SpankBang, Eporner) en `Video` lisible dans la fiche vidéo.
+enum VideoLinkResolver {
+
+    struct ParsedLink {
+        let platform: PlatformID
+        let id: String
+        let url: String
+        let title: String?
+    }
+
+    enum ResolveError: LocalizedError {
+        case invalidLink
+        case disabled(PlatformID)
+
+        var errorDescription: String? {
+            switch self {
+            case .invalidLink:
+                return "Lien non reconnu. Collez le lien d'une vidéo Pornhub, ThisVid, xVideos, xHamster, RedTube, SpankBang ou Eporner."
+            case .disabled(let platform):
+                return "\(platform.displayName) n'est pas activé. Activez-le dans Réglages → Sites partenaires."
+            }
+        }
+    }
+
+    /// Analyse un lien collé et reconnaît le site + l'identifiant de la vidéo.
+    static func parse(_ raw: String) -> ParsedLink? {
+        var text = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty else { return nil }
+        let lower = text.lowercased()
+        if !lower.hasPrefix("http://") && !lower.hasPrefix("https://") {
+            text = "https://" + text
+        }
+        guard let comps = URLComponents(string: text),
+              let rawHost = comps.host?.lowercased() else { return nil }
+        var fixed = comps
+        fixed.scheme = "https"
+        let absolute = fixed.url?.absoluteString ?? text
+        let path = comps.path
+        let parts = path.split(separator: "/").map(String.init).filter { !$0.isEmpty }
+        let queryItems = comps.queryItems ?? []
+
+        func matches(_ domain: String) -> Bool {
+            rawHost == domain || rawHost.hasSuffix("." + domain)
+        }
+
+        func stripTrailingID(_ slug: String) -> String {
+            let words = slug.split(separator: "-").map(String.init)
+            guard words.count >= 2, let last = words.last,
+                  last.rangeOfCharacter(from: .decimalDigits) != nil else { return slug }
+            return words.dropLast().joined(separator: "-")
+        }
+
+        func pretty(_ slug: String) -> String? {
+            let decoded = slug.removingPercentEncoding ?? slug
+            let words = decoded.replacingOccurrences(of: "_", with: "-")
+                .split(separator: "-")
+                .map(String.init)
+                .filter { !$0.isEmpty && Int($0) == nil }
+            guard !words.isEmpty else { return nil }
+            let joined = words.joined(separator: " ")
+            guard joined.count >= 2 else { return nil }
+            let trimmed = joined.count > 90 ? String(joined.prefix(90)) : joined
+            return trimmed.prefix(1).uppercased() + trimmed.dropFirst()
+        }
+
+        if matches("pornhub.com") || matches("pornhub.org") || matches("pornhub.net") {
+            var key: String?
+            for item in queryItems where item.name.lowercased() == "viewkey" {
+                key = item.value
+                break
+            }
+            if key == nil,
+               let idx = parts.firstIndex(where: { $0.lowercased() == "embed" }),
+               idx + 1 < parts.count {
+                key = parts[idx + 1]
+            }
+            guard var value = key?.trimmingCharacters(in: .whitespacesAndNewlines),
+                  !value.isEmpty else { return nil }
+            value = value.removingPercentEncoding ?? value
+            if let cut = value.firstIndex(where: { $0 == "&" || $0 == "#" || $0 == "?" || $0 == "/" }) {
+                value = String(value[..<cut])
+            }
+            guard !value.isEmpty else { return nil }
+            return ParsedLink(platform: .pornhub,
+                              id: value,
+                              url: "https://www.pornhub.com/view_video.php?viewkey=\(value)",
+                              title: nil)
+        }
+
+        if matches("thisvid.com") {
+            guard let idx = parts.firstIndex(where: { $0.lowercased() == "videos" }),
+                  idx + 1 < parts.count else { return nil }
+            let slug = parts[idx + 1]
+            guard !slug.isEmpty else { return nil }
+            return ParsedLink(platform: .thisvid,
+                              id: slug,
+                              url: "https://thisvid.com/videos/\(slug)/",
+                              title: pretty(slug))
+        }
+
+        if matches("xvideos.com") || matches("xvideos.es") {
+            guard let first = parts.first else { return nil }
+            let l = first.lowercased()
+            var vid = ""
+            if l.hasPrefix("video") {
+                vid = String(first.dropFirst(5))
+                while let f = vid.first, f == "." || f == "-" || f == "_" {
+                    vid.removeFirst()
+                }
+            }
+            guard !vid.isEmpty else { return nil }
+            let slug = parts.count > 1 ? parts[1] : ""
+            return ParsedLink(platform: .xvideos,
+                              id: vid,
+                              url: absolute,
+                              title: pretty(slug))
+        }
+
+        if matches("xhamster.com") || matches("xhamster.desi") {
+            guard let idx = parts.firstIndex(where: { $0.lowercased() == "videos" }),
+                  idx + 1 < parts.count else { return nil }
+            let slug = parts[idx + 1]
+            guard !slug.isEmpty else { return nil }
+            let id = slug.split(separator: "-").last.map(String.init) ?? slug
+            return ParsedLink(platform: .xhamster,
+                              id: id.isEmpty ? slug : id,
+                              url: absolute,
+                              title: pretty(stripTrailingID(slug)))
+        }
+
+        if matches("redtube.com") {
+            guard let value = parts.first(where: { Int($0) != nil }) ?? parts.last,
+                  !value.isEmpty else { return nil }
+            return ParsedLink(platform: .redtube,
+                              id: value,
+                              url: absolute,
+                              title: nil)
+        }
+
+        if matches("spankbang.com") {
+            guard !parts.isEmpty else { return nil }
+            var id = parts[0]
+            if id.lowercased() == "v", parts.count > 1 { id = parts[1] }
+            guard !id.isEmpty, id.lowercased() != "video" else { return nil }
+            var slug = ""
+            if let idx = parts.firstIndex(where: { $0.lowercased() == "video" }),
+               idx + 1 < parts.count {
+                slug = parts[idx + 1]
+            }
+            return ParsedLink(platform: .spankbang,
+                              id: String(id.prefix(80)),
+                              url: absolute,
+                              title: pretty(slug))
+        }
+
+        if matches("eporner.com") {
+            guard let folder = parts.first(where: { $0.lowercased().hasPrefix("video-") }),
+                  folder.count > 6 else { return nil }
+            let id = String(folder.dropFirst(6))
+            var slug = ""
+            if let idx = parts.firstIndex(of: folder), idx + 1 < parts.count {
+                let next = parts[idx + 1]
+                if next.lowercased() != "dload" { slug = next }
+            }
+            return ParsedLink(platform: .eporner,
+                              id: id,
+                              url: absolute,
+                              title: pretty(slug))
+        }
+
+        return nil
+    }
+
+    /// Résout un lien collé en vidéo prête à ouvrir (détail Pornhub si disponible).
+    static func resolve(_ raw: String) async throws -> Video {
+        guard let link = parse(raw) else { throw ResolveError.invalidLink }
+        guard PlatformRegistry.shared.isEnabled(link.platform) else {
+            throw ResolveError.disabled(link.platform)
+        }
+        if link.platform == .pornhub {
+            let provider = PlatformRegistry.shared.provider(for: .pornhub)
+            if let detail = try? await provider.videoDetail(id: link.id, platformURL: link.url) {
+                return detail
+            }
+        }
+        return Video.platformVideo(platform: link.platform,
+                                   id: link.id,
+                                   title: link.title ?? "Vidéo",
+                                   pageURL: link.url)
     }
 }
