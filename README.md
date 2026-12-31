@@ -11,8 +11,17 @@ Ou via GitHub Actions : onglet **Actions → Build calcul'ette IPA → Run workf
 
 ## Version courante
 
-- Marketing : **4.6.26**
-- Build : **88**
+- Marketing : **5.0.0**
+- Build : **89**
+
+## Nouveautés 5.0.0
+
+- **Multi-sites** : Pornhub reste le site principal ; d'autres sites (ThisVid, xVideos, xHamster, RedTube, SpankBang, Eporner) peuvent être activés dans **Réglages → Sites partenaires**. Un mix équitable et complet de tous les sites activés alimente l'Accueil, les Suggestions/Tendances, la Recherche (vidéos et profils) et l'onglet Compte.
+- **Connexions par site** (dans le même sous-menu) : connexion native et connexion par navigateur (session par site, navigateur séparé en incognito). Connexion Pornhub durcie (plus de relogin automatique en boucle, backoff progressif, détection des limitations temporaires).
+- **Badges de plateforme** : logo du site d'origine sur les miniatures, les profils, les fiches vidéo et profil, et en haut à gauche dans l'historique.
+- **Compte partagé** : Favoris, Historique, Playlists et Abonnements réunissent tous les sites ; l'historique est fusionné par date de lecture la plus récente.
+- **Recherche** : pagination réparée en suivant le lien « page suivante » réel du site ; scroll infini fiable en mode normal et incognito.
+- **Incognito** : mêmes sites activés que le mode normal, sessions et navigateurs strictement séparés, aucun historique, log, cookie ou fichier temporaire (hors miniatures purgées à la sortie).
 
 ## Contenu
 

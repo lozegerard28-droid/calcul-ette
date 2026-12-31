@@ -292,9 +292,9 @@ final class VideoCell: UICollectionViewCell {
         titleLabel.textColor = incognito ? .white : .label
     }
 
-    func configure(with video: Video) {
+    func configure(with video: Video, forcePlatformBadge: Bool = false) {
         applyThemeColors()
-        let showPlatform = AppSettings.shared.multiSiteEnabled || video.platform != .pornhub
+        let showPlatform = forcePlatformBadge || AppSettings.shared.multiSiteEnabled || video.platform != .pornhub
         platformBadge.isHidden = !showPlatform
         platformBadge.image = showPlatform ? PlatformBadgeRenderer.image(for: video.platform, size: 22) : nil
         ratingBadge.backgroundColor = ThemeManager.shared.accentBackgroundColor.withAlphaComponent(0.90)

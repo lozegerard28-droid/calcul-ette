@@ -843,6 +843,8 @@ final class ProfileDetailViewController: UIViewController {
     // MARK: - Live Profile Status & Video Loading
 
     private func loadLiveProfileState() {
+        // V5.0.0 : les états de profil en direct ne concernent que Pornhub.
+        guard profile.platform == .pornhub else { return }
         let p = profile!
         let k = kind
         Task { [weak self] in
@@ -915,6 +917,28 @@ final class ProfileDetailViewController: UIViewController {
         reconfigureVisibleHeader()
 
         Task { [weak self] in
+            if p.platform != .pornhub {
+                // V5.0.0 : profils des sites partenaires via MultiSourceService.
+                let res = await MultiSourceService.shared.profileVideos(profile: p, page: currentPage)
+                await MainActor.run { [weak self] in
+                    guard let self = self, self.loadGeneration == reqGen else { return }
+                    self.loading = false
+                    self.refreshControl.endRefreshing()
+                    self.bottomSkeleton.isHidden = true
+                    self.bottomSkeleton.setSkeletonAnimating(false)
+                    let existing = Set(self.videos.map(\.globalID))
+                    let unique = res.items.filter { !existing.contains($0.globalID) }
+                    self.videos.append(contentsOf: unique)
+                    self.lastPage = !res.hasMore || res.items.isEmpty || unique.isEmpty || currentPage >= 100
+                    self.applySnapshot(reconfigureHeader: true)
+                    self.collectionView.collectionViewLayout.invalidateLayout()
+                    self.statusLabel.isHidden = !self.videos.isEmpty
+                    if self.videos.isEmpty {
+                        self.statusLabel.text = "Aucune vidéo trouvée pour ce profil."
+                    }
+                }
+                return
+            }
             do {
                 let res = try await ModernAPIService.shared.fetchFullProfilePage(
                     for: p,
@@ -1037,6 +1061,8 @@ final class ProfileDetailViewController: UIViewController {
 
     private func onSubscribeTap() {
         ThemeManager.shared.haptic()
+        // V5.0.0 : abonnement distant Pornhub uniquement.
+        guard profile.platform == .pornhub else { return }
         guard AccountSession.shared.isLoggedIn else {
             let alert = UIAlertController(
                 title: "Connexion requise",

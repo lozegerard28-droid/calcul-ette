@@ -20,11 +20,14 @@ final class UserBookmarks {
     private let starKey = "savedStars"
     private let historyKey = "watchedVideos_V39"
     private let hiddenHistoryKey = "hiddenHistoryIDs_V4619"
+    private let watchDatesKey = "watchDates_V50"
     private let maxHistoryCount = 250
 
     // MARK: - Bookmarks / Favorites
 
     func saveVideoToBookmark(video: Video) {
+        // V5.0.0 : aucun favori enregistré depuis l'incognito (aucun lien avec le mode normal).
+        guard !IncognitoManager.shared.isActive else { return }
         var videos = getSavedVideos()
         if !videos.contains(where: { $0.globalID == video.globalID }) {
             videos.insert(video, at: 0)
@@ -33,6 +36,7 @@ final class UserBookmarks {
     }
 
     func removeVideoBookmark(video: Video) {
+        guard !IncognitoManager.shared.isActive else { return }
         var videos = getSavedVideos()
         videos.removeAll { $0.globalID == video.globalID }
         persist(videos)
@@ -62,6 +66,14 @@ final class UserBookmarks {
         guard !IncognitoManager.shared.isActive else { return }
         // V4.6.19 : revoir une vidéo supprimée de l'historique la fait réapparaître.
         removeHiddenHistoryIDs([video.globalID, video.videoID])
+        // V5.0.0 : date de lecture réelle pour fusionner et trier l'historique multi-sites.
+        var dates = watchDates()
+        dates[video.globalID] = Date()
+        if dates.count > 1000 {
+            let sorted = dates.sorted { $0.value > $1.value }.prefix(800)
+            dates = Dictionary(uniqueKeysWithValues: sorted.map { ($0.key, $0.value) })
+        }
+        persistWatchDates(dates)
         var list = getWatchedVideos()
         list.removeAll { $0.globalID == video.globalID }
         list.insert(video, at: 0)
@@ -90,6 +102,7 @@ final class UserBookmarks {
         let all = Set(localIDs + ids).filter { !$0.isEmpty }
         if !all.isEmpty { addHiddenHistoryIDs(Array(all)) }
         UserDefaults.standard.removeObject(forKey: historyKey)
+        UserDefaults.standard.removeObject(forKey: watchDatesKey)
         DispatchQueue.main.async {
             NotificationCenter.default.post(name: .didUpdateWatchHistory, object: nil)
         }
@@ -101,12 +114,15 @@ final class UserBookmarks {
         guard !video.videoID.isEmpty else { return }
         var list = getWatchedVideos()
         let before = list.count
-        list.removeAll { $0.globalID == video.globalID || $0.videoID == video.videoID }
+        list.removeAll { $0.globalID == video.globalID }
         if list.isEmpty {
             UserDefaults.standard.removeObject(forKey: historyKey)
         } else if let data = try? JSONEncoder().encode(list) {
             UserDefaults.standard.set(data, forKey: historyKey)
         }
+        var dates = watchDates()
+        dates.removeValue(forKey: video.globalID)
+        persistWatchDates(dates)
         addHiddenHistoryIDs([video.globalID, video.videoID])
         if list.count != before {
             DispatchQueue.main.async {
@@ -130,10 +146,34 @@ final class UserBookmarks {
         var hidden = [id]
         if id.hasPrefix("pornhub:") { hidden.append(String(id.dropFirst("pornhub:".count))) }
         addHiddenHistoryIDs(hidden)
+        var dates = watchDates()
+        dates.removeValue(forKey: id)
+        if !id.contains(":") { dates.removeValue(forKey: "pornhub:" + id) }
+        persistWatchDates(dates)
         if list.count != before {
             DispatchQueue.main.async {
                 NotificationCenter.default.post(name: .didUpdateWatchHistory, object: nil)
             }
+        }
+    }
+
+    /// V5.0.0 : date de lecture locale d'une vidéo (nil si inconnue, ex. historique venu du compte).
+    func watchedDate(for id: String) -> Date? {
+        guard !id.isEmpty else { return nil }
+        return watchDates()[id]
+    }
+
+    private func watchDates() -> [String: Date] {
+        guard let data = UserDefaults.standard.data(forKey: watchDatesKey),
+              let map = try? JSONDecoder().decode([String: Date].self, from: data) else { return [:] }
+        return map
+    }
+
+    private func persistWatchDates(_ map: [String: Date]) {
+        if map.isEmpty {
+            UserDefaults.standard.removeObject(forKey: watchDatesKey)
+        } else if let data = try? JSONEncoder().encode(map) {
+            UserDefaults.standard.set(data, forKey: watchDatesKey)
         }
     }
 
@@ -171,6 +211,7 @@ final class UserBookmarks {
     // MARK: - Star Bookmarks
 
     func saveStarToBookmark(star: ProfileResult) {
+        guard !IncognitoManager.shared.isActive else { return }
         var stars = getSavedStars()
         if !stars.contains(where: { $0.globalID == star.globalID }) {
             stars.append(star)
@@ -179,6 +220,7 @@ final class UserBookmarks {
     }
 
     func removeStarBookmark(star: ProfileResult) {
+        guard !IncognitoManager.shared.isActive else { return }
         var stars = getSavedStars()
         stars.removeAll { $0.globalID == star.globalID }
         persistStars(stars)

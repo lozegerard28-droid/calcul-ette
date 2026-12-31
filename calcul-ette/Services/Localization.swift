@@ -1338,6 +1338,7 @@ Terminé
 Connectez-vous sur le site, puis revenez ici et touchez « Terminé ».
 Aucune session détectée. Terminez la connexion sur le site puis réessayez.
 Session enregistrée pour %@.
+Les favoris, l'historique, les playlists et les abonnements ne sont pas disponibles en mode incognito.
 """#
 
     static let values: [String: String] = [
@@ -2080,6 +2081,7 @@ Done
 Sign in on the site, then come back here and tap “Done”.
 No session detected. Finish signing in on the site and try again.
 Session saved for %@.
+Favorites, history, playlists and subscriptions are not available in Incognito mode.
 """#,
         "de": #"""
 \n%@ verfügbar auf dem iPhone
@@ -2820,6 +2822,7 @@ Fertig
 Melde dich auf der Website an, komm dann hierher zurück und tippe auf „Fertig“.
 Keine Sitzung erkannt. Schließe die Anmeldung auf der Website ab und versuche es erneut.
 Sitzung für %@ gespeichert.
+Favoriten, Verlauf, Playlists und Abonnements sind im Inkognito-Modus nicht verfügbar.
 """#,
         "es": #"""
 \n%@ disponible en el iPhone
@@ -3560,6 +3563,7 @@ Listo
 Inicia sesión en el sitio, vuelve aquí y toca «Listo».
 No se detectó ninguna sesión. Termina el inicio de sesión en el sitio e inténtalo de nuevo.
 Sesión guardada para %@.
+Favoritos, historial, listas de reproducción y suscripciones no están disponibles en modo incógnito.
 """#,
         "it": #"""
 \n%@ disponibile su iPhone
@@ -4300,6 +4304,7 @@ Fine
 Accedi sul sito, poi torna qui e tocca «Fine».
 Nessuna sessione rilevata. Completa l'accesso sul sito e riprova.
 Sessione salvata per %@.
+Preferiti, cronologia, playlist e abbonamenti non sono disponibili in modalità incognito.
 """#,
         "pt": #"""
 \n%@ disponível no iPhone
@@ -5040,6 +5045,7 @@ Concluído
 Inicia sessão no site, volta aqui e toca em «Concluído».
 Nenhuma sessão detectada. Termina o início de sessão no site e tenta novamente.
 Sessão guardada para %@.
+Favoritos, histórico, playlists e inscrições não estão disponíveis no modo anônimo.
 """#,
         "nl": #"""
 \n%@ beschikbaar op de iPhone
@@ -5780,6 +5786,7 @@ Klaar
 Log in op de site, kom dan hier terug en tik op ‘Klaar’.
 Geen sessie gevonden. Rond het inloggen op de site af en probeer het opnieuw.
 Sessie opgeslagen voor %@.
+Favorieten, geschiedenis, afspeellijsten en abonnementen zijn niet beschikbaar in incognitomodus.
 """#,
         "pl": #"""
 \n%@ dostępny na iPhonie
@@ -6520,6 +6527,7 @@ Gotowe
 Zaloguj się na stronie, wróć tutaj i dotknij „Gotowe”.
 Nie wykryto sesji. Dokończ logowanie na stronie i spróbuj ponownie.
 Zapisano sesję dla %@.
+Ulubione, historia, playlisty i subskrypcje nie są dostępne w trybie incognito.
 """#,
         "ru": #"""
 \n%@ доступен на iPhone
@@ -7260,6 +7268,7 @@ Pornhub остаётся основным сайтом и всегда акти�
 Войдите на сайте, затем вернитесь сюда и нажмите «Готово».
 Сеанс не обнаружен. Завершите вход на сайте и повторите попытку.
 Сеанс сохранён для %@.
+Избранное, история, плейлисты и подписки недоступны в режиме инкогнито.
 """#,
         "uk": #"""
 \n%@ доступний на iPhone
@@ -8000,6 +8009,7 @@ Pornhub залишається головним сайтом і завжди а�
 Увійдіть на сайті, потім поверніться сюди та натисніть «Готово».
 Сеанс не виявлено. Завершіть вхід на сайті та повторіть спробу.
 Сеанс збережено для %@.
+Обране, історія, плейлисти та підписки недоступні в режимі інкогніто.
 """#,
         "tr": #"""
 \n%@ iPhone'da mevcut
@@ -8740,6 +8750,7 @@ Tamam
 Sitede giriş yapın, ardından buraya dönüp «Tamam» düğmesine dokunun.
 Oturum algılanmadı. Sitedeki girişi tamamlayıp yeniden deneyin.
 %@ için oturum kaydedildi.
+Favoriler, geçmiş, oynatma listeleri ve abonelikler gizli modda kullanılamaz.
 """#,
         "ar": #"""
 \n%@ متاح على iPhone
@@ -9480,6 +9491,7 @@ Shortie
 سجّل الدخول على الموقع، ثم عُد إلى هنا واضغط «تم».
 لم يتم اكتشاف جلسة. أكمل تسجيل الدخول على الموقع ثم أعد المحاولة.
 تم حفظ الجلسة لـ %@.
+المفضلة والسجل وقوائم التشغيل والاشتراكات غير متاحة في وضع التصفح المتخفي.
 """#,
         "zh": #"""
 \n%@ 在 iPhone 上可用
@@ -10220,6 +10232,7 @@ Pornhub 仍是主站并始终启用。启用其他网站后，其视频会在首
 请在网站上登录，然后返回此处并点击“完成”。
 未检测到会话。请在网站上完成登录后重试。
 已保存 %@ 的会话。
+收藏、历史记录、播放列表和订阅在无痕模式下不可用。
 """#,
         "ja": #"""
 \n%@ は iPhone で利用可能です
@@ -10960,6 +10973,7 @@ Pornhub はメインサイトとして常に有効です。他のサイトを有
 サイトでログインしてから、ここに戻って「完了」をタップしてください。
 セッションが見つかりません。サイトでログインを完了して再試行してください。
 %@ のセッションを保存しました。
+お気に入り、履歴、プレイリスト、登録はシークレットモードでは利用できません。
 """#,
         "ko": #"""
 \niPhone에서 %@ 사용 가능
@@ -11700,6 +11714,7 @@ Pornhub는 기본 사이트이며 항상 활성화됩니다. 다른 사이트를
 사이트에서 로그인한 뒤 여기로 돌아와 «완료»를 누르세요.
 세션을 찾지 못했습니다. 사이트에서 로그인을 마치고 다시 시도하세요.
 %@ 세션을 저장했습니다.
+즐겨찾기, 기록, 재생목록 및 구독은 시크릿 모드에서 사용할 수 없습니다.
 """#,
         "zh-Hant": #"""
 \n%@ 可在 iPhone 上使用
@@ -12440,6 +12455,7 @@ Pornhub 仍是主站並始終啟用。啟用其他網站後，其影片會在首
 請在網站上登入，然後返回此處並點一下「完成」。
 未偵測到工作階段。請在網站上完成登入後重試。
 已儲存 %@ 的工作階段。
+收藏、歷史記錄、播放清單和訂閱在無痕模式下不可用。
 """#,
         "pt-PT": #"""
 \n%@ disponível no iPhone
@@ -13180,6 +13196,7 @@ Concluído
 Inicia sessão no site, volta aqui e toca em «Concluído».
 Nenhuma sessão detetada. Termina o início de sessão no site e tenta novamente.
 Sessão guardada para %@.
+Favoritos, histórico, listas de reprodução e subscrições não estão disponíveis no modo anónimo.
 """#,
         "ca": #"""
 \n%@ disponible a l'iPhone
@@ -13920,6 +13937,7 @@ Fet
 Inicia sessió al lloc, torna aquí i toca «Fet».
 No s'ha detectat cap sessió. Acaba l'inici de sessió al lloc i torna-ho a provar.
 Sessió desada per a %@.
+Els preferits, l'historial, les llistes de reproducció i les subscripcions no estan disponibles en mode incògnit.
 """#,
         "sv": #"""
 \n%@ tillgängligt på iPhone
@@ -14660,6 +14678,7 @@ Klart
 Logga in på sajten, kom tillbaka hit och tryck på ”Klart”.
 Ingen session hittades. Slutför inloggningen på sajten och försök igen.
 Sessionen har sparats för %@.
+Favoriter, historik, spellistor och prenumerationer är inte tillgängliga i inkognitoläge.
 """#,
         "da": #"""
 \n%@ tilgængelig på iPhone
@@ -15400,6 +15419,7 @@ Færdig
 Log ind på siden, kom tilbage hertil og tryk på »Færdig«.
 Ingen session fundet. Fuldfør login på siden, og prøv igen.
 Session gemt for %@.
+Favoritter, historik, playlister og abonnementer er ikke tilgængelige i inkognitotilstand.
 """#,
         "nb": #"""
 \n%@ tilgjengelig på iPhone
@@ -16140,6 +16160,7 @@ Ferdig
 Logg inn på siden, kom tilbake hit og trykk på «Ferdig».
 Fant ingen økt. Fullfør innloggingen på siden og prøv igjen.
 Økten er lagret for %@.
+Favoritter, historikk, spillelister og abonnementer er ikke tilgjengelige i inkognitomodus.
 """#,
         "fi": #"""
 \n%@ saatavilla iPhonessa
@@ -16880,6 +16901,7 @@ Valmis
 Kirjaudu sivustolla, palaa tänne ja napauta ”Valmis”.
 Istuntoa ei havaittu. Viimeistele kirjautuminen sivustolla ja yritä uudelleen.
 Istunto tallennettu: %@.
+Suosikit, historia, soittolistat ja tilaukset eivät ole saatavilla incognito-tilassa.
 """#,
         "cs": #"""
 \n%@ k dispozici pro iPhone
@@ -17620,6 +17642,7 @@ Hotovo
 Přihlaste se na stránce, vraťte se sem a klepněte na „Hotovo“.
 Nebyla zjištěna žádná relace. Dokončete přihlášení na stránce a zkuste to znovu.
 Relace uložena pro %@.
+Oblíbené, historie, seznamy skladeb a odběry nejsou v režimu inkognito k dispozici.
 """#,
         "sk": #"""
 \n%@ k dispozícii pre iPhone
@@ -18360,6 +18383,7 @@ Hotovo
 Prihláste sa na stránke, vráťte sa sem a ťuknite na „Hotovo“.
 Nebola zistená žiadna relácia. Dokončite prihlásenie na stránke a skúste to znova.
 Relácia uložená pre %@.
+Obľúbené, história, zoznamy skladieb a odbery nie sú v režime inkognito dostupné.
 """#,
         "hr": #"""
 \n%@ dostupno na iPhoneu
@@ -19100,6 +19124,7 @@ Gotovo
 Prijavite se na stranici, vratite se ovamo i dodirnite „Gotovo”.
 Sesija nije otkrivena. Dovršite prijavu na stranici i pokušajte ponovno.
 Sesija je spremljena za %@.
+Favoriti, povijest, popisi za reprodukciju i pretplate nisu dostupni u inkognito načinu.
 """#,
         "ro": #"""
 \n%@ disponibil pe iPhone
@@ -19840,6 +19865,7 @@ Gata
 Autentifică-te pe site, întoarce-te aici și atinge „Gata”.
 Nu s-a detectat nicio sesiune. Finalizează autentificarea pe site și încearcă din nou.
 Sesiune salvată pentru %@.
+Favoritele, istoricul, listele de redare și abonamentele nu sunt disponibile în modul incognito.
 """#,
         "hu": #"""
 \n%@ elérhető az iPhone-on
@@ -20580,6 +20606,7 @@ Kész
 Jelentkezz be az oldalon, gyere vissza ide, és koppints a „Kész” gombra.
 Nem található munkamenet. Fejezd be a bejelentkezést az oldalon, és próbáld újra.
 Munkamenet mentve: %@.
+A kedvencek, az előzmények, a lejátszási listák és az előfizetések inkognitó módban nem érhetők el.
 """#,
         "el": #"""
 \n%@ διαθέσιμο στο iPhone
@@ -21320,6 +21347,7 @@ Refresh Shorties
 Συνδεθείτε στον ιστότοπο, επιστρέψτε εδώ και πατήστε «Τέλος».
 Δεν εντοπίστηκε συνεδρία. Ολοκληρώστε τη σύνδεση στον ιστότοπο και δοκιμάστε ξανά.
 Η συνεδρία αποθηκεύτηκε για %@.
+Τα αγαπημένα, το ιστορικό, οι λίστες αναπαραγωγής και οι συνδρομές δεν είναι διαθέσιμα στη λειτουργία ανώνυμης περιήγησης.
 """#,
         "he": #"""
 \n%@ זמין ב-iPhone
@@ -22060,6 +22088,7 @@ Pornhub נשאר האתר הראשי ותמיד פעיל. הפעל אתרים נ
 התחבר באתר, חזור לכאן והקש על «סיום».
 לא זוהתה הפעלה. השלם את ההתחברות באתר ונסה שוב.
 ההפעלה נשמרה עבור %@.
+מועדפים, היסטוריה, רשימות השמעה ומנויים אינם זמינים במצב גלישה פרטית.
 """#,
         "hi": #"""
 \n%@ iPhone पर उपलब्ध है
@@ -22800,6 +22829,7 @@ Pornhub मुख्य साइट रहती है और हमेशा 
 साइट पर साइन-इन करें, फिर यहाँ वापस आकर «हो गया» दबाएँ।
 कोई सत्र नहीं मिला। साइट पर साइन-इन पूरा करें और फिर प्रयास करें।
 %@ के लिए सत्र सहेजा गया।
+इनकॉग्निटो मोड में पसंदीदा, इतिहास, प्लेलिस्ट और सदस्यताएँ उपलब्ध नहीं हैं।
 """#,
         "th": #"""
 \n%@ พร้อมใช้งานบน iPhone
@@ -23540,6 +23570,7 @@ Pornhub ยังคงเป็นเว็บไซต์หลักและ
 ลงชื่อเข้าใช้บนเว็บไซต์ จากนั้นกลับมาที่นี่และแตะ «เสร็จสิ้น»
 ไม่พบเซสชัน ลงชื่อเข้าใช้บนเว็บไซต์ให้เสร็จแล้วลองอีกครั้ง
 บันทึกเซสชันสำหรับ %@ แล้ว
+รายการโปรด ประวัติ เพลย์ลิสต์ และการสมัครสมาชิกไม่พร้อมใช้งานในโหมดไม่ระบุตัวตน
 """#,
         "vi": #"""
 \n%@ có sẵn trên iPhone
@@ -24280,6 +24311,7 @@ Xong
 Đăng nhập trên trang, quay lại đây và chạm «Xong».
 Không phát hiện phiên. Hoàn tất đăng nhập trên trang rồi thử lại.
 Đã lưu phiên cho %@.
+Mục yêu thích, lịch sử, danh sách phát và đăng ký không khả dụng ở chế độ ẩn danh.
 """#,
         "id": #"""
 \n%@ tersedia di iPhone
@@ -25020,6 +25052,7 @@ Selesai
 Masuk di situs, kembali ke sini, lalu ketuk «Selesai».
 Tidak ada sesi terdeteksi. Selesaikan login di situs lalu coba lagi.
 Sesi disimpan untuk %@.
+Favorit, riwayat, daftar putar, dan langganan tidak tersedia dalam mode incognito.
 """#,
         "ms": #"""
 \n%@ tersedia pada iPhone
@@ -25760,6 +25793,7 @@ Selesai
 Log masuk di laman, kembali ke sini dan ketik «Selesai».
 Tiada sesi dikesan. Selesaikan log masuk di laman dan cuba lagi.
 Sesi disimpan untuk %@.
+Kegemaran, sejarah, senarai main dan langganan tidak tersedia dalam mod inkognito.
 """#
     ]
 }

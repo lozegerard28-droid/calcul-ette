@@ -80,15 +80,21 @@ final class AccountTabsViewController: UIViewController {
         updateOfflineCard()
         applyThemeAppearance()
         updateNavigationItem()
+        // V5.0.0 : en incognito, l'onglet Compte n'affiche aucune donnée personnelle.
+        if IncognitoManager.shared.isActive {
+            loadSection(reset: true)
+            return
+        }
         // V4.6.19 : l'historique du compte est toujours rechargé à l'affichage,
         // notamment après une sortie du mode incognito.
         let dirty = needsDirtyReload
         needsDirtyReload = false
-        if currentSection == 1 && isConnected {
+        let multi = AppSettings.shared.multiSiteEnabled
+        if currentSection == 1 && (isConnected || multi) {
             loadSection(reset: true)
-        } else if (currentSection == 0 || currentSection == 1) && !isConnected {
+        } else if currentSection == 0 && (!isConnected || multi) {
             loadSection(reset: true)
-        } else if dirty {
+        } else if dirty || multi {
             loadSection(reset: true)
         }
     }
@@ -101,6 +107,7 @@ final class AccountTabsViewController: UIViewController {
         nc.addObserver(self, selector: #selector(onPlaylistsChanged), name: .didUpdateAccountPlaylists, object: nil)
         nc.addObserver(self, selector: #selector(onSubscriptionsChanged), name: .didUpdateAccountSubscriptions, object: nil)
         nc.addObserver(self, selector: #selector(onSettingsChanged), name: .didUpdateAppSettings, object: nil)
+        nc.addObserver(self, selector: #selector(onPlatformSettingsChanged), name: .platformSettingsDidChange, object: nil)
         nc.addObserver(self, selector: #selector(onIncognitoChanged), name: IncognitoManager.didChange, object: nil)
         nc.addObserver(self, selector: #selector(updateOfflineCard), name: .didUpdateOfflineDownloads, object: nil)
         nc.addObserver(self, selector: #selector(onPositionsChanged), name: .didUpdatePlaybackPositions, object: nil)
@@ -309,7 +316,10 @@ final class AccountTabsViewController: UIViewController {
             switch self.currentSection {
             case 0, 1:
                 let cell = cv.dequeueReusableCell(withReuseIdentifier: VideoCell.reuseID, for: ip) as! VideoCell
-                if let v = self.videos.first(where: { $0.videoID == id }) { cell.configure(with: v) }
+                if let v = self.videos.first(where: { $0.globalID == id }) {
+                    // V5.0.0 : dans l'historique, le logo du site est toujours affiché en haut à gauche.
+                    cell.configure(with: v, forcePlatformBadge: self.currentSection == 1)
+                }
                 return cell
             case 2:
                 let cell = cv.dequeueReusableCell(withReuseIdentifier: PlaylistCell.reuseID, for: ip) as! PlaylistCell
@@ -484,7 +494,7 @@ final class AccountTabsViewController: UIViewController {
         snap.appendSections([0])
         switch currentSection {
         case 0, 1:
-            snap.appendItems(videos.map { $0.videoID }, toSection: 0)
+            snap.appendItems(videos.map { $0.globalID }, toSection: 0)
         case 2:
             snap.appendItems(playlists.map { "pl:" + $0.id }, toSection: 0)
         default:
@@ -502,6 +512,14 @@ final class AccountTabsViewController: UIViewController {
         // V36 guarantee: NEVER show statusLabel or loginButton on top of non-empty content!
         guard empty else {
             statusLabel.isHidden = true
+            loginButton.isHidden = true
+            return
+        }
+
+        // V5.0.0 : aucune donnée personnelle ni historique en incognito.
+        if IncognitoManager.shared.isActive {
+            statusLabel.text = "Les favoris, l'historique, les playlists et les abonnements ne sont pas disponibles en mode incognito."
+            statusLabel.isHidden = false
             loginButton.isHidden = true
             return
         }
@@ -530,6 +548,51 @@ final class AccountTabsViewController: UIViewController {
         }
     }
 
+    /// V5.0.0 : historique local trié par date de lecture la plus récente.
+    private func sortedLocalHistory(_ videos: [Video]) -> [Video] {
+        let filtered = UserBookmarks.shared.filterHiddenHistory(videos)
+        var seen = Set<String>()
+        let unique = filtered.filter { seen.insert($0.globalID).inserted }
+        let fallback = Date()
+        var entries: [(Video, Date)] = []
+        for (i, v) in unique.enumerated() {
+            let d = UserBookmarks.shared.watchedDate(for: v.globalID) ?? fallback.addingTimeInterval(-Double(i) * 0.001)
+            entries.append((v, d))
+        }
+        entries.sort { $0.1 > $1.1 }
+        return entries.map { $0.0 }
+    }
+
+    /// V5.0.0 : fusionne l'historique distant et l'historique local (toutes plateformes)
+    /// par date de lecture la plus récente. Les entrées distantes sans date locale
+    /// restent dans l'ordre du serveur, après les lectures locales datées.
+    private func mergedHistory(remote: [Video], local: [Video]) -> [Video] {
+        let localFiltered = sortedLocalHistory(local)
+        let remoteFiltered = UserBookmarks.shared.filterHiddenHistory(remote)
+        let localIDs = Set(localFiltered.map { $0.globalID })
+        let now = Date()
+        let oldestLocal = localFiltered.compactMap { UserBookmarks.shared.watchedDate(for: $0.globalID) }.min()
+        let base = (oldestLocal ?? now).addingTimeInterval(-1)
+        var entries: [(Video, Date)] = []
+        for (i, v) in localFiltered.enumerated() {
+            let d = UserBookmarks.shared.watchedDate(for: v.globalID) ?? now.addingTimeInterval(-Double(i + 1) * 0.001)
+            entries.append((v, d))
+        }
+        var idx = 0
+        for v in remoteFiltered where !localIDs.contains(v.globalID) {
+            let d = UserBookmarks.shared.watchedDate(for: v.globalID) ?? base.addingTimeInterval(-Double(idx + 1) * 0.001)
+            entries.append((v, d))
+            idx += 1
+        }
+        entries.sort { $0.1 > $1.1 }
+        var seen = Set<String>()
+        var out: [Video] = []
+        for (v, _) in entries where seen.insert(v.globalID).inserted {
+            out.append(v)
+        }
+        return out
+    }
+
     private func loadSection(reset: Bool) {
         if !reset && loading { return }
         if reset {
@@ -540,11 +603,24 @@ final class AccountTabsViewController: UIViewController {
             lastPage = false
             applySnapshot()
         }
+        // V5.0.0 : aucune donnée personnelle ni historique en incognito.
+        if IncognitoManager.shared.isActive {
+            loading = false
+            videos = []
+            playlists = []
+            subscriptions = []
+            lastPage = true
+            applySnapshot()
+            refreshControl.endRefreshing()
+            return
+        }
         sectionGeneration += 1
         let gen = sectionGeneration
         loading = true
+        let multi = AppSettings.shared.multiSiteEnabled
 
-        if currentSection == 0 && !isConnected {
+        // V5.0.0 : en mode Pornhub seul, les listes locales restent accessibles sans compte.
+        if !multi && currentSection == 0 && !isConnected {
             loading = false
             videos = UserBookmarks.shared.getSavedVideos()
             lastPage = true
@@ -553,16 +629,16 @@ final class AccountTabsViewController: UIViewController {
             return
         }
 
-        if currentSection == 1 && !isConnected {
+        if !multi && currentSection == 1 && !isConnected {
             loading = false
-            videos = UserBookmarks.shared.filterHiddenHistory(UserBookmarks.shared.getWatchedVideos())
+            videos = sortedLocalHistory(UserBookmarks.shared.getWatchedVideos())
             lastPage = true
             applySnapshot()
             refreshControl.endRefreshing()
             return
         }
 
-        guard isConnected else {
+        if !multi && !isConnected {
             loading = false
             applySnapshot()
             refreshControl.endRefreshing()
@@ -582,20 +658,41 @@ final class AccountTabsViewController: UIViewController {
 
         Task { [weak self] in
             guard let self = self else { return }
-            let username = await ModernAPIService.shared.ensureUsername()
             do {
                 var loadedVideos: [Video] = []
                 var loadedPlaylists: [AccountPlaylist] = []
                 var loadedSubs: [ProfileResult] = []
-                switch section {
-                case 0:
-                    loadedVideos = try await ModernAPIService.shared.accountVideos(section: .favorites, username: username, page: pg)
-                case 1:
-                    loadedVideos = try await ModernAPIService.shared.accountVideos(section: .history, username: username, page: pg)
-                case 2:
-                    loadedPlaylists = try await ModernAPIService.shared.accountPlaylists(username: username, page: pg)
-                default:
-                    loadedSubs = try await ModernAPIService.shared.accountSubscriptions(username: username, page: pg)
+                var remoteHasMore: Bool?
+                if multi {
+                    // V5.0.0 : agrégation équitable de tous les sites activés.
+                    switch section {
+                    case 0:
+                        let res = await MultiSourceService.shared.favoriteVideos(page: pg)
+                        loadedVideos = res.items
+                        remoteHasMore = res.hasMore
+                    case 1:
+                        let res = await MultiSourceService.shared.historyVideos(page: pg)
+                        loadedVideos = res.items
+                        remoteHasMore = res.hasMore
+                    case 2:
+                        loadedPlaylists = await MultiSourceService.shared.playlists(page: pg)
+                    default:
+                        let res = await MultiSourceService.shared.subscriptionProfiles(page: pg)
+                        loadedSubs = res.items
+                        remoteHasMore = res.hasMore
+                    }
+                } else {
+                    let username = await ModernAPIService.shared.ensureUsername()
+                    switch section {
+                    case 0:
+                        loadedVideos = try await ModernAPIService.shared.accountVideos(section: .favorites, username: username, page: pg)
+                    case 1:
+                        loadedVideos = try await ModernAPIService.shared.accountVideos(section: .history, username: username, page: pg)
+                    case 2:
+                        loadedPlaylists = try await ModernAPIService.shared.accountPlaylists(username: username, page: pg)
+                    default:
+                        loadedSubs = try await ModernAPIService.shared.accountSubscriptions(username: username, page: pg)
+                    }
                 }
                 await MainActor.run {
                     guard gen == self.sectionGeneration, section == self.currentSection else { return }
@@ -605,21 +702,28 @@ final class AccountTabsViewController: UIViewController {
                     switch section {
                     case 0, 1:
                         var incoming = loadedVideos
-                        if section == 1 {
-                            // V4.6.19 : filtre les vidéos supprimées localement et fusionne
-                            // l'historique local (celui qui marche hors compte) avec le compte.
+                        if section == 0 {
+                            // V5.0.0 : favoris locaux de tous les sites en tête, puis favoris des comptes.
+                            if pg == 1 {
+                                let local = UserBookmarks.shared.getSavedVideos()
+                                let localIDs = Set(local.map { $0.globalID })
+                                incoming = local + incoming.filter { !localIDs.contains($0.globalID) }
+                            }
+                        } else {
+                            // V5.0.0 : historique fusionné (local + comptes) trié par date de lecture
+                            // la plus récente, toutes plateformes confondues.
                             incoming = UserBookmarks.shared.filterHiddenHistory(incoming)
                             if pg == 1 {
-                                let local = UserBookmarks.shared.filterHiddenHistory(UserBookmarks.shared.getWatchedVideos())
-                                let incomingIDs = Set(incoming.map { $0.videoID })
-                                let extraLocal = local.filter { !incomingIDs.contains($0.videoID) }
-                                incoming.append(contentsOf: extraLocal)
+                                incoming = self.mergedHistory(remote: incoming, local: UserBookmarks.shared.getWatchedVideos())
                             }
                         }
-                        let known = Set(self.videos.map { $0.videoID })
-                        let unique = incoming.filter { !known.contains($0.videoID) }
+                        let known = Set(self.videos.map { $0.globalID })
+                        var seen = known
+                        let unique = incoming.filter { seen.insert($0.globalID).inserted }
                         self.videos.append(contentsOf: unique)
-                        if loadedVideos.isEmpty {
+                        if let more = remoteHasMore {
+                            self.lastPage = !more || unique.isEmpty || pg >= 100
+                        } else if loadedVideos.isEmpty {
                             self.lastPage = true
                         } else if unique.isEmpty {
                             // Si toutes les entrées de la page étaient masquées, on continue ;
@@ -637,7 +741,11 @@ final class AccountTabsViewController: UIViewController {
                         let known = Set(self.subscriptions.map { $0.id })
                         let unique = loadedSubs.filter { !known.contains($0.id) }
                         self.subscriptions.append(contentsOf: unique)
-                        self.lastPage = loadedSubs.isEmpty || unique.isEmpty || pg >= 100
+                        if let more = remoteHasMore {
+                            self.lastPage = !more || unique.isEmpty || pg >= 100
+                        } else {
+                            self.lastPage = loadedSubs.isEmpty || unique.isEmpty || pg >= 100
+                        }
                     }
                     self.applySnapshot()
                 }
@@ -691,13 +799,25 @@ final class AccountTabsViewController: UIViewController {
         updateNavigationItem()
     }
 
+    /// V5.0.0 : changement de sites partenaires → recharge le mix.
+    @objc private func onPlatformSettingsChanged() {
+        guard isViewLoaded else { return }
+        if view.window != nil {
+            loadSection(reset: true)
+        } else {
+            needsDirtyReload = true
+        }
+    }
+
     @objc private func onIncognitoChanged() {
         // V4.6.23 : l'engrenage disparaît en incognito, les cartes changent de couleur.
         applyThemeAppearance()
         updateNavigationItem()
         updateOfflineCard()
-        // V4.6.19 : à la sortie de l'incognito, on recharge immédiatement l'historique.
-        if !IncognitoManager.shared.isActive {
+        // V5.0.0 : en incognito, on vide l'onglet ; à la sortie, on recharge.
+        if IncognitoManager.shared.isActive {
+            loadSection(reset: true)
+        } else {
             reloadAfterIncognitoExit()
         }
     }
@@ -723,7 +843,7 @@ final class AccountTabsViewController: UIViewController {
         alert.addAction(UIAlertAction(title: "Annuler", style: .cancel))
         alert.addAction(UIAlertAction(title: "Supprimer", style: .destructive) { [weak self] _ in
             guard let self = self else { return }
-            let serverIDs = self.videos.map { $0.videoID }
+            let serverIDs = Array(Set(self.videos.flatMap { [$0.globalID, $0.videoID] }))
             UserBookmarks.shared.clearWatchedVideos(hiding: serverIDs)
             self.videos.removeAll()
             self.lastPage = true
@@ -743,12 +863,12 @@ final class AccountTabsViewController: UIViewController {
     }
 
     private func deleteHistoryVideo(_ v: Video) {
-        let connected = isConnected
-        // Suppression locale immédiate (l'entrée est aussi masquée si le serveur la renvoie).
+        // V5.0.0 : suppression locale (toutes plateformes) + compte Pornhub uniquement.
+        let deleteRemote = isConnected && v.platform == .pornhub
         UserBookmarks.shared.removeWatchedVideo(v)
-        videos.removeAll { $0.videoID == v.videoID }
+        videos.removeAll { $0.globalID == v.globalID }
         applySnapshot()
-        guard connected else {
+        guard deleteRemote else {
             showAccountToast("Supprimé de l'historique")
             return
         }
@@ -868,7 +988,7 @@ extension AccountTabsViewController: UICollectionViewDelegate, UICollectionViewD
         guard let id = dataSource.itemIdentifier(for: ip) else { return }
         switch currentSection {
         case 0, 1:
-            if let v = videos.first(where: { $0.videoID == id }) {
+            if let v = videos.first(where: { $0.globalID == id }) {
                 let d = VideoDetailViewController()
                 d.video = v
                 d.modalPresentationStyle = .pageSheet
@@ -918,7 +1038,7 @@ extension AccountTabsViewController: UICollectionViewDelegate, UICollectionViewD
         guard let id = dataSource.itemIdentifier(for: indexPath) else { return nil }
         switch currentSection {
         case 0, 1:
-            guard let v = videos.first(where: { $0.videoID == id }) else { return nil }
+            guard let v = videos.first(where: { $0.globalID == id }) else { return nil }
             let isFavTab = (currentSection == 0)
             return UIContextMenuConfiguration(identifier: nil, previewProvider: nil) { [weak self] _ in
                 var actions: [UIAction] = []
@@ -966,7 +1086,8 @@ extension AccountTabsViewController: UICollectionViewDelegate, UICollectionViewD
                 ) { [weak self] _ in
                     self?.unsubscribeDirectlyFromGrid(p)
                 }
-                return UIMenu(title: p.name, children: [openAction, unsubAction])
+                // V5.0.0 : désabonnement distant uniquement pour Pornhub.
+                return UIMenu(title: p.name, children: p.platform == .pornhub ? [openAction, unsubAction] : [openAction])
             }
         default:
             return nil
@@ -974,6 +1095,8 @@ extension AccountTabsViewController: UICollectionViewDelegate, UICollectionViewD
     }
 
     private func unsubscribeDirectlyFromGrid(_ p: ProfileResult) {
+        // V5.0.0 : seuls les profils Pornhub sont reliés à un compte distant.
+        guard p.platform == .pornhub else { return }
         Task { [weak self] in
             let res = await ModernAPIService.shared.toggleSubscription(
                 profile: p,
@@ -996,14 +1119,16 @@ extension AccountTabsViewController: UICollectionViewDelegate, UICollectionViewD
     }
 
     private func removeFavoriteVideoFromMenu(_ v: Video) {
-        if isConnected {
+        // V5.0.0 : les favoris des sites partenaires et les favoris locaux se retirent
+        // localement ; le compte Pornhub passe par le serveur.
+        if isConnected && v.platform == .pornhub {
             Task { [weak self] in
                 let res = await ModernAPIService.shared.toggleFavorite(viewKey: v.videoID)
                 await MainActor.run { [weak self] in
                     guard let self = self else { return }
                     if res.ok && !res.added {
                         UserBookmarks.shared.removeVideoBookmark(video: v)
-                        self.videos.removeAll { $0.videoID == v.videoID }
+                        self.videos.removeAll { $0.globalID == v.globalID }
                         self.applySnapshot()
                     }
                     self.showAccountToast(res.message)
@@ -1011,7 +1136,7 @@ extension AccountTabsViewController: UICollectionViewDelegate, UICollectionViewD
             }
         } else {
             UserBookmarks.shared.removeVideoBookmark(video: v)
-            videos.removeAll { $0.videoID == v.videoID }
+            videos.removeAll { $0.globalID == v.globalID }
             applySnapshot()
             showAccountToast("Retiré des vidéos enregistrées")
         }
@@ -1065,7 +1190,7 @@ extension AccountTabsViewController: UICollectionViewDelegate, UICollectionViewD
             guard let id = dataSource.itemIdentifier(for: ip) else { continue }
             switch currentSection {
             case 0, 1:
-                if let v = videos.first(where: { $0.videoID == id }),
+                if let v = videos.first(where: { $0.globalID == id }),
                    let url = VideoCell.rankedThumbnailURLs(for: v).first {
                     NativeImageLoader.shared.prefetch(with: url)
                 }
@@ -1085,7 +1210,7 @@ extension AccountTabsViewController: UICollectionViewDelegate, UICollectionViewD
 
     func scrollViewDidScroll(_ scrollView: UIScrollView) {
         guard scrollView === collectionView else { return }
-        guard !loading, !lastPage, isConnected else { return }
+        guard !loading, !lastPage, (isConnected || AppSettings.shared.multiSiteEnabled) else { return }
         guard scrollView.contentSize.height > scrollView.bounds.height else { return }
         let threshold = scrollView.contentSize.height - scrollView.bounds.height - 300
         if scrollView.contentOffset.y > threshold {
