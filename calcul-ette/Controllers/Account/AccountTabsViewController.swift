@@ -462,6 +462,7 @@ final class AccountTabsViewController: UIViewController {
 
         // V4.6.23 : les Réglages ne sont pas accessibles en incognito.
         var items: [UIBarButtonItem] = []
+        // V5.0.0 : en incognito, ni réglages, ni compte, ni suppression d'historique.
         if !IncognitoManager.shared.isActive {
             let gearItem = UIBarButtonItem(
                 image: UIImage(systemName: "gearshape"),
@@ -471,18 +472,18 @@ final class AccountTabsViewController: UIViewController {
             )
             gearItem.accessibilityLabel = "Paramètres"
             items.append(gearItem)
-        }
-        items.append(authItem)
-        // V4.6.19 : bouton « Supprimer l'historique » dans l'onglet Historique.
-        if currentSection == 1 {
-            let trashItem = UIBarButtonItem(
-                image: UIImage(systemName: "trash"),
-                style: .plain,
-                target: self,
-                action: #selector(onClearHistoryTap)
-            )
-            trashItem.accessibilityLabel = "Supprimer l'historique"
-            items.append(trashItem)
+            items.append(authItem)
+            // V4.6.19 : bouton « Supprimer l'historique » dans l'onglet Historique.
+            if currentSection == 1 {
+                let trashItem = UIBarButtonItem(
+                    image: UIImage(systemName: "trash"),
+                    style: .plain,
+                    target: self,
+                    action: #selector(onClearHistoryTap)
+                )
+                trashItem.accessibilityLabel = "Supprimer l'historique"
+                items.append(trashItem)
+            }
         }
         navigationItem.rightBarButtonItems = items
     }
@@ -825,7 +826,7 @@ final class AccountTabsViewController: UIViewController {
     /// V4.6.19 : appelé par la barre d'onglets à la sortie du mode incognito.
     func reloadAfterIncognitoExit() {
         guard isViewLoaded else { return }
-        if currentSection == 1 || isConnected {
+        if currentSection == 1 || isConnected || AppSettings.shared.multiSiteEnabled {
             needsDirtyReload = false
             loadSection(reset: true)
         }
