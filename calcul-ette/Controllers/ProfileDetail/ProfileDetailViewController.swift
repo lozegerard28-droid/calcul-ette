@@ -303,6 +303,15 @@ private final class ProfileHeroHeaderReusableView: UICollectionReusableView {
 
     func configure(with vm: ViewModel) {
         let accent = ThemeManager.shared.accentColor
+        // V4.6.22 : cartes violettes bordées en incognito.
+        let theme = ThemeManager.shared
+        let incognito = IncognitoManager.shared.isActive
+        bannerContainer.backgroundColor = theme.cardColor
+        statsCard.backgroundColor = theme.cardColor
+        statsCard.layer.borderWidth = incognito ? 1 : 0
+        statsCard.layer.borderColor = theme.accentColor.withAlphaComponent(0.32).cgColor
+        avatarContainer.backgroundColor = theme.backgroundColor
+        avatarImageView.backgroundColor = theme.cardColor
         bannerGradient.colors = [
             accent.withAlphaComponent(0.48).cgColor,
             UIColor.black.withAlphaComponent(0.85).cgColor

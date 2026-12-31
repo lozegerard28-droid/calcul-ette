@@ -392,7 +392,7 @@ private final class BannerView: UIView {
         case .info: tint = ThemeManager.shared.accentColor; symbol = "info.circle.fill"
         case .success: tint = .systemGreen; symbol = "checkmark.circle.fill"
         case .offline: tint = .systemOrange; symbol = "wifi.slash"
-        case .incognito: tint = .systemPurple; symbol = IncognitoManager.shared.iconName
+        case .incognito: tint = ThemeManager.shared.accentBackgroundColor; symbol = IncognitoManager.shared.iconName
         }
 
         layer.cornerRadius = 18
@@ -402,9 +402,9 @@ private final class BannerView: UIView {
         layer.shadowRadius = 16
         layer.shadowOffset = CGSize(width: 0, height: 6)
         if isIncognitoBanner {
-            backgroundColor = UIColor(red: 0.09, green: 0.07, blue: 0.16, alpha: 0.96)
+            backgroundColor = ThemeManager.incognitoCard.withAlphaComponent(0.97)
             layer.borderWidth = 1
-            layer.borderColor = UIColor.systemPurple.withAlphaComponent(0.45).cgColor
+            layer.borderColor = ThemeManager.incognitoAccent.withAlphaComponent(0.55).cgColor
             layer.shadowOpacity = 0.45
         }
 

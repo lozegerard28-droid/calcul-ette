@@ -28,6 +28,8 @@ final class SearchViewController: UIViewController {
     private let suggestionsTable = UITableView(frame: .zero, style: .insetGrouped)
     private let bottomSpinner = UIActivityIndicatorView(style: .medium)
     private var lastLoadMoreAttempt = Date.distantPast
+    private var searchFieldDefaultBackground: UIColor?
+    private var didCaptureSearchFieldBackground = false
 
     private let statusLabel: UILabel = {
         let l = UILabel()
@@ -101,10 +103,11 @@ final class SearchViewController: UIViewController {
         suggestionsTable.reloadData()
     }
 
-    /// V4.6.19 : fond et textes distincts en incognito.
+    /// V4.6.22 : fond, titre et champ de recherche propres à l'incognito.
     private func updateTheme() {
-        let accent = ThemeManager.shared.accentColor
-        let bg = ThemeManager.shared.backgroundColor
+        let theme = ThemeManager.shared
+        let accent = theme.accentColor
+        let bg = theme.backgroundColor
         view.backgroundColor = bg
         kindContainer.backgroundColor = bg
         suggestionsContainer.backgroundColor = bg
@@ -114,7 +117,25 @@ final class SearchViewController: UIViewController {
         refreshControl.tintColor = accent
         bottomSpinner.color = accent
         let incognito = IncognitoManager.shared.isActive
+        title = incognito ? "Recherche privée" : (screenTitle ?? "Recherche")
         searchController.searchBar.placeholder = incognito ? "Rechercher en incognito…" : "Vidéos, stars, modèles, chaînes…"
+        let field = searchController.searchBar.searchTextField
+        if !didCaptureSearchFieldBackground {
+            searchFieldDefaultBackground = field.backgroundColor
+            didCaptureSearchFieldBackground = true
+        }
+        if incognito {
+            field.backgroundColor = theme.cardColor
+            field.layer.cornerRadius = 12
+            field.layer.cornerCurve = .continuous
+            field.layer.borderWidth = 1
+            field.layer.borderColor = theme.accentColor.withAlphaComponent(0.45).cgColor
+            field.textColor = .white
+        } else {
+            field.backgroundColor = searchFieldDefaultBackground
+            field.layer.borderWidth = 0
+            field.textColor = .label
+        }
     }
 
     func scrollToTopIfPossible() {

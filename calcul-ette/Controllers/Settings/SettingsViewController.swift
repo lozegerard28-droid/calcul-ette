@@ -430,28 +430,16 @@ final class SettingsViewController_V37: UIViewController {
                     }
                 }
             ),
-            // Apparence de l'interface incognito
+            // Apparence de l'interface incognito (V4.6.22 : identité violette dédiée)
             RowItem(
                 id: "incognito_accent_black",
-                title: "Accent noir",
-                subtitle: "L'interface incognito passe en couleur d'accent noire",
-                symbol: "paintbrush",
-                badgeColor: .black,
+                title: "Accent violet",
+                subtitle: "L'interface incognito utilise son propre accent violet (sinon, votre couleur d'accent)",
+                symbol: "paintbrush.fill",
+                badgeColor: .systemPurple,
                 kind: .toggle(isOn: s.incognitoAccentBlack) { isOn in
                     ThemeManager.shared.selectionHaptic()
                     AppSettings.shared.incognitoAccentBlack = isOn
-                }
-            ),
-            RowItem(
-                id: "incognito_auto_dark",
-                title: "Mode sombre automatique",
-                subtitle: "L'incognito force le thème sombre, puis restaure votre thème",
-                symbol: "moon.fill",
-                badgeColor: .systemIndigo,
-                kind: .toggle(isOn: s.incognitoAutoDark) { isOn in
-                    ThemeManager.shared.selectionHaptic()
-                    AppSettings.shared.incognitoAutoDark = isOn
-                    ThemeManager.shared.apply()
                 }
             ),
             RowItem(

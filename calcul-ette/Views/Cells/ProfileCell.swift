@@ -106,15 +106,24 @@ final class ProfileCell: UICollectionViewCell {
     override func traitCollectionDidChange(_ previous: UITraitCollection?) {
         super.traitCollectionDidChange(previous)
         if traitCollection.hasDifferentColorAppearance(comparedTo: previous) {
-            containerView.backgroundColor = .secondarySystemGroupedBackground
-            containerView.layer.borderColor = UIColor.separator.withAlphaComponent(0.28).cgColor
-            avatarView.backgroundColor = .tertiarySystemGroupedBackground
-            avatarView.layer.borderColor = ThemeManager.shared.accentColor.withAlphaComponent(0.45).cgColor
+            applyThemeColors()
         }
     }
 
+    /// V4.6.22 : cartes violettes bordées en incognito, style habituel sinon.
+    private func applyThemeColors() {
+        let theme = ThemeManager.shared
+        let incognito = IncognitoManager.shared.isActive
+        containerView.backgroundColor = theme.cardColor
+        containerView.layer.borderWidth = incognito ? 1 : 0.5
+        containerView.layer.borderColor = theme.cardBorderColor.cgColor
+        avatarView.backgroundColor = incognito ? theme.backgroundColor : .tertiarySystemGroupedBackground
+        avatarView.layer.borderColor = theme.accentColor.withAlphaComponent(0.45).cgColor
+        metaLabel.textColor = theme.secondaryLabelColor
+    }
+
     func configure(with profile: ProfileResult, kind: ProfileKind) {
-        avatarView.layer.borderColor = ThemeManager.shared.accentColor.withAlphaComponent(0.45).cgColor
+        applyThemeColors()
         nameLabel.text = profile.name
         var meta: [String] = []
         if let c = profile.videoCountText, !c.isEmpty { meta.append(c) }

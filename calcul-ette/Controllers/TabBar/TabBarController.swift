@@ -239,7 +239,19 @@ final class TabBarController: UITabBarController, UITabBarControllerDelegate {
         let previous = selectedViewController
         let incognito = IncognitoManager.shared.isActive
         var controllers: [UIViewController] = []
-        if let h = homeNav { controllers.append(h) }
+        if let h = homeNav {
+            // V4.6.22 : en incognito l'onglet Accueil devient « Privé » avec l'icône incognito.
+            if incognito {
+                h.tabBarItem = UITabBarItem(title: "Privé",
+                                            image: IncognitoManager.shared.icon(pointSize: 19, weight: .regular),
+                                            selectedImage: IncognitoManager.shared.icon(pointSize: 19, weight: .semibold))
+            } else {
+                h.tabBarItem = UITabBarItem(title: "Accueil",
+                                            image: UIImage(systemName: "house"),
+                                            selectedImage: UIImage(systemName: "house.fill"))
+            }
+            controllers.append(h)
+        }
         if !IncognitoManager.shared.shouldHideSuggestionsTab, let s = suggestionsNav {
             controllers.append(s)
         }
@@ -282,10 +294,20 @@ final class TabBarController: UITabBarController, UITabBarControllerDelegate {
             // iOS 26+ : barre d'onglets Liquid Glass native (flottante, translucide).
             appearance.configureWithDefaultBackground()
             tabBar.overrideUserInterfaceStyle = (isShortiesSelected || incognito) ? .dark : .unspecified
-            unselectedColor = (isShortiesSelected || incognito) ? UIColor.white.withAlphaComponent(0.7) : UIColor.secondaryLabel
-        } else if isShortiesSelected || incognito {
+            if incognito {
+                unselectedColor = ThemeManager.incognitoSecondaryText
+            } else {
+                unselectedColor = (isShortiesSelected) ? UIColor.white.withAlphaComponent(0.7) : UIColor.secondaryLabel
+            }
+        } else if incognito {
+            // V4.6.22 : barre d'onglets violette et sombre, propre à l'incognito.
             appearance.configureWithOpaqueBackground()
-            appearance.backgroundColor = incognito ? UIColor(red: 0.05, green: 0.05, blue: 0.09, alpha: 1.0) : .black
+            appearance.backgroundColor = ThemeManager.incognitoCard
+            appearance.shadowColor = ThemeManager.incognitoAccent.withAlphaComponent(0.35)
+            unselectedColor = ThemeManager.incognitoSecondaryText
+        } else if isShortiesSelected {
+            appearance.configureWithOpaqueBackground()
+            appearance.backgroundColor = .black
             appearance.shadowColor = UIColor.white.withAlphaComponent(0.08)
             unselectedColor = UIColor.white.withAlphaComponent(0.6)
         } else {

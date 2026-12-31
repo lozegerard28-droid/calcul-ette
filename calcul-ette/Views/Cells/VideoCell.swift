@@ -241,14 +241,24 @@ final class VideoCell: UICollectionViewCell {
     override func traitCollectionDidChange(_ previous: UITraitCollection?) {
         super.traitCollectionDidChange(previous)
         if traitCollection.hasDifferentColorAppearance(comparedTo: previous) {
-            containerView.backgroundColor = .secondarySystemGroupedBackground
-            containerView.layer.borderColor = UIColor.separator.withAlphaComponent(0.28).cgColor
-            thumbnailView.backgroundColor = .tertiarySystemGroupedBackground
+            applyThemeColors()
         }
     }
 
+    /// V4.6.22 : cartes violettes bordées en incognito, style habituel sinon.
+    private func applyThemeColors() {
+        let theme = ThemeManager.shared
+        let incognito = IncognitoManager.shared.isActive
+        containerView.backgroundColor = theme.cardColor
+        containerView.layer.borderWidth = incognito ? 1 : 0.5
+        containerView.layer.borderColor = theme.cardBorderColor.cgColor
+        thumbnailView.backgroundColor = incognito ? theme.backgroundColor : .tertiarySystemGroupedBackground
+        metaLabel.textColor = theme.secondaryLabelColor
+    }
+
     func configure(with video: Video) {
-        ratingBadge.backgroundColor = ThemeManager.shared.accentColor.withAlphaComponent(0.88)
+        applyThemeColors()
+        ratingBadge.backgroundColor = ThemeManager.shared.accentBackgroundColor.withAlphaComponent(0.90)
         TitleTranslator.shared.apply(video.title ?? "Vidéo", to: titleLabel)
 
         if let duration = video.duration?.trimmingCharacters(in: .whitespacesAndNewlines), !duration.isEmpty {

@@ -5,9 +5,9 @@
 //  V36: Native theme & haptics manager — supports System/Light/Dark appearance,
 //  configurable accent colors from `AppSettings`, and user-toggleable haptics.
 //
-//  V4.6.19 : Mode incognito — l'interface bascule automatiquement en sombre,
-//  l'accent « noir » devient dynamique (noir en clair, blanc en sombre) pour
-//  rester lisible dans les deux thèmes, et le fond change complètement.
+//  V4.6.22 : Mode incognito — identité visuelle propre et toujours sombre :
+//  fond noir violacé, cartes violettes bordées, accent violet néon, boutons
+//  pleins violets. L'interface incognito ne ressemble plus au thème normal.
 //
 
 import UIKit
@@ -30,6 +30,19 @@ final class ThemeManager {
         }
     }
 
+    // MARK: - Palette incognito (V4.6.22)
+
+    /// Fond principal de l'interface incognito : noir violacé profond.
+    static let incognitoBackground = UIColor(red: 0.043, green: 0.027, blue: 0.086, alpha: 1.0)
+    /// Cartes et panneaux de l'interface incognito : violet très sombre.
+    static let incognitoCard = UIColor(red: 0.106, green: 0.075, blue: 0.184, alpha: 1.0)
+    /// Accent violet clair, lisible sur le fond sombre (icônes, titres).
+    static let incognitoAccent = UIColor(red: 0.780, green: 0.580, blue: 1.000, alpha: 1.0)
+    /// Violet soutenu des boutons pleins (texte blanc par-dessus).
+    static let incognitoAccentFill = UIColor(red: 0.470, green: 0.190, blue: 0.940, alpha: 1.0)
+    /// Texte secondaire lavande de l'interface incognito.
+    static let incognitoSecondaryText = UIColor(red: 0.760, green: 0.700, blue: 0.900, alpha: 1.0)
+
     private let key = "appThemeMode"
 
     var mode: Mode {
@@ -49,9 +62,10 @@ final class ThemeManager {
         }
     }
 
-    /// V4.6.19 : le mode incognito force le thème sombre (sauf si désactivé dans les Réglages).
+    /// V4.6.22 : l'interface incognito a sa propre identité, toujours en thème sombre
+    /// (le thème choisi par l'utilisateur est restauré à la sortie).
     var forcesIncognitoDark: Bool {
-        IncognitoManager.shared.isActive && AppSettings.shared.incognitoAutoDark
+        IncognitoManager.shared.isActive
     }
 
     /// Sombre effectif (thème choisi ou incognito).
@@ -59,50 +73,55 @@ final class ThemeManager {
         forcesIncognitoDark || isDark
     }
 
-    /// Fond principal : noir bleuté profond en incognito, fond groupé iOS sinon.
+    /// Fond principal : noir violacé en incognito, fond groupé iOS sinon.
     var backgroundColor: UIColor {
         if IncognitoManager.shared.isActive {
-            return UIColor(red: 0.035, green: 0.035, blue: 0.06, alpha: 1.0)
+            return Self.incognitoBackground
         }
         return .systemGroupedBackground
     }
 
-    /// Cartes / bandeaux : gris très foncé en incognito, carte groupée iOS sinon.
+    /// Cartes / bandeaux : violet sombre en incognito, carte groupée iOS sinon.
     var cardColor: UIColor {
         if IncognitoManager.shared.isActive {
-            return UIColor(red: 0.10, green: 0.10, blue: 0.14, alpha: 1.0)
+            return Self.incognitoCard
         }
         return .secondarySystemGroupedBackground
     }
 
-    var labelColor: UIColor { .label }
-    var secondaryLabelColor: UIColor { .secondaryLabel }
+    /// Bordure des cartes : liseré violet en incognito, séparateur discret sinon.
+    var cardBorderColor: UIColor {
+        if IncognitoManager.shared.isActive {
+            return Self.incognitoAccent.withAlphaComponent(0.34)
+        }
+        return UIColor.separator.withAlphaComponent(0.28)
+    }
 
-    /// Accent normal, ou accent « noir » pendant le mode incognito (V4.6.18).
-    /// V4.6.19 : en incognito l'accent noir est dynamique — noir en thème clair,
-    /// blanc en thème sombre — pour que les icônes restent toujours visibles.
+    var labelColor: UIColor { .label }
+
+    /// Texte secondaire : lavande en incognito, gris système sinon.
+    var secondaryLabelColor: UIColor {
+        IncognitoManager.shared.isActive ? Self.incognitoSecondaryText : .secondaryLabel
+    }
+
+    /// Accent normal, ou accent violet propre à l'incognito (V4.6.22).
+    /// Si l'utilisateur coupe l'option dans les Réglages, son accent habituel revient.
     var accentColor: UIColor {
         if IncognitoManager.shared.usesBlackAccent {
-            return .label
+            return Self.incognitoAccent
         }
         return AppSettings.shared.accentChoice.color
     }
 
     /// Couleur du texte/des icônes posés SUR un fond d'accent (boutons pleins).
-    /// Accent noir en clair → texte blanc ; accent blanc en sombre → texte noir.
     var accentForegroundColor: UIColor {
-        if IncognitoManager.shared.usesBlackAccent {
-            return UIColor { trait in
-                trait.userInterfaceStyle == .dark ? .black : .white
-            }
-        }
         return .white
     }
 
-    /// Couleur de fond des boutons d'accent : noire en clair, blanche en sombre en incognito.
+    /// Couleur de fond des boutons d'accent : violet soutenu en incognito.
     var accentBackgroundColor: UIColor {
         if IncognitoManager.shared.usesBlackAccent {
-            return .label
+            return Self.incognitoAccentFill
         }
         return AppSettings.shared.accentChoice.color
     }

@@ -89,6 +89,7 @@ final class VideoDetailViewController: UIViewController {
             sheetPresentationController?.preferredCornerRadius = 24
         }
         setupViews()
+        applySurfaceColors()
         applyIncognitoGrayStates()
         fill(with: currentVideo)
         loadDetailAndWatchState()
@@ -119,12 +120,25 @@ final class VideoDetailViewController: UIViewController {
 
     /// V4.6.18 : grise/dégrise les boutons d'actions selon les fonctions incognito.
     @objc private func onIncognitoChanged() {
-        // V4.6.19 : fond et couleurs de boutons adaptés au thème incognito.
+        // V4.6.22 : fond, cartes et boutons adaptés au thème incognito.
         view.backgroundColor = ThemeManager.shared.backgroundColor
+        applySurfaceColors()
         applyIncognitoGrayStates()
         refreshButtons()
         updateUploaderCard()
         rebuildStarChips(with: currentVideo)
+    }
+
+    /// V4.6.22 : cartes violettes bordées pendant l'incognito.
+    private func applySurfaceColors() {
+        let theme = ThemeManager.shared
+        let incognito = IncognitoManager.shared.isActive
+        uploaderCard.backgroundColor = theme.cardColor
+        castStack.backgroundColor = theme.cardColor
+        uploaderCard.layer.borderWidth = incognito ? 1 : 0
+        uploaderCard.layer.borderColor = theme.accentColor.withAlphaComponent(0.32).cgColor
+        castStack.layer.borderWidth = incognito ? 1 : 0
+        castStack.layer.borderColor = theme.accentColor.withAlphaComponent(0.32).cgColor
     }
 
     private func applyIncognitoGrayStates() {
@@ -833,6 +847,7 @@ final class VideoDetailViewController: UIViewController {
         pCfg?.baseBackgroundColor = ThemeManager.shared.accentBackgroundColor
         pCfg?.baseForegroundColor = ThemeManager.shared.accentForegroundColor
         playButton.configuration = pCfg
+        applySurfaceColors()
         applyIncognitoGrayStates()
         applyRestartStyle()
         rebuildStarChips(with: currentVideo)

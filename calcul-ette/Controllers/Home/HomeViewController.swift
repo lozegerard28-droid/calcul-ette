@@ -103,10 +103,12 @@ final class HomeViewController: UIViewController {
         return b
     }()
 
-    /// V4.6.19 : bandeau incognito intégré à l'en-tête (change la disposition en incognito).
+    /// V4.6.22 : carte « Navigation privée » intégrée à l'en-tête (visible en incognito).
     private let incognitoBanner = UIView()
+    private let incognitoBannerIconBg = UIView()
     private let incognitoBannerIcon = UIImageView()
     private let incognitoBannerLabel = UILabel()
+    private let incognitoBannerSubLabel = UILabel()
     private var incognitoBannerHeight: NSLayoutConstraint?
     private var incognitoBannerTop: NSLayoutConstraint?
 
@@ -278,23 +280,36 @@ final class HomeViewController: UIViewController {
         headerView.addSubview(incognitoButton)
         headerView.addSubview(settingsButton)
 
-        // V4.6.19 : bandeau incognito (visible uniquement en mode incognito).
+        // V4.6.22 : carte « Navigation privée » (visible uniquement en mode incognito).
         incognitoBanner.translatesAutoresizingMaskIntoConstraints = false
-        incognitoBanner.layer.cornerRadius = 12
+        incognitoBanner.layer.cornerRadius = 18
         incognitoBanner.layer.cornerCurve = .continuous
         incognitoBanner.clipsToBounds = true
         incognitoBanner.isHidden = true
+        incognitoBannerIconBg.translatesAutoresizingMaskIntoConstraints = false
+        incognitoBannerIconBg.layer.cornerRadius = 19
+        incognitoBannerIconBg.layer.cornerCurve = .continuous
         incognitoBannerIcon.translatesAutoresizingMaskIntoConstraints = false
-        incognitoBannerIcon.contentMode = .scaleAspectFit
+        incognitoBannerIcon.contentMode = .center
+        incognitoBannerIcon.tintColor = .white
+        incognitoBannerIconBg.addSubview(incognitoBannerIcon)
         incognitoBannerLabel.translatesAutoresizingMaskIntoConstraints = false
-        incognitoBannerLabel.font = .systemFont(ofSize: 13, weight: .semibold)
+        incognitoBannerLabel.font = .systemFont(ofSize: 16, weight: .bold)
         incognitoBannerLabel.textColor = .white
-        incognitoBannerLabel.text = "Navigation privée · rien n'est enregistré"
+        incognitoBannerLabel.text = "Navigation privée"
         incognitoBannerLabel.numberOfLines = 1
         incognitoBannerLabel.adjustsFontSizeToFitWidth = true
         incognitoBannerLabel.minimumScaleFactor = 0.8
-        incognitoBanner.addSubview(incognitoBannerIcon)
+        incognitoBannerSubLabel.translatesAutoresizingMaskIntoConstraints = false
+        incognitoBannerSubLabel.font = .systemFont(ofSize: 12, weight: .medium)
+        incognitoBannerSubLabel.textColor = ThemeManager.incognitoSecondaryText
+        incognitoBannerSubLabel.text = "Historique, favoris et compte coupés"
+        incognitoBannerSubLabel.numberOfLines = 1
+        incognitoBannerSubLabel.adjustsFontSizeToFitWidth = true
+        incognitoBannerSubLabel.minimumScaleFactor = 0.8
+        incognitoBanner.addSubview(incognitoBannerIconBg)
         incognitoBanner.addSubview(incognitoBannerLabel)
+        incognitoBanner.addSubview(incognitoBannerSubLabel)
         headerView.addSubview(incognitoBanner)
 
         let bannerHeight = incognitoBanner.heightAnchor.constraint(equalToConstant: 0)
@@ -307,14 +322,23 @@ final class HomeViewController: UIViewController {
             incognitoBanner.trailingAnchor.constraint(equalTo: headerView.trailingAnchor, constant: -20),
             bannerHeight,
 
-            incognitoBannerIcon.leadingAnchor.constraint(equalTo: incognitoBanner.leadingAnchor, constant: 12),
-            incognitoBannerIcon.centerYAnchor.constraint(equalTo: incognitoBanner.centerYAnchor),
-            incognitoBannerIcon.widthAnchor.constraint(equalToConstant: 18),
-            incognitoBannerIcon.heightAnchor.constraint(equalToConstant: 18),
+            incognitoBannerIconBg.leadingAnchor.constraint(equalTo: incognitoBanner.leadingAnchor, constant: 12),
+            incognitoBannerIconBg.centerYAnchor.constraint(equalTo: incognitoBanner.centerYAnchor),
+            incognitoBannerIconBg.widthAnchor.constraint(equalToConstant: 38),
+            incognitoBannerIconBg.heightAnchor.constraint(equalToConstant: 38),
 
-            incognitoBannerLabel.leadingAnchor.constraint(equalTo: incognitoBannerIcon.trailingAnchor, constant: 8),
+            incognitoBannerIcon.centerXAnchor.constraint(equalTo: incognitoBannerIconBg.centerXAnchor),
+            incognitoBannerIcon.centerYAnchor.constraint(equalTo: incognitoBannerIconBg.centerYAnchor),
+            incognitoBannerIcon.widthAnchor.constraint(equalToConstant: 19),
+            incognitoBannerIcon.heightAnchor.constraint(equalToConstant: 19),
+
+            incognitoBannerLabel.leadingAnchor.constraint(equalTo: incognitoBannerIconBg.trailingAnchor, constant: 12),
             incognitoBannerLabel.trailingAnchor.constraint(equalTo: incognitoBanner.trailingAnchor, constant: -12),
-            incognitoBannerLabel.centerYAnchor.constraint(equalTo: incognitoBanner.centerYAnchor)
+            incognitoBannerLabel.topAnchor.constraint(equalTo: incognitoBannerIconBg.topAnchor, constant: -1),
+
+            incognitoBannerSubLabel.leadingAnchor.constraint(equalTo: incognitoBannerLabel.leadingAnchor),
+            incognitoBannerSubLabel.trailingAnchor.constraint(equalTo: incognitoBannerLabel.trailingAnchor),
+            incognitoBannerSubLabel.topAnchor.constraint(equalTo: incognitoBannerLabel.bottomAnchor, constant: 2)
         ])
 
         NSLayoutConstraint.activate([
@@ -379,13 +403,27 @@ final class HomeViewController: UIViewController {
         incognitoButton.alpha = active ? 1.0 : 0.9
 
         incognitoBanner.isHidden = !active
-        incognitoBannerHeight?.constant = active ? 42 : 0
-        incognitoBannerTop?.constant = active ? 10 : 0
-        incognitoBannerIcon.image = IncognitoManager.shared.icon(pointSize: 16, weight: .semibold)
-        incognitoBannerIcon.tintColor = accent
+        incognitoBannerHeight?.constant = active ? 80 : 0
+        incognitoBannerTop?.constant = active ? 12 : 0
+        incognitoBannerIcon.image = IncognitoManager.shared.icon(pointSize: 18, weight: .semibold)
+        incognitoBannerIcon.tintColor = .white
 
-        titleLabel.text = active ? "Incognito" : "calcul'ette"
-        subtitleLabel.text = active ? "Navigation privée · aucune trace" : "Tendances du jour"
+        if active {
+            // V4.6.22 : titre en capitales espacées, distinct du logo habituel.
+            titleLabel.text = nil
+            titleLabel.attributedText = NSAttributedString(string: "INCOGNITO", attributes: [
+                .font: UIFont.systemFont(ofSize: 26, weight: .black),
+                .kern: 1.5,
+                .foregroundColor: UIColor.white
+            ])
+            subtitleLabel.text = "Navigation privée · aucune trace"
+        } else {
+            titleLabel.attributedText = nil
+            titleLabel.text = "calcul'ette"
+            titleLabel.font = .systemFont(ofSize: 34, weight: .bold)
+            titleLabel.textColor = .label
+            subtitleLabel.text = "Tendances du jour"
+        }
         var cfg = searchButton.configuration
         cfg?.title = active ? "Rechercher en incognito…" : "Rechercher vidéos, stars, chaînes…"
         searchButton.configuration = cfg
@@ -538,20 +576,32 @@ final class HomeViewController: UIViewController {
 
     private func updateColors() {
         let incognito = IncognitoManager.shared.isActive
-        view.backgroundColor = ThemeManager.shared.backgroundColor
-        headerView.backgroundColor = ThemeManager.shared.backgroundColor
-        titleLabel.textColor = .label
-        subtitleLabel.textColor = .secondaryLabel
-        searchButton.backgroundColor = ThemeManager.shared.cardColor
+        let theme = ThemeManager.shared
+        view.backgroundColor = theme.backgroundColor
+        headerView.backgroundColor = theme.backgroundColor
+        titleLabel.textColor = incognito ? .white : .label
+        subtitleLabel.textColor = incognito ? theme.accentColor : .secondaryLabel
+
+        // V4.6.22 : champ de recherche bordé de violet en incognito.
+        searchButton.backgroundColor = theme.cardColor
+        searchButton.layer.cornerRadius = incognito ? 15 : 12
+        searchButton.layer.borderWidth = incognito ? 1 : 0
+        searchButton.layer.borderColor = incognito
+            ? theme.accentColor.withAlphaComponent(0.45).cgColor
+            : UIColor.clear.cgColor
+        var sCfg = searchButton.configuration
+        sCfg?.baseForegroundColor = incognito ? ThemeManager.incognitoSecondaryText : .secondaryLabel
+        searchButton.configuration = sCfg
+
         if incognito {
-            incognitoBanner.backgroundColor = UIColor(red: 0.16, green: 0.10, blue: 0.27, alpha: 1.0)
+            incognitoBanner.backgroundColor = theme.cardColor
             incognitoBanner.layer.borderWidth = 1
-            incognitoBanner.layer.borderColor = UIColor.systemPurple.withAlphaComponent(0.5).cgColor
-            titleLabel.font = .systemFont(ofSize: 34, weight: .heavy)
+            incognitoBanner.layer.borderColor = theme.accentColor.withAlphaComponent(0.5).cgColor
+            incognitoBannerIconBg.backgroundColor = theme.accentBackgroundColor
+            incognitoBannerSubLabel.textColor = ThemeManager.incognitoSecondaryText
         } else {
             incognitoBanner.backgroundColor = .clear
             incognitoBanner.layer.borderWidth = 0
-            titleLabel.font = .systemFont(ofSize: 34, weight: .bold)
         }
         collectionView?.reloadData()
     }
@@ -610,7 +660,7 @@ extension HomeViewController: UICollectionViewDataSource, UICollectionViewDelega
         let header = cv.dequeueReusableSupplementaryView(ofKind: kind,
                                                          withReuseIdentifier: SectionHeaderView.reuseID,
                                                          for: ip) as! SectionHeaderView
-        header.configure(displaySections[ip.section].title)
+        header.configure(displaySections[ip.section].title, incognito: IncognitoManager.shared.isActive)
         return header
     }
 
@@ -672,5 +722,8 @@ final class SectionHeaderView: UICollectionReusableView {
 
     required init?(coder: NSCoder) { fatalError() }
 
-    func configure(_ title: String) { label.text = title }
+    func configure(_ title: String, incognito: Bool = false) {
+        label.text = title
+        label.textColor = incognito ? ThemeManager.incognitoAccent : .label
+    }
 }

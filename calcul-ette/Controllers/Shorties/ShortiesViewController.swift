@@ -1604,8 +1604,11 @@ final class ShortiesViewController: UIViewController, UIGestureRecognizerDelegat
         quickLockButton.isHidden = !AppSettings.shared.hasPasscode
     }
 
-    /// V4.6.18 : recharge les cellules visibles pour appliquer le grisage incognito.
+    /// V4.6.22 : recharge les cellules visibles et marque l'en-tête en incognito.
     @objc private func onIncognitoChanged() {
+        let incognito = IncognitoManager.shared.isActive
+        badgeLabel.text = incognito ? "Shorties · Privé" : "Shorties"
+        badgeLabel.textColor = incognito ? ThemeManager.incognitoAccent : .white
         collectionView?.reloadItems(at: (collectionView?.indexPathsForVisibleItems ?? []))
     }
 }
