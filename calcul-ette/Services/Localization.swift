@@ -1319,6 +1319,25 @@ Voir en incognito ?
 Voir avec historique ?
 Ce profil va s'ouvrir dans une nouvelle session incognito : rien ne sera enregistré. Votre session normale reste intacte.
 Ce profil va s'ouvrir en mode normal, avec l'historique de votre compte. La session incognito actuelle sera fermée et purgée.
+Sites partenaires
+Sites inclus
+Autres sites
+Pornhub reste le site principal et toujours actif. Activez d'autres sites pour mélanger équitablement leurs vidéos avec celles de Pornhub dans l'accueil, les suggestions et la recherche.
+Site principal
+Connexions
+Temporairement limité (%@ min)
+Connexion native
+Connexion par navigateur
+La session de %@ sera fermée sur cet appareil.
+Connexion native indisponible pour %@. Utilisez la connexion par navigateur.
+La connexion se fait uniquement dans les Réglages. Pornhub propose la connexion native et la connexion par navigateur ; les autres sites se connectent par navigateur.
+Identifiant ou e-mail
+Connexion impossible. Vérifiez vos identifiants.
+Connexion à %@
+Terminé
+Connectez-vous sur le site, puis revenez ici et touchez « Terminé ».
+Aucune session détectée. Terminez la connexion sur le site puis réessayez.
+Session enregistrée pour %@.
 """#
 
     static let values: [String: String] = [
@@ -2042,6 +2061,25 @@ View in Incognito?
 View with history?
 This profile will open in a new Incognito session: nothing will be recorded. Your normal session stays untouched.
 This profile will open in normal mode, with your account history. The current Incognito session will be closed and purged.
+Partner sites
+Included sites
+Other sites
+Pornhub stays the main site and is always active. Enable other sites to mix their videos fairly with Pornhub in Home, Suggestions and Search.
+Main site
+Connections
+Temporarily limited (%@ min)
+Native sign-in
+Browser sign-in
+The %@ session will be closed on this device.
+Native sign-in is not available for %@. Use browser sign-in.
+Sign-in is done only in Settings. Pornhub offers native and browser sign-in; other sites use browser sign-in.
+Username or email
+Sign-in failed. Check your credentials.
+Sign in to %@
+Done
+Sign in on the site, then come back here and tap “Done”.
+No session detected. Finish signing in on the site and try again.
+Session saved for %@.
 """#,
         "de": #"""
 \n%@ verfügbar auf dem iPhone
@@ -2763,6 +2801,25 @@ Im Inkognito ansehen?
 Mit Verlauf ansehen?
 Dieses Profil wird in einer neuen Inkognito-Sitzung geöffnet: Nichts wird gespeichert. Deine normale Sitzung bleibt unberührt.
 Dieses Profil wird im normalen Modus mit dem Verlauf deines Kontos geöffnet. Die aktuelle Inkognito-Sitzung wird geschlossen und gelöscht.
+Partner-Websites
+Enthaltene Websites
+Weitere Websites
+Pornhub bleibt die Hauptseite und ist immer aktiv. Aktiviere weitere Websites, um ihre Videos fair mit Pornhub in Startseite, Vorschlägen und Suche zu mischen.
+Hauptseite
+Verbindungen
+Vorübergehend eingeschränkt (%@ Min.)
+Native Anmeldung
+Anmeldung im Browser
+Die Sitzung von %@ wird auf diesem Gerät beendet.
+Native Anmeldung ist für %@ nicht verfügbar. Nutze die Anmeldung im Browser.
+Die Anmeldung erfolgt nur in den Einstellungen. Pornhub bietet native und Browser-Anmeldung; andere Websites nutzen die Browser-Anmeldung.
+Benutzername oder E-Mail
+Anmeldung fehlgeschlagen. Prüfe deine Zugangsdaten.
+Anmeldung bei %@
+Fertig
+Melde dich auf der Website an, komm dann hierher zurück und tippe auf „Fertig“.
+Keine Sitzung erkannt. Schließe die Anmeldung auf der Website ab und versuche es erneut.
+Sitzung für %@ gespeichert.
 """#,
         "es": #"""
 \n%@ disponible en el iPhone
@@ -3484,6 +3541,25 @@ Ver con historial
 ¿Ver con historial?
 Este perfil se abrirá en una nueva sesión de incógnito: no se guardará nada. Tu sesión normal queda intacta.
 Este perfil se abrirá en modo normal, con el historial de tu cuenta. La sesión de incógnito actual se cerrará y se borrará.
+Sitios asociados
+Sitios incluidos
+Otros sitios
+Pornhub sigue siendo el sitio principal y siempre está activo. Activa otros sitios para mezclar equitativamente sus vídeos con Pornhub en Inicio, Sugerencias y Búsqueda.
+Sitio principal
+Conexiones
+Limitado temporalmente (%@ min)
+Inicio de sesión nativo
+Inicio de sesión en el navegador
+La sesión de %@ se cerrará en este dispositivo.
+El inicio de sesión nativo no está disponible para %@. Usa el inicio de sesión en el navegador.
+El inicio de sesión solo se hace en Ajustes. Pornhub ofrece inicio de sesión nativo y en el navegador; los otros sitios usan el navegador.
+Usuario o correo electrónico
+No se pudo iniciar sesión. Comprueba tus credenciales.
+Iniciar sesión en %@
+Listo
+Inicia sesión en el sitio, vuelve aquí y toca «Listo».
+No se detectó ninguna sesión. Termina el inicio de sesión en el sitio e inténtalo de nuevo.
+Sesión guardada para %@.
 """#,
         "it": #"""
 \n%@ disponibile su iPhone
@@ -4205,6 +4281,25 @@ Vedere in incognito?
 Vedere con cronologia?
 Questo profilo si aprirà in una nuova sessione in incognito: nulla verrà salvato. La tua sessione normale resta intatta.
 Questo profilo si aprirà in modalità normale, con la cronologia del tuo account. La sessione in incognito attuale verrà chiusa ed eliminata.
+Siti partner
+Siti inclusi
+Altri siti
+Pornhub resta il sito principale ed è sempre attivo. Attiva altri siti per mescolare equamente i loro video con Pornhub in Home, Suggerimenti e Ricerca.
+Sito principale
+Connessioni
+Temporaneamente limitato (%@ min)
+Accesso nativo
+Accesso tramite browser
+La sessione di %@ verrà chiusa su questo dispositivo.
+L'accesso nativo non è disponibile per %@. Usa l'accesso tramite browser.
+L'accesso si fa solo nelle Impostazioni. Pornhub offre accesso nativo e tramite browser; gli altri siti usano il browser.
+Nome utente o email
+Accesso non riuscito. Controlla le credenziali.
+Accedi a %@
+Fine
+Accedi sul sito, poi torna qui e tocca «Fine».
+Nessuna sessione rilevata. Completa l'accesso sul sito e riprova.
+Sessione salvata per %@.
 """#,
         "pt": #"""
 \n%@ disponível no iPhone
@@ -4926,6 +5021,25 @@ Ver no incógnito?
 Ver com histórico?
 Este perfil será aberto em uma nova sessão anônima: nada será salvo. Sua sessão normal continua intacta.
 Este perfil será aberto no modo normal, com o histórico da sua conta. A sessão anônima atual será fechada e apagada.
+Sites parceiros
+Sites incluídos
+Outros sites
+O Pornhub continua a ser o site principal e está sempre ativo. Ativa outros sites para misturar de forma justa os vídeos deles com o Pornhub em Início, Sugestões e Pesquisa.
+Site principal
+Conexões
+Temporariamente limitado (%@ min)
+Início de sessão nativo
+Início de sessão no navegador
+A sessão de %@ será fechada neste dispositivo.
+O início de sessão nativo não está disponível para %@. Usa o início de sessão no navegador.
+O início de sessão é feito apenas nas Definições. O Pornhub oferece início de sessão nativo e no navegador; os outros sites usam o navegador.
+Utilizador ou e-mail
+Não foi possível iniciar sessão. Verifica as credenciais.
+Iniciar sessão em %@
+Concluído
+Inicia sessão no site, volta aqui e toca em «Concluído».
+Nenhuma sessão detectada. Termina o início de sessão no site e tenta novamente.
+Sessão guardada para %@.
 """#,
         "nl": #"""
 \n%@ beschikbaar op de iPhone
@@ -5647,6 +5761,25 @@ Bekijken in incognito?
 Bekijken met geschiedenis?
 Dit profiel wordt geopend in een nieuwe incognitosessie: er wordt niets opgeslagen. Je normale sessie blijft ongewijzigd.
 Dit profiel wordt geopend in de normale modus, met de geschiedenis van je account. De huidige incognitosessie wordt gesloten en gewist.
+Partnersites
+Inbegrepen sites
+Andere sites
+Pornhub blijft de hoofdsite en is altijd actief. Schakel andere sites in om hun video's eerlijk te mixen met Pornhub in Start, Suggesties en Zoeken.
+Hoofdsite
+Verbindingen
+Tijdelijk beperkt (%@ min)
+Inloggen in app
+Inloggen via browser
+De sessie van %@ wordt op dit apparaat gesloten.
+Inloggen in app is niet beschikbaar voor %@. Gebruik inloggen via browser.
+Inloggen doe je alleen in Instellingen. Pornhub biedt inloggen in app en via browser; andere sites gebruiken de browser.
+Gebruikersnaam of e-mail
+Inloggen mislukt. Controleer je gegevens.
+Inloggen op %@
+Klaar
+Log in op de site, kom dan hier terug en tik op ‘Klaar’.
+Geen sessie gevonden. Rond het inloggen op de site af en probeer het opnieuw.
+Sessie opgeslagen voor %@.
 """#,
         "pl": #"""
 \n%@ dostępny na iPhonie
@@ -6368,6 +6501,25 @@ Zobaczyć w trybie incognito?
 Zobaczyć z historią?
 Ten profil otworzy się w nowej sesji incognito: nic nie zostanie zapisane. Twoja zwykła sesja pozostaje nietknięta.
 Ten profil otworzy się w trybie normalnym, z historią Twojego konta. Bieżąca sesja incognito zostanie zamknięta i wyczyszczona.
+Strony partnerskie
+Włączone strony
+Inne strony
+Pornhub pozostaje główną stroną i jest zawsze aktywny. Włącz inne strony, aby ich filmy były równo mieszane z Pornhubem na stronie głównej, w podpowiedziach i wyszukiwaniu.
+Strona główna
+Połączenia
+Tymczasowo ograniczone (%@ min)
+Logowanie natywne
+Logowanie przez przeglądarkę
+Sesja %@ zostanie zamknięta na tym urządzeniu.
+Logowanie natywne jest niedostępne dla %@. Użyj logowania przez przeglądarkę.
+Logowanie odbywa się tylko w Ustawieniach. Pornhub oferuje logowanie natywne i przez przeglądarkę; inne strony używają przeglądarki.
+Nazwa użytkownika lub e-mail
+Logowanie nie udało się. Sprawdź dane.
+Zaloguj się do %@
+Gotowe
+Zaloguj się na stronie, wróć tutaj i dotknij „Gotowe”.
+Nie wykryto sesji. Dokończ logowanie na stronie i spróbuj ponownie.
+Zapisano sesję dla %@.
 """#,
         "ru": #"""
 \n%@ доступен на iPhone
@@ -7089,6 +7241,25 @@ Shortie
 Открыть с историей?
 Этот профиль откроется в новой сессии инкогнито: ничего не будет сохранено. Ваша обычная сессия останется нетронутой.
 Этот профиль откроется в обычном режиме, с историей вашего аккаунта. Текущая сессия инкогнито будет закрыта и очищена.
+Партнёрские сайты
+Включённые сайты
+Другие сайты
+Pornhub остаётся основным сайтом и всегда активен. Включите другие сайты, чтобы их видео честно смешивались с Pornhub на главной, в рекомендациях и поиске.
+Основной сайт
+Подключения
+Временно ограничено (%@ мин)
+Вход через приложение
+Вход через браузер
+Сеанс %@ будет закрыт на этом устройстве.
+Вход через приложение недоступен для %@. Используйте вход через браузер.
+Вход выполняется только в Настройках. Pornhub поддерживает вход через приложение и браузер; другие сайты — через браузер.
+Имя пользователя или e-mail
+Не удалось войти. Проверьте данные.
+Вход на %@
+Готово
+Войдите на сайте, затем вернитесь сюда и нажмите «Готово».
+Сеанс не обнаружен. Завершите вход на сайте и повторите попытку.
+Сеанс сохранён для %@.
 """#,
         "uk": #"""
 \n%@ доступний на iPhone
@@ -7810,6 +7981,25 @@ Shortie
 Відкрити з історією?
 Цей профіль відкриється в новій сесії інкогніто: нічого не буде збережено. Ваша звичайна сесія залишиться незмінною.
 Цей профіль відкриється у звичайному режимі, з історією вашого акаунта. Поточну сесію інкогніто буде закрито й очищено.
+Партнерські сайти
+Увімкнені сайти
+Інші сайти
+Pornhub залишається головним сайтом і завжди активний. Увімкніть інші сайти, щоб їхні відео чесно змішувалися з Pornhub на головній, у рекомендаціях і пошуку.
+Головний сайт
+Підключення
+Тимчасово обмежено (%@ хв)
+Вхід через застосунок
+Вхід через браузер
+Сеанс %@ буде закрито на цьому пристрої.
+Вхід через застосунок недоступний для %@. Скористайтеся входом через браузер.
+Вхід виконується лише в Налаштуваннях. Pornhub підтримує вхід через застосунок і браузер; інші сайти — через браузер.
+Ім'я користувача або e-mail
+Не вдалося увійти. Перевірте дані.
+Вхід на %@
+Готово
+Увійдіть на сайті, потім поверніться сюди та натисніть «Готово».
+Сеанс не виявлено. Завершіть вхід на сайті та повторіть спробу.
+Сеанс збережено для %@.
 """#,
         "tr": #"""
 \n%@ iPhone'da mevcut
@@ -8531,6 +8721,25 @@ Gizli modda görüntülensin mi?
 Geçmişle görüntülensin mi?
 Bu profil yeni bir gizli oturumda açılacak: hiçbir şey kaydedilmeyecek. Normal oturumunuz etkilenmez.
 Bu profil normal modda, hesap geçmişinizle açılacak. Mevcut gizli oturum kapatılıp temizlenecek.
+İş ortağı siteler
+Dahil edilen siteler
+Diğer siteler
+Pornhub ana site olarak kalır ve her zaman etkindir. Diğer siteleri etkinleştirerek videolarını Ana Sayfa, Öneriler ve Aramada Pornhub ile adil şekilde karıştırın.
+Ana site
+Bağlantılar
+Geçici olarak sınırlı (%@ dk)
+Uygulama içi giriş
+Tarayıcı ile giriş
+%@ oturumu bu cihazda kapatılacak.
+Uygulama içi giriş %@ için kullanılamaz. Tarayıcı ile girişi kullanın.
+Giriş yalnızca Ayarlar'dan yapılır. Pornhub uygulama içi ve tarayıcı girişini sunar; diğer siteler tarayıcıyı kullanır.
+Kullanıcı adı veya e-posta
+Giriş yapılamadı. Bilgilerinizi kontrol edin.
+%@ sitesine giriş
+Tamam
+Sitede giriş yapın, ardından buraya dönüp «Tamam» düğmesine dokunun.
+Oturum algılanmadı. Sitedeki girişi tamamlayıp yeniden deneyin.
+%@ için oturum kaydedildi.
 """#,
         "ar": #"""
 \n%@ متاح على iPhone
@@ -9252,6 +9461,25 @@ Shortie
 المشاهدة مع السجل؟
 سيُفتح هذا الملف الشخصي في جلسة تصفح خاص جديدة: لن يُحفظ أي شيء. تبقى جلستك العادية كما هي.
 سيُفتح هذا الملف الشخصي في الوضع العادي مع سجل حسابك. ستُغلق جلسة التصفح الخاص الحالية وتُمسح.
+المواقع الشريكة
+المواقع المضمّنة
+مواقع أخرى
+يبقى Pornhub الموقع الرئيسي ونشطًا دائمًا. فعّل مواقع أخرى لمزج فيديوهاتها بعدل مع Pornhub في الرئيسية والاقتراحات والبحث.
+الموقع الرئيسي
+الاتصالات
+محدود مؤقتًا (%@ د)
+تسجيل الدخول داخل التطبيق
+تسجيل الدخول عبر المتصفح
+سيتم إغلاق جلسة %@ على هذا الجهاز.
+تسجيل الدخول داخل التطبيق غير متاح لـ %@. استخدم تسجيل الدخول عبر المتصفح.
+يتم تسجيل الدخول من الإعدادات فقط. يوفّر Pornhub تسجيل الدخول داخل التطبيق وعبر المتصفح؛ المواقع الأخرى تستخدم المتصفح.
+اسم المستخدم أو البريد الإلكتروني
+فشل تسجيل الدخول. تحقّق من بياناتك.
+تسجيل الدخول إلى %@
+تم
+سجّل الدخول على الموقع، ثم عُد إلى هنا واضغط «تم».
+لم يتم اكتشاف جلسة. أكمل تسجيل الدخول على الموقع ثم أعد المحاولة.
+تم حفظ الجلسة لـ %@.
 """#,
         "zh": #"""
 \n%@ 在 iPhone 上可用
@@ -9973,6 +10201,25 @@ Shortie
 带历史记录查看？
 此个人资料将在新的无痕会话中打开：不会保存任何内容。你的普通会话保持不变。
 此个人资料将在普通模式下打开，并显示你账户的历史记录。当前无痕会话将被关闭并清除。
+合作网站
+已启用网站
+其他网站
+Pornhub 仍是主站并始终启用。启用其他网站后，其视频会在首页、推荐和搜索中与 Pornhub 公平混合。
+主站
+登录连接
+暂时受限（%@ 分钟）
+应用内登录
+浏览器登录
+%@ 的会话将在此设备上关闭。
+%@ 不支持应用内登录。请使用浏览器登录。
+仅可在设置中登录。Pornhub 支持应用内和浏览器登录；其他网站使用浏览器登录。
+用户名或邮箱
+登录失败。请检查您的账号信息。
+登录 %@
+完成
+请在网站上登录，然后返回此处并点击“完成”。
+未检测到会话。请在网站上完成登录后重试。
+已保存 %@ 的会话。
 """#,
         "ja": #"""
 \n%@ は iPhone で利用可能です
@@ -10694,6 +10941,25 @@ Ko-fiで応援する
 履歴ありで表示しますか？
 このプロフィールは新しいシークレットセッションで開きます。何も保存されません。通常のセッションはそのままです。
 このプロフィールは通常モードで、アカウントの履歴とともに開きます。現在のシークレットセッションは閉じて削除されます。
+パートナーサイト
+有効なサイト
+他のサイト
+Pornhub はメインサイトとして常に有効です。他のサイトを有効にすると、ホーム、おすすめ、検索で Pornhub と公平に混ざります。
+メインサイト
+接続
+一時的に制限中（%@ 分）
+アプリでログイン
+ブラウザでログイン
+%@ のセッションはこの端末で閉じられます。
+%@ はアプリでログインできません。ブラウザでログインしてください。
+ログインは設定でのみ行えます。Pornhub はアプリとブラウザの両方に対応し、他のサイトはブラウザを使用します。
+ユーザー名またはメール
+ログインできません。情報を確認してください。
+%@ にログイン
+完了
+サイトでログインしてから、ここに戻って「完了」をタップしてください。
+セッションが見つかりません。サイトでログインを完了して再試行してください。
+%@ のセッションを保存しました。
 """#,
         "ko": #"""
 \niPhone에서 %@ 사용 가능
@@ -11415,6 +11681,25 @@ Ko-fi에서 후원하기
 기록과 함께 볼까요?
 이 프로필은 새 시크릿 세션에서 열립니다. 아무것도 저장되지 않으며 일반 세션은 그대로 유지됩니다.
 이 프로필은 일반 모드에서 계정 기록과 함께 열립니다. 현재 시크릿 세션은 닫히고 삭제됩니다.
+제휴 사이트
+포함된 사이트
+다른 사이트
+Pornhub는 기본 사이트이며 항상 활성화됩니다. 다른 사이트를 켜면 홈, 추천, 검색에서 Pornhub와 공평하게 섞입니다.
+기본 사이트
+연결
+일시적으로 제한됨(%@분)
+앱 내 로그인
+브라우저 로그인
+%@ 세션이 이 기기에서 종료됩니다.
+%@은(는) 앱 내 로그인을 지원하지 않습니다. 브라우저 로그인을 사용하세요.
+로그인은 설정에서만 가능합니다. Pornhub는 앱 내 및 브라우저 로그인을 지원하며 다른 사이트는 브라우저를 사용합니다.
+사용자 이름 또는 이메일
+로그인하지 못했습니다. 정보를 확인하세요.
+%@ 로그인
+완료
+사이트에서 로그인한 뒤 여기로 돌아와 «완료»를 누르세요.
+세션을 찾지 못했습니다. 사이트에서 로그인을 마치고 다시 시도하세요.
+%@ 세션을 저장했습니다.
 """#,
         "zh-Hant": #"""
 \n%@ 可在 iPhone 上使用
@@ -12136,6 +12421,25 @@ VPN 狀態
 附歷史紀錄檢視？
 此個人檔案將在新的無痕工作階段中開啟：不會儲存任何內容。您的正常工作階段保持不變。
 此個人檔案將在正常模式中開啟，並顯示您帳號的歷史紀錄。目前的無痕工作階段將被關閉並清除。
+合作網站
+已啟用網站
+其他網站
+Pornhub 仍是主站並始終啟用。啟用其他網站後，其影片會在首頁、推薦與搜尋中與 Pornhub 公平混合。
+主站
+登入連線
+暫時受限（%@ 分鐘）
+應用程式內登入
+瀏覽器登入
+%@ 的工作階段將在此裝置上關閉。
+%@ 不支援應用程式內登入。請使用瀏覽器登入。
+僅可在設定中登入。Pornhub 支援應用程式內與瀏覽器登入；其他網站使用瀏覽器登入。
+使用者名稱或電子郵件
+登入失敗。請檢查您的帳號資訊。
+登入 %@
+完成
+請在網站上登入，然後返回此處並點一下「完成」。
+未偵測到工作階段。請在網站上完成登入後重試。
+已儲存 %@ 的工作階段。
 """#,
         "pt-PT": #"""
 \n%@ disponível no iPhone
@@ -12857,6 +13161,25 @@ Ver em anónimo?
 Ver com histórico?
 Este perfil será aberto numa nova sessão anónima: nada será guardado. A sua sessão normal mantém-se intacta.
 Este perfil será aberto no modo normal, com o histórico da sua conta. A sessão anónima atual será fechada e apagada.
+Sites parceiros
+Sites incluídos
+Outros sites
+O Pornhub continua a ser o site principal e está sempre ativo. Ativa outros sites para misturar de forma justa os vídeos deles com o Pornhub em Início, Sugestões e Pesquisa.
+Site principal
+Ligações
+Temporariamente limitado (%@ min)
+Início de sessão nativo
+Início de sessão no navegador
+A sessão de %@ será fechada neste dispositivo.
+O início de sessão nativo não está disponível para %@. Utiliza o início de sessão no navegador.
+O início de sessão faz-se apenas nas Definições. O Pornhub oferece início de sessão nativo e no navegador; os outros sites usam o navegador.
+Utilizador ou e-mail
+Não foi possível iniciar sessão. Verifica as credenciais.
+Iniciar sessão em %@
+Concluído
+Inicia sessão no site, volta aqui e toca em «Concluído».
+Nenhuma sessão detetada. Termina o início de sessão no site e tenta novamente.
+Sessão guardada para %@.
 """#,
         "ca": #"""
 \n%@ disponible a l'iPhone
@@ -13578,6 +13901,25 @@ Veure en incògnit?
 Veure amb historial?
 Aquest perfil s'obrirà en una nova sessió d'incògnit: no es desarà res. La teva sessió normal queda intacta.
 Aquest perfil s'obrirà en mode normal, amb l'historial del teu compte. La sessió d'incògnit actual es tancarà i es purgarà.
+Llocs associats
+Llocs inclosos
+Altres llocs
+Pornhub continua sent el lloc principal i sempre està actiu. Activa altres llocs per barrejar equitativament els seus vídeos amb Pornhub a Inici, Suggeriments i Cerca.
+Lloc principal
+Connexions
+Limitat temporalment (%@ min)
+Inici de sessió natiu
+Inici de sessió al navegador
+La sessió de %@ es tancarà en aquest dispositiu.
+L'inici de sessió natiu no està disponible per a %@. Fes servir l'inici de sessió al navegador.
+L'inici de sessió només es fa als Ajustos. Pornhub ofereix inici de sessió natiu i al navegador; els altres llocs fan servir el navegador.
+Usuari o correu electrònic
+No s'ha pogut iniciar la sessió. Comprova les credencials.
+Inicia sessió a %@
+Fet
+Inicia sessió al lloc, torna aquí i toca «Fet».
+No s'ha detectat cap sessió. Acaba l'inici de sessió al lloc i torna-ho a provar.
+Sessió desada per a %@.
 """#,
         "sv": #"""
 \n%@ tillgängligt på iPhone
@@ -14299,6 +14641,25 @@ Visa i inkognito?
 Visa med historik?
 Den här profilen öppnas i en ny inkognito-session: inget sparas. Din vanliga session påverkas inte.
 Den här profilen öppnas i normalt läge med ditt kontos historik. Den aktuella inkognito-sessionen stängs och rensas.
+Partnersajter
+Inkluderade sajter
+Andra sajter
+Pornhub är fortfarande huvudsajten och alltid aktiv. Aktivera andra sajter för att blanda deras videor rättvist med Pornhub i Hem, Förslag och Sök.
+Huvudsajt
+Anslutningar
+Tillfälligt begränsad (%@ min)
+Inloggning i appen
+Inloggning via webbläsare
+Sessionen för %@ stängs på den här enheten.
+Inloggning i appen är inte tillgänglig för %@. Använd inloggning via webbläsare.
+Inloggning sker bara i Inställningar. Pornhub erbjuder inloggning i appen och via webbläsare; andra sajter använder webbläsaren.
+Användarnamn eller e-post
+Inloggningen misslyckades. Kontrollera uppgifterna.
+Logga in på %@
+Klart
+Logga in på sajten, kom tillbaka hit och tryck på ”Klart”.
+Ingen session hittades. Slutför inloggningen på sajten och försök igen.
+Sessionen har sparats för %@.
 """#,
         "da": #"""
 \n%@ tilgængelig på iPhone
@@ -15020,6 +15381,25 @@ Se i inkognito?
 Se med historik?
 Denne profil åbnes i en ny inkognito-session: Intet gemmes. Din normale session forbliver uændret.
 Denne profil åbnes i normal tilstand med din kontos historik. Den aktuelle inkognito-session lukkes og ryddes.
+Partnersider
+Inkluderede sider
+Andre sider
+Pornhub er stadig hovedsiden og altid aktiv. Aktivér andre sider for at blande deres videoer fair med Pornhub i Hjem, Forslag og Søgning.
+Hovedside
+Forbindelser
+Midlertidigt begrænset (%@ min)
+Login i appen
+Login via browser
+Sessionen for %@ lukkes på denne enhed.
+Login i appen er ikke tilgængelig for %@. Brug login via browser.
+Login sker kun i Indstillinger. Pornhub tilbyder login i appen og via browser; andre sider bruger browseren.
+Brugernavn eller e-mail
+Login mislykkedes. Kontrollér dine oplysninger.
+Log ind på %@
+Færdig
+Log ind på siden, kom tilbage hertil og tryk på »Færdig«.
+Ingen session fundet. Fuldfør login på siden, og prøv igen.
+Session gemt for %@.
 """#,
         "nb": #"""
 \n%@ tilgjengelig på iPhone
@@ -15741,6 +16121,25 @@ Se i inkognito?
 Se med historikk?
 Denne profilen åpnes i en ny inkognito-økt: ingenting lagres. Din vanlige økt forblir uendret.
 Denne profilen åpnes i normal modus med kontoens historikk. Den aktive inkognito-økten lukkes og tømmes.
+Partnersider
+Inkluderte sider
+Andre sider
+Pornhub er fortsatt hovedsiden og alltid aktiv. Aktiver andre sider for å blande videoene deres rettferdig med Pornhub i Hjem, Forslag og Søk.
+Hovedside
+Tilkoblinger
+Midlertidig begrenset (%@ min)
+Innlogging i appen
+Innlogging via nettleser
+Økten for %@ lukkes på denne enheten.
+Innlogging i appen er ikke tilgjengelig for %@. Bruk innlogging via nettleser.
+Innlogging skjer bare i Innstillinger. Pornhub tilbyr innlogging i appen og via nettleser; andre sider bruker nettleseren.
+Brukernavn eller e-post
+Innloggingen mislyktes. Sjekk opplysningene.
+Logg inn på %@
+Ferdig
+Logg inn på siden, kom tilbake hit og trykk på «Ferdig».
+Fant ingen økt. Fullfør innloggingen på siden og prøv igjen.
+Økten er lagret for %@.
 """#,
         "fi": #"""
 \n%@ saatavilla iPhonessa
@@ -16462,6 +16861,25 @@ Näytetäänkö incognitossa?
 Näytetäänkö historian kanssa?
 Tämä profiili avautuu uudessa incognito-istunnossa: mitään ei tallenneta. Normaali istuntosi pysyy ennallaan.
 Tämä profiili avautuu normaalitilassa tilisi historian kanssa. Nykyinen incognito-istunto suljetaan ja tyhjennetään.
+Kumppanisivustot
+Sisällytetyt sivustot
+Muut sivustot
+Pornhub on edelleen pääsivusto ja aina käytössä. Ota muita sivustoja käyttöön, jotta niiden videot sekoittuvat tasapuolisesti Pornhubin kanssa etusivulla, ehdotuksissa ja haussa.
+Pääsivusto
+Yhteydet
+Väliaikaisesti rajoitettu (%@ min)
+Kirjautuminen sovelluksessa
+Kirjautuminen selaimessa
+%@-istunto suljetaan tällä laitteella.
+Kirjautuminen sovelluksessa ei ole käytettävissä: %@. Käytä kirjautumista selaimessa.
+Kirjautuminen tapahtuu vain Asetuksissa. Pornhub tarjoaa kirjautumisen sovelluksessa ja selaimessa; muut sivustot käyttävät selainta.
+Käyttäjätunnus tai sähköposti
+Kirjautuminen epäonnistui. Tarkista tietosi.
+Kirjaudu palveluun %@
+Valmis
+Kirjaudu sivustolla, palaa tänne ja napauta ”Valmis”.
+Istuntoa ei havaittu. Viimeistele kirjautuminen sivustolla ja yritä uudelleen.
+Istunto tallennettu: %@.
 """#,
         "cs": #"""
 \n%@ k dispozici pro iPhone
@@ -17183,6 +17601,25 @@ Zobrazit v anonymním režimu?
 Zobrazit s historií?
 Tento profil se otevře v nové anonymní relaci: nic se neuloží. Vaše běžná relace zůstane nedotčena.
 Tento profil se otevře v běžném režimu s historií vašeho účtu. Aktuální anonymní relace bude zavřena a vymazána.
+Partnerské stránky
+Zahrnuté stránky
+Další stránky
+Pornhub zůstává hlavní stránkou a je vždy aktivní. Zapněte další stránky, aby se jejich videa férově míchala s Pornhubem na Domovské stránce, v Návrzích a Hledání.
+Hlavní stránka
+Připojení
+Dočasně omezeno (%@ min)
+Přihlášení v aplikaci
+Přihlášení v prohlížeči
+Relace %@ bude na tomto zařízení ukončena.
+Přihlášení v aplikaci není pro %@ dostupné. Použijte přihlášení v prohlížeči.
+Přihlašuje se pouze v Nastavení. Pornhub nabízí přihlášení v aplikaci i prohlížeči; ostatní stránky používají prohlížeč.
+Uživatelské jméno nebo e-mail
+Přihlášení se nezdařilo. Zkontrolujte údaje.
+Přihlásit se na %@
+Hotovo
+Přihlaste se na stránce, vraťte se sem a klepněte na „Hotovo“.
+Nebyla zjištěna žádná relace. Dokončete přihlášení na stránce a zkuste to znovu.
+Relace uložena pro %@.
 """#,
         "sk": #"""
 \n%@ k dispozícii pre iPhone
@@ -17904,6 +18341,25 @@ Zobraziť v inkognite?
 Zobraziť s históriou?
 Tento profil sa otvorí v novej inkognito relácii: nič sa neuloží. Vaša bežná relácia zostane nedotknutá.
 Tento profil sa otvorí v bežnom režime s históriou vášho účtu. Aktuálna inkognito relácia bude zatvorená a vymazaná.
+Partnerské stránky
+Zahrnuté stránky
+Ďalšie stránky
+Pornhub zostáva hlavnou stránkou a je vždy aktívny. Zapnite ďalšie stránky, aby sa ich videá férovo miešali s Pornhubom na Domovskej stránke, v Návrhoch a Hľadaní.
+Hlavná stránka
+Pripojenia
+Dočasne obmedzené (%@ min)
+Prihlásenie v aplikácii
+Prihlásenie v prehliadači
+Relácia %@ bude na tomto zariadení ukončená.
+Prihlásenie v aplikácii nie je pre %@ dostupné. Použite prihlásenie v prehliadači.
+Prihlasuje sa len v Nastaveniach. Pornhub ponúka prihlásenie v aplikácii aj prehliadači; ostatné stránky používajú prehliadač.
+Používateľské meno alebo e-mail
+Prihlásenie zlyhalo. Skontrolujte údaje.
+Prihlásiť sa na %@
+Hotovo
+Prihláste sa na stránke, vráťte sa sem a ťuknite na „Hotovo“.
+Nebola zistená žiadna relácia. Dokončite prihlásenie na stránke a skúste to znova.
+Relácia uložená pre %@.
 """#,
         "hr": #"""
 \n%@ dostupno na iPhoneu
@@ -18625,6 +19081,25 @@ Pogledati u anonimnom načinu?
 Pogledati s povijesti?
 Ovaj profil otvorit će se u novoj anonimnoj sesiji: ništa neće biti spremljeno. Vaša uobičajena sesija ostaje netaknuta.
 Ovaj profil otvorit će se u normalnom načinu s poviješću vašeg računa. Trenutna anonimna sesija bit će zatvorena i očišćena.
+Partnerske stranice
+Uključene stranice
+Druge stranice
+Pornhub ostaje glavna stranica i uvijek je aktivan. Uključite druge stranice kako bi se njihovi videozapisi ravnomjerno miješali s Pornhubom na Početnoj, u Prijedlozima i Pretrazi.
+Glavna stranica
+Veze
+Privremeno ograničeno (%@ min)
+Prijava u aplikaciji
+Prijava putem preglednika
+Sesija za %@ bit će zatvorena na ovom uređaju.
+Prijava u aplikaciji nije dostupna za %@. Koristite prijavu putem preglednika.
+Prijava je moguća samo u Postavkama. Pornhub nudi prijavu u aplikaciji i putem preglednika; druge stranice koriste preglednik.
+Korisničko ime ili e-pošta
+Prijava nije uspjela. Provjerite podatke.
+Prijavi se na %@
+Gotovo
+Prijavite se na stranici, vratite se ovamo i dodirnite „Gotovo”.
+Sesija nije otkrivena. Dovršite prijavu na stranici i pokušajte ponovno.
+Sesija je spremljena za %@.
 """#,
         "ro": #"""
 \n%@ disponibil pe iPhone
@@ -19346,6 +19821,25 @@ Vezi în incognito?
 Vezi cu istoric?
 Acest profil se va deschide într-o nouă sesiune incognito: nimic nu va fi salvat. Sesiunea ta normală rămâne neatinsă.
 Acest profil se va deschide în modul normal, cu istoricul contului tău. Sesiunea incognito actuală va fi închisă și ștearsă.
+Site-uri partenere
+Site-uri incluse
+Alte site-uri
+Pornhub rămâne site-ul principal și este întotdeauna activ. Activează alte site-uri pentru a amesteca echitabil videoclipurile lor cu Pornhub în Acasă, Sugestii și Căutare.
+Site principal
+Conexiuni
+Limitat temporar (%@ min)
+Autentificare nativă
+Autentificare prin browser
+Sesiunea %@ va fi închisă pe acest dispozitiv.
+Autentificarea nativă nu este disponibilă pentru %@. Folosește autentificarea prin browser.
+Autentificarea se face doar în Setări. Pornhub oferă autentificare nativă și prin browser; celelalte site-uri folosesc browserul.
+Nume de utilizator sau e-mail
+Autentificarea a eșuat. Verifică datele.
+Autentifică-te pe %@
+Gata
+Autentifică-te pe site, întoarce-te aici și atinge „Gata”.
+Nu s-a detectat nicio sesiune. Finalizează autentificarea pe site și încearcă din nou.
+Sesiune salvată pentru %@.
 """#,
         "hu": #"""
 \n%@ elérhető az iPhone-on
@@ -20067,6 +20561,25 @@ Megtekintés inkognitóban?
 Megtekintés előzményekkel?
 Ez a profil új inkognitó munkamenetben nyílik meg: semmi sem lesz mentve. A normál munkameneted érintetlen marad.
 Ez a profil normál módban nyílik meg, a fiókod előzményeivel. A jelenlegi inkognitó munkamenet bezárul és törlődik.
+Partners oldalak
+Tartalmazott oldalak
+További oldalak
+A Pornhub marad a fő oldal, és mindig aktív. Kapcsolj be további oldalakat, hogy videóik méltányosan keveredjenek a Pornhubbal a Kezdőlapon, a Javaslatokban és a Keresésben.
+Fő oldal
+Kapcsolatok
+Ideiglenesen korlátozva (%@ perc)
+Bejelentkezés az appban
+Bejelentkezés böngészőben
+A(z) %@ munkamenete bezárul ezen az eszközön.
+Az appon belüli bejelentkezés nem érhető el: %@. Használj böngészős bejelentkezést.
+Bejelentkezni csak a Beállításokban lehet. A Pornhub appos és böngészős bejelentkezést kínál; a többi oldal böngészőt használ.
+Felhasználónév vagy e-mail
+Sikertelen bejelentkezés. Ellenőrizd az adatokat.
+Bejelentkezés: %@
+Kész
+Jelentkezz be az oldalon, gyere vissza ide, és koppints a „Kész” gombra.
+Nem található munkamenet. Fejezd be a bejelentkezést az oldalon, és próbáld újra.
+Munkamenet mentve: %@.
 """#,
         "el": #"""
 \n%@ διαθέσιμο στο iPhone
@@ -20788,6 +21301,25 @@ Refresh Shorties
 Προβολή με ιστορικό;
 Αυτό το προφίλ θα ανοίξει σε νέα ανώνυμη συνεδρία: τίποτα δεν θα αποθηκευτεί. Η κανονική σας συνεδρία παραμένει ανέπαφη.
 Αυτό το προφίλ θα ανοίξει σε κανονική λειτουργία, με το ιστορικό του λογαριασμού σας. Η τρέχουσα ανώνυμη συνεδρία θα κλείσει και θα διαγραφεί.
+Συνεργαζόμενοι ιστότοποι
+Ιστότοποι που περιλαμβάνονται
+Άλλοι ιστότοποι
+Το Pornhub παραμένει ο κύριος ιστότοπος και είναι πάντα ενεργό. Ενεργοποιήστε άλλους ιστότοπους για δίκαιη ανάμειξη των βίντεό τους με το Pornhub στην Αρχική, στις Προτάσεις και στην Αναζήτηση.
+Κύριος ιστότοπος
+Συνδέσεις
+Προσωρινά περιορισμένο (%@ λεπ)
+Σύνδεση εντός εφαρμογής
+Σύνδεση μέσω προγράμματος περιήγησης
+Η συνεδρία του %@ θα κλείσει σε αυτή τη συσκευή.
+Η σύνδεση εντός εφαρμογής δεν είναι διαθέσιμη για %@. Χρησιμοποιήστε σύνδεση μέσω προγράμματος περιήγησης.
+Η σύνδεση γίνεται μόνο στις Ρυθμίσεις. Το Pornhub προσφέρει σύνδεση εντός εφαρμογής και μέσω προγράμματος περιήγησης· οι άλλοι ιστότοποι χρησιμοποιούν το πρόγραμμα περιήγησης.
+Όνομα χρήστη ή email
+Η σύνδεση απέτυχε. Ελέγξτε τα στοιχεία σας.
+Σύνδεση στο %@
+Τέλος
+Συνδεθείτε στον ιστότοπο, επιστρέψτε εδώ και πατήστε «Τέλος».
+Δεν εντοπίστηκε συνεδρία. Ολοκληρώστε τη σύνδεση στον ιστότοπο και δοκιμάστε ξανά.
+Η συνεδρία αποθηκεύτηκε για %@.
 """#,
         "he": #"""
 \n%@ זמין ב-iPhone
@@ -21509,6 +22041,25 @@ calcul'ette בודק ש-VPN חיצוני פעיל (Mullvad, NordVPN, Proton VPN,
 לצפות עם היסטוריה?
 הפרופיל הזה ייפתח בהפעלת גלישה פרטית חדשה: שום דבר לא יישמר. ההפעלה הרגילה שלך נשארת ללא שינוי.
 הפרופיל הזה ייפתח במצב רגיל, עם ההיסטוריה של החשבון שלך. הפעלת הגלישה הפרטית הנוכחית תיסגר ותנוקה.
+אתרים שותפים
+אתרים נכללים
+אתרים נוספים
+Pornhub נשאר האתר הראשי ותמיד פעיל. הפעל אתרים נוספים כדי לערבב את הסרטונים שלהם באופן הוגן עם Pornhub בבית, בהצעות ובחיפוש.
+אתר ראשי
+חיבורים
+מוגבל זמנית (%@ דק׳)
+התחברות מתוך האפליקציה
+התחברות דרך הדפדפן
+ההפעלה של %@ תיסגר במכשיר הזה.
+התחברות מתוך האפליקציה אינה זמינה עבור %@. השתמש בהתחברות דרך הדפדפן.
+ההתחברות מתבצעת רק בהגדרות. Pornhub מציע התחברות מתוך האפליקציה ודרך הדפדפן; אתרים אחרים משתמשים בדפדפן.
+שם משתמש או דוא״ל
+ההתחברות נכשלה. בדוק את הפרטים.
+התחברות אל %@
+סיום
+התחבר באתר, חזור לכאן והקש על «סיום».
+לא זוהתה הפעלה. השלם את ההתחברות באתר ונסה שוב.
+ההפעלה נשמרה עבור %@.
 """#,
         "hi": #"""
 \n%@ iPhone पर उपलब्ध है
@@ -22230,6 +22781,25 @@ Ko-fi पर मेरा समर्थन करें
 इतिहास के साथ देखें?
 यह प्रोफ़ाइल नए इनकॉग्निटो सत्र में खुलेगी: कुछ भी सेव नहीं होगा। आपका सामान्य सत्र अछूता रहेगा।
 यह प्रोफ़ाइल सामान्य मोड में आपके खाते के इतिहास के साथ खुलेगी। मौजूदा इनकॉग्निटो सत्र बंद और साफ़ कर दिया जाएगा।
+साझेदार साइटें
+शामिल साइटें
+अन्य साइटें
+Pornhub मुख्य साइट रहती है और हमेशा सक्रिय रहती है। अन्य साइटें सक्रिय करें ताकि उनके वीडियो होम, सुझाव और खोज में Pornhub के साथ निष्पक्ष रूप से मिलें।
+मुख्य साइट
+कनेक्शन
+अस्थायी रूप से सीमित (%@ मिनट)
+ऐप में साइन-इन
+ब्राउज़र से साइन-इन
+%@ का सत्र इस डिवाइस पर बंद हो जाएगा।
+%@ के लिए ऐप में साइन-इन उपलब्ध नहीं है। ब्राउज़र से साइन-इन करें।
+साइन-इन केवल सेटिंग्स में होता है। Pornhub ऐप और ब्राउज़र दोनों से साइन-इन देती है; अन्य साइटें ब्राउज़र का उपयोग करती हैं।
+उपयोगकर्ता नाम या ईमेल
+साइन-इन विफल। अपनी जानकारी जाँचें।
+%@ में साइन-इन करें
+हो गया
+साइट पर साइन-इन करें, फिर यहाँ वापस आकर «हो गया» दबाएँ।
+कोई सत्र नहीं मिला। साइट पर साइन-इन पूरा करें और फिर प्रयास करें।
+%@ के लिए सत्र सहेजा गया।
 """#,
         "th": #"""
 \n%@ พร้อมใช้งานบน iPhone
@@ -22951,6 +23521,25 @@ GitHub ของฉัน
 ดูพร้อมประวัติหรือไม่?
 โปรไฟล์นี้จะเปิดในเซสชันไม่ระบุตัวตนใหม่: จะไม่มีการบันทึกใดๆ เซสชันปกติของคุณยังคงเหมือนเดิม
 โปรไฟล์นี้จะเปิดในโหมดปกติพร้อมประวัติบัญชีของคุณ เซสชันไม่ระบุตัวตนปัจจุบันจะถูกปิดและล้างข้อมูล
+เว็บไซต์พันธมิตร
+เว็บไซต์ที่รวมอยู่
+เว็บไซต์อื่น
+Pornhub ยังคงเป็นเว็บไซต์หลักและเปิดใช้งานเสมอ เปิดเว็บไซต์อื่นเพื่อผสมวิดีโออย่างเป็นธรรมกับ Pornhub ในหน้าแรก คำแนะนำ และการค้นหา
+เว็บไซต์หลัก
+การเชื่อมต่อ
+จำกัดชั่วคราว (%@ นาที)
+ลงชื่อเข้าใช้ในแอป
+ลงชื่อเข้าใช้ผ่านเบราว์เซอร์
+เซสชันของ %@ จะถูกปิดบนอุปกรณ์นี้
+%@ ไม่รองรับการลงชื่อเข้าใช้ในแอป ใช้การลงชื่อเข้าใช้ผ่านเบราว์เซอร์
+ลงชื่อเข้าใช้ได้เฉพาะในการตั้งค่า Pornhub มีทั้งในแอปและผ่านเบราว์เซอร์ ส่วนเว็บไซต์อื่นใช้เบราว์เซอร์
+ชื่อผู้ใช้หรืออีเมล
+ลงชื่อเข้าใช้ไม่สำเร็จ ตรวจสอบข้อมูลของคุณ
+ลงชื่อเข้าใช้ %@
+เสร็จสิ้น
+ลงชื่อเข้าใช้บนเว็บไซต์ จากนั้นกลับมาที่นี่และแตะ «เสร็จสิ้น»
+ไม่พบเซสชัน ลงชื่อเข้าใช้บนเว็บไซต์ให้เสร็จแล้วลองอีกครั้ง
+บันทึกเซสชันสำหรับ %@ แล้ว
 """#,
         "vi": #"""
 \n%@ có sẵn trên iPhone
@@ -23672,6 +24261,25 @@ Xem ở chế độ ẩn danh?
 Xem kèm lịch sử?
 Hồ sơ này sẽ mở trong phiên ẩn danh mới: không có gì được lưu. Phiên thường của bạn vẫn giữ nguyên.
 Hồ sơ này sẽ mở ở chế độ thường, kèm lịch sử tài khoản của bạn. Phiên ẩn danh hiện tại sẽ bị đóng và xóa.
+Trang đối tác
+Trang đã bật
+Trang khác
+Pornhub vẫn là trang chính và luôn hoạt động. Bật các trang khác để trộn công bằng video của họ với Pornhub trong Trang chủ, Gợi ý và Tìm kiếm.
+Trang chính
+Kết nối
+Tạm thời bị giới hạn (%@ phút)
+Đăng nhập trong ứng dụng
+Đăng nhập qua trình duyệt
+Phiên của %@ sẽ bị đóng trên thiết bị này.
+%@ không hỗ trợ đăng nhập trong ứng dụng. Hãy dùng đăng nhập qua trình duyệt.
+Chỉ đăng nhập trong Cài đặt. Pornhub có đăng nhập trong ứng dụng và qua trình duyệt; các trang khác dùng trình duyệt.
+Tên người dùng hoặc email
+Đăng nhập thất bại. Kiểm tra thông tin.
+Đăng nhập %@
+Xong
+Đăng nhập trên trang, quay lại đây và chạm «Xong».
+Không phát hiện phiên. Hoàn tất đăng nhập trên trang rồi thử lại.
+Đã lưu phiên cho %@.
 """#,
         "id": #"""
 \n%@ tersedia di iPhone
@@ -24393,6 +25001,25 @@ Lihat dalam mode penyamaran?
 Lihat dengan riwayat?
 Profil ini akan dibuka dalam sesi penyamaran baru: tidak ada yang disimpan. Sesi normal Anda tetap utuh.
 Profil ini akan dibuka dalam mode normal, dengan riwayat akun Anda. Sesi penyamaran saat ini akan ditutup dan dihapus.
+Situs mitra
+Situs yang disertakan
+Situs lain
+Pornhub tetap menjadi situs utama dan selalu aktif. Aktifkan situs lain agar videonya tercampur adil dengan Pornhub di Beranda, Saran, dan Pencarian.
+Situs utama
+Koneksi
+Sementara dibatasi (%@ mnt)
+Login di aplikasi
+Login lewat browser
+Sesi %@ akan ditutup di perangkat ini.
+Login di aplikasi tidak tersedia untuk %@. Gunakan login lewat browser.
+Login hanya dilakukan di Pengaturan. Pornhub menyediakan login di aplikasi dan lewat browser; situs lain memakai browser.
+Nama pengguna atau email
+Gagal masuk. Periksa kredensial Anda.
+Masuk ke %@
+Selesai
+Masuk di situs, kembali ke sini, lalu ketuk «Selesai».
+Tidak ada sesi terdeteksi. Selesaikan login di situs lalu coba lagi.
+Sesi disimpan untuk %@.
 """#,
         "ms": #"""
 \n%@ tersedia pada iPhone
@@ -25114,6 +25741,25 @@ Lihat dalam mod inkognito?
 Lihat dengan sejarah?
 Profil ini akan dibuka dalam sesi inkognito baharu: tiada apa akan disimpan. Sesi biasa anda kekal tidak berubah.
 Profil ini akan dibuka dalam mod biasa, dengan sejarah akaun anda. Sesi inkognito semasa akan ditutup dan dipadam.
+Laman rakan
+Laman disertakan
+Laman lain
+Pornhub kekal sebagai laman utama dan sentiasa aktif. Aktifkan laman lain untuk mencampurkan video mereka secara adil dengan Pornhub dalam Utama, Cadangan dan Carian.
+Laman utama
+Sambungan
+Dihadkan sementara (%@ min)
+Log masuk dalam apl
+Log masuk melalui pelayar
+Sesi %@ akan ditutup pada peranti ini.
+Log masuk dalam apl tidak tersedia untuk %@. Gunakan log masuk melalui pelayar.
+Log masuk hanya dibuat dalam Tetapan. Pornhub menawarkan log masuk dalam apl dan melalui pelayar; laman lain menggunakan pelayar.
+Nama pengguna atau e-mel
+Log masuk gagal. Semak maklumat anda.
+Log masuk ke %@
+Selesai
+Log masuk di laman, kembali ke sini dan ketik «Selesai».
+Tiada sesi dikesan. Selesaikan log masuk di laman dan cuba lagi.
+Sesi disimpan untuk %@.
 """#
     ]
 }

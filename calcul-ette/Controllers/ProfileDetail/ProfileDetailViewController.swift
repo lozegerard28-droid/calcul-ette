@@ -49,6 +49,9 @@ private final class ProfileHeroHeaderReusableView: UICollectionReusableView {
 
     private let nameLabel = UILabel()
     private let verifiedIconView = UIImageView()
+    /// V5.0.0 : plateforme d'origine du profil (badge + nom).
+    private let platformBadge = PlatformBadgeView(platform: .pornhub, size: 22)
+    private let platformNameLabel = UILabel()
 
     private let statsCard = UIView()
     private let statsStack = UIStackView()
@@ -143,7 +146,12 @@ private final class ProfileHeroHeaderReusableView: UICollectionReusableView {
         awardBadgeLabel.text = "  🏆 Primé  "
         awardBadgeLabel.isHidden = true
 
-        let badgesStack = UIStackView(arrangedSubviews: [kindBadgeLabel, awardBadgeLabel])
+        platformNameLabel.translatesAutoresizingMaskIntoConstraints = false
+        platformNameLabel.font = .systemFont(ofSize: 12, weight: .semibold)
+        platformNameLabel.textColor = .secondaryLabel
+        platformNameLabel.numberOfLines = 1
+        platformNameLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        let badgesStack = UIStackView(arrangedSubviews: [platformBadge, platformNameLabel, kindBadgeLabel, awardBadgeLabel])
         badgesStack.translatesAutoresizingMaskIntoConstraints = false
         badgesStack.axis = .horizontal
         badgesStack.spacing = 6
@@ -320,6 +328,11 @@ private final class ProfileHeroHeaderReusableView: UICollectionReusableView {
 
         let resolvedName = vm.richMeta?.displayName ?? vm.profile.name
         nameLabel.text = resolvedName
+        let showPlatform = AppSettings.shared.multiSiteEnabled || vm.profile.platform != .pornhub
+        platformBadge.isHidden = !showPlatform
+        platformNameLabel.isHidden = !showPlatform
+        platformBadge.configure(platform: vm.profile.platform)
+        platformNameLabel.text = vm.profile.platform.displayName
         verifiedIconView.tintColor = accent
         verifiedIconView.isHidden = !(vm.richMeta?.isVerified ?? false)
         awardBadgeLabel.isHidden = !(vm.richMeta?.hasAward ?? false)

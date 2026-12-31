@@ -68,6 +68,20 @@ final class VideoCell: UICollectionViewCell {
         return v
     }()
 
+    /// V5.0.0 : badge de la plateforme d'origine (haut gauche de la miniature).
+    private let platformBadge: UIImageView = {
+        let iv = UIImageView()
+        iv.translatesAutoresizingMaskIntoConstraints = false
+        iv.contentMode = .scaleAspectFit
+        iv.isHidden = true
+        iv.isUserInteractionEnabled = false
+        iv.layer.shadowColor = UIColor.black.cgColor
+        iv.layer.shadowOpacity = 0.28
+        iv.layer.shadowRadius = 3
+        iv.layer.shadowOffset = CGSize(width: 0, height: 1)
+        return iv
+    }()
+
     private let containerView: UIView = {
         let v = UIView()
         v.translatesAutoresizingMaskIntoConstraints = false
@@ -166,6 +180,7 @@ final class VideoCell: UICollectionViewCell {
         containerView.addSubview(metaLabel)
         containerView.addSubview(progressBar)
         containerView.addSubview(offlineBadge)
+        containerView.addSubview(platformBadge)
 
         NSLayoutConstraint.activate([
             containerView.topAnchor.constraint(equalTo: contentView.topAnchor),
@@ -197,7 +212,12 @@ final class VideoCell: UICollectionViewCell {
             progressBar.bottomAnchor.constraint(equalTo: thumbnailView.bottomAnchor),
             progressBar.heightAnchor.constraint(equalToConstant: 3),
 
-            offlineBadge.leadingAnchor.constraint(equalTo: thumbnailView.leadingAnchor, constant: 6),
+            platformBadge.leadingAnchor.constraint(equalTo: thumbnailView.leadingAnchor, constant: 6),
+            platformBadge.topAnchor.constraint(equalTo: thumbnailView.topAnchor, constant: 6),
+            platformBadge.widthAnchor.constraint(equalToConstant: 22),
+            platformBadge.heightAnchor.constraint(equalToConstant: 22),
+
+            offlineBadge.leadingAnchor.constraint(equalTo: thumbnailView.leadingAnchor, constant: 34),
             offlineBadge.topAnchor.constraint(equalTo: thumbnailView.topAnchor, constant: 6),
 
             titleLabel.topAnchor.constraint(equalTo: thumbnailView.bottomAnchor, constant: 7),
@@ -236,6 +256,8 @@ final class VideoCell: UICollectionViewCell {
         metaLabel.text = nil
         progressBar.isHidden = true
         offlineBadge.isHidden = true
+        platformBadge.image = nil
+        platformBadge.isHidden = true
         contentView.transform = .identity
     }
 
@@ -272,6 +294,9 @@ final class VideoCell: UICollectionViewCell {
 
     func configure(with video: Video) {
         applyThemeColors()
+        let showPlatform = AppSettings.shared.multiSiteEnabled || video.platform != .pornhub
+        platformBadge.isHidden = !showPlatform
+        platformBadge.image = showPlatform ? PlatformBadgeRenderer.image(for: video.platform, size: 22) : nil
         ratingBadge.backgroundColor = ThemeManager.shared.accentBackgroundColor.withAlphaComponent(0.90)
         TitleTranslator.shared.apply(video.title ?? "Vidéo", to: titleLabel)
 
@@ -330,7 +355,7 @@ final class VideoCell: UICollectionViewCell {
         if let duration = video.duration { accessibilityValue = "Durée \(duration)" }
 
         // V41 : progression & hors ligne
-        if let f = PlaybackPositionStore.shared.fraction(for: video.videoID) {
+        if let f = PlaybackPositionStore.shared.fraction(for: video.globalID) {
             progressBar.fraction = CGFloat(f)
             progressBar.isHidden = false
             // Évite que la barre chevauche les pastilles

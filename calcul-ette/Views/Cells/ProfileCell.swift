@@ -36,6 +36,16 @@ final class ProfileCell: UICollectionViewCell {
         return iv
     }()
 
+    /// V5.0.0 : badge de la plateforme d'origine (coin haut gauche de la carte).
+    private let platformBadge: UIImageView = {
+        let iv = UIImageView()
+        iv.translatesAutoresizingMaskIntoConstraints = false
+        iv.contentMode = .scaleAspectFit
+        iv.isHidden = true
+        iv.isUserInteractionEnabled = false
+        return iv
+    }()
+
     private let nameLabel: UILabel = {
         let l = UILabel()
         l.translatesAutoresizingMaskIntoConstraints = false
@@ -60,6 +70,7 @@ final class ProfileCell: UICollectionViewCell {
         super.init(frame: frame)
         contentView.addSubview(containerView)
         containerView.addSubview(avatarView)
+        containerView.addSubview(platformBadge)
         containerView.addSubview(nameLabel)
         containerView.addSubview(metaLabel)
 
@@ -73,6 +84,11 @@ final class ProfileCell: UICollectionViewCell {
             avatarView.centerXAnchor.constraint(equalTo: containerView.centerXAnchor),
             avatarView.widthAnchor.constraint(equalTo: containerView.widthAnchor, multiplier: 0.68),
             avatarView.heightAnchor.constraint(equalTo: avatarView.widthAnchor),
+
+            platformBadge.leadingAnchor.constraint(equalTo: containerView.leadingAnchor, constant: 7),
+            platformBadge.topAnchor.constraint(equalTo: containerView.topAnchor, constant: 7),
+            platformBadge.widthAnchor.constraint(equalToConstant: 20),
+            platformBadge.heightAnchor.constraint(equalToConstant: 20),
 
             nameLabel.topAnchor.constraint(equalTo: avatarView.bottomAnchor, constant: 8),
             nameLabel.leadingAnchor.constraint(equalTo: containerView.leadingAnchor, constant: 6),
@@ -99,6 +115,8 @@ final class ProfileCell: UICollectionViewCell {
         super.prepareForReuse()
         avatarView.cancelImageLoad()
         avatarView.image = nil
+        platformBadge.image = nil
+        platformBadge.isHidden = true
         nameLabel.text = nil
         metaLabel.text = nil
         contentView.transform = .identity
@@ -137,6 +155,9 @@ final class ProfileCell: UICollectionViewCell {
 
     func configure(with profile: ProfileResult, kind: ProfileKind) {
         applyThemeColors()
+        let showPlatform = AppSettings.shared.multiSiteEnabled || profile.platform != .pornhub
+        platformBadge.isHidden = !showPlatform
+        platformBadge.image = showPlatform ? PlatformBadgeRenderer.image(for: profile.platform, size: 20) : nil
         nameLabel.text = profile.name
         var meta: [String] = []
         if let c = profile.videoCountText, !c.isEmpty { meta.append(c) }

@@ -26,7 +26,7 @@ final class UserBookmarks {
 
     func saveVideoToBookmark(video: Video) {
         var videos = getSavedVideos()
-        if !videos.contains(where: { $0.videoID == video.videoID }) {
+        if !videos.contains(where: { $0.globalID == video.globalID }) {
             videos.insert(video, at: 0)
             persist(videos)
         }
@@ -34,12 +34,12 @@ final class UserBookmarks {
 
     func removeVideoBookmark(video: Video) {
         var videos = getSavedVideos()
-        videos.removeAll { $0.videoID == video.videoID }
+        videos.removeAll { $0.globalID == video.globalID }
         persist(videos)
     }
 
     func checkVideoBookmarksContain(_ video: Video) -> Bool {
-        getSavedVideos().contains { $0.videoID == video.videoID }
+        getSavedVideos().contains { $0.globalID == video.globalID }
     }
 
     func getSavedVideos() -> [Video] {
@@ -61,9 +61,9 @@ final class UserBookmarks {
         // V4.6.17 Incognito : aucun historique de visionnage local (rien n'est écrit).
         guard !IncognitoManager.shared.isActive else { return }
         // V4.6.19 : revoir une vidéo supprimée de l'historique la fait réapparaître.
-        removeHiddenHistoryIDs([video.videoID])
+        removeHiddenHistoryIDs([video.globalID, video.videoID])
         var list = getWatchedVideos()
-        list.removeAll { $0.videoID == video.videoID }
+        list.removeAll { $0.globalID == video.globalID }
         list.insert(video, at: 0)
         if list.count > maxHistoryCount {
             list = Array(list.prefix(maxHistoryCount))
@@ -85,7 +85,8 @@ final class UserBookmarks {
     /// V4.6.19 : supprime tout l'historique local et masque aussi les entrées du compte
     /// déjà supprimées (pour qu'elles ne réapparaissent pas si le serveur les renvoie).
     func clearWatchedVideos(hiding ids: [String] = []) {
-        let localIDs = getWatchedVideos().map { $0.videoID }
+        let local = getWatchedVideos()
+        let localIDs = local.flatMap { [$0.globalID, $0.videoID] }
         let all = Set(localIDs + ids).filter { !$0.isEmpty }
         if !all.isEmpty { addHiddenHistoryIDs(Array(all)) }
         UserDefaults.standard.removeObject(forKey: historyKey)
@@ -98,7 +99,20 @@ final class UserBookmarks {
 
     func removeWatchedVideo(_ video: Video) {
         guard !video.videoID.isEmpty else { return }
-        removeWatchedVideo(id: video.videoID)
+        var list = getWatchedVideos()
+        let before = list.count
+        list.removeAll { $0.globalID == video.globalID || $0.videoID == video.videoID }
+        if list.isEmpty {
+            UserDefaults.standard.removeObject(forKey: historyKey)
+        } else if let data = try? JSONEncoder().encode(list) {
+            UserDefaults.standard.set(data, forKey: historyKey)
+        }
+        addHiddenHistoryIDs([video.globalID, video.videoID])
+        if list.count != before {
+            DispatchQueue.main.async {
+                NotificationCenter.default.post(name: .didUpdateWatchHistory, object: nil)
+            }
+        }
     }
 
     /// Supprime une vidéo de l'historique local (et la masque localement si le
@@ -107,13 +121,15 @@ final class UserBookmarks {
         guard !id.isEmpty else { return }
         var list = getWatchedVideos()
         let before = list.count
-        list.removeAll { $0.videoID == id }
+        list.removeAll { $0.videoID == id || $0.globalID == id }
         if list.isEmpty {
             UserDefaults.standard.removeObject(forKey: historyKey)
         } else if let data = try? JSONEncoder().encode(list) {
             UserDefaults.standard.set(data, forKey: historyKey)
         }
-        addHiddenHistoryIDs([id])
+        var hidden = [id]
+        if id.hasPrefix("pornhub:") { hidden.append(String(id.dropFirst("pornhub:".count))) }
+        addHiddenHistoryIDs(hidden)
         if list.count != before {
             DispatchQueue.main.async {
                 NotificationCenter.default.post(name: .didUpdateWatchHistory, object: nil)
@@ -122,13 +138,16 @@ final class UserBookmarks {
     }
 
     func isHistoryHidden(id: String) -> Bool {
-        hiddenHistoryIDs().contains(id)
+        let hidden = hiddenHistoryIDs()
+        if hidden.contains(id) { return true }
+        if id.hasPrefix("pornhub:") { return hidden.contains(String(id.dropFirst("pornhub:".count))) }
+        return false
     }
 
     func filterHiddenHistory(_ videos: [Video]) -> [Video] {
         let hidden = hiddenHistoryIDs()
         guard !hidden.isEmpty else { return videos }
-        return videos.filter { !hidden.contains($0.videoID) }
+        return videos.filter { !hidden.contains($0.globalID) && !hidden.contains($0.videoID) }
     }
 
     private func hiddenHistoryIDs() -> Set<String> {
@@ -153,7 +172,7 @@ final class UserBookmarks {
 
     func saveStarToBookmark(star: ProfileResult) {
         var stars = getSavedStars()
-        if !stars.contains(where: { $0.id == star.id }) {
+        if !stars.contains(where: { $0.globalID == star.globalID }) {
             stars.append(star)
             persistStars(stars)
         }
@@ -161,12 +180,12 @@ final class UserBookmarks {
 
     func removeStarBookmark(star: ProfileResult) {
         var stars = getSavedStars()
-        stars.removeAll { $0.id == star.id }
+        stars.removeAll { $0.globalID == star.globalID }
         persistStars(stars)
     }
 
     func checkStarBookmarksContain(_ star: ProfileResult) -> Bool {
-        getSavedStars().contains { $0.id == star.id }
+        getSavedStars().contains { $0.globalID == star.globalID }
     }
 
     func getSavedStars() -> [ProfileResult] {

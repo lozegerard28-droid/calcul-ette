@@ -76,6 +76,9 @@
 		A10000000000000000000039 = {isa = PBXBuildFile; fileRef = B10000000000000000000039; };
 		A1000000000000000000003A = {isa = PBXBuildFile; fileRef = B1000000000000000000003A; };
 		A1000000000000000000003B = {isa = PBXBuildFile; fileRef = B1000000000000000000003B; };
+		A1000000000000000000003C = {isa = PBXBuildFile; fileRef = B1000000000000000000003C; };
+		A1000000000000000000003D = {isa = PBXBuildFile; fileRef = B1000000000000000000003D; };
+		A1000000000000000000003E = {isa = PBXBuildFile; fileRef = B1000000000000000000003E; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -150,6 +153,9 @@
 		B10000000000000000000039 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EpornerProvider.swift; sourceTree = "<group>"; };
 		B1000000000000000000003A = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MultiSourceService.swift; sourceTree = "<group>"; };
 		B1000000000000000000003B = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlatformBadgeView.swift; sourceTree = "<group>"; };
+		B1000000000000000000003C = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SourcesSettingsViewController.swift; sourceTree = "<group>"; };
+		B1000000000000000000003D = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlatformNativeLoginViewController.swift; sourceTree = "<group>"; };
+		B1000000000000000000003E = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlatformWebLoginViewController.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -325,6 +331,8 @@
 				E72617742126FD8D56C38157,
 				61602B9AFFCACA3444055F90,
 				B1000000000000000000002B,
+				B1000000000000000000003D,
+				B1000000000000000000003E,
 			);
 			path = Account;
 			sourceTree = "<group>";
@@ -410,6 +418,7 @@
 			children = (
 				B1000000000000000000000A,
 				E4A5C0DE00000000000001B2,
+				B1000000000000000000003C,
 			);
 			path = Settings;
 			sourceTree = "<group>";
@@ -585,6 +594,9 @@
 				A10000000000000000000039,
 				A1000000000000000000003A,
 				A1000000000000000000003B,
+				A1000000000000000000003C,
+				A1000000000000000000003D,
+				A1000000000000000000003E,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

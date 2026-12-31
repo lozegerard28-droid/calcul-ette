@@ -47,6 +47,10 @@ final class VideoDetailViewController: UIViewController {
     private let bodyStack = UIStackView()
     private let titleLabel = UILabel()
     private let metaLabel = UILabel()
+    /// V5.0.0 : plateforme d'origine de la vidéo (badge + nom, au-dessus du titre).
+    private let platformBadge = PlatformBadgeView(platform: .pornhub, size: 22)
+    private let platformNameLabel = UILabel()
+    private let platformRow = UIStackView()
 
     // V36: Native Creator / Uploader card with direct Subscribe button
     private let uploaderCard = UIView()
@@ -297,6 +301,18 @@ final class VideoDetailViewController: UIViewController {
         detailLabel.numberOfLines = 0
         detailLabel.textColor = .secondaryLabel
 
+        // V5.0.0 : ligne plateforme (badge + nom) au-dessus du titre.
+        platformNameLabel.font = .systemFont(ofSize: 12.5, weight: .semibold)
+        platformNameLabel.textColor = .secondaryLabel
+        platformNameLabel.numberOfLines = 1
+        platformRow.axis = .horizontal
+        platformRow.spacing = 6
+        platformRow.alignment = .center
+        platformRow.addArrangedSubview(platformBadge)
+        platformRow.addArrangedSubview(platformNameLabel)
+        platformRow.addArrangedSubview(UIView())
+        bodyStack.addArrangedSubview(platformRow)
+        bodyStack.setCustomSpacing(4, after: platformRow)
         bodyStack.addArrangedSubview(titleLabel)
         bodyStack.setCustomSpacing(6, after: titleLabel)
         bodyStack.addArrangedSubview(metaLabel)
@@ -572,6 +588,10 @@ final class VideoDetailViewController: UIViewController {
 
     private func fill(with v: Video) {
         TitleTranslator.shared.apply((v.title?.isEmpty == false ? v.title : video.title) ?? "Vidéo", to: titleLabel)
+        let showPlatform = AppSettings.shared.multiSiteEnabled || currentVideo.platform != .pornhub
+        platformRow.isHidden = !showPlatform
+        platformBadge.configure(platform: currentVideo.platform)
+        platformNameLabel.text = currentVideo.platform.displayName
 
         let effectiveDuration = (v.duration?.isEmpty == false ? v.duration : video.duration)?.trimmingCharacters(in: .whitespacesAndNewlines)
         if let d = effectiveDuration, !d.isEmpty {
@@ -615,6 +635,13 @@ final class VideoDetailViewController: UIViewController {
     private func rebuildStarChips(with v: Video) {
         let accent = ThemeManager.shared.accentColor
         starsStack.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        // V5.0.0 : les stars / profils cliquables sont propres à Pornhub.
+        guard currentVideo.platform == .pornhub else {
+            starsScrollView.isHidden = true
+            castHeaderLabel.isHidden = true
+            castStack.isHidden = true
+            return
+        }
 
         var resolvedProfiles: [ProfileResult] = []
         var seenSlugs = Set<String>()
@@ -765,6 +792,7 @@ final class VideoDetailViewController: UIViewController {
             return
         }
         uploaderCard.isHidden = false
+        uploaderSubscribeButton.isHidden = currentVideo.platform != .pornhub
         uploaderNameLabel.text = up.name
         uploaderTapArea.accessibilityLabel = "Ouvrir le profil de \(up.name)"
 
@@ -921,6 +949,21 @@ final class VideoDetailViewController: UIViewController {
         let id = currentVideo.videoID
         guard !id.isEmpty else { return }
 
+        // V5.0.0 : pour un site partenaire, on demande le détail au provider de sa
+        // plateforme (aucun appel au compte Pornhub, aucune fuite de session).
+        if currentVideo.platform != .pornhub {
+            let v = currentVideo
+            Task { [weak self] in
+                let detail = try? await PlatformRegistry.shared.provider(for: v.platform).videoDetail(id: v.videoID, platformURL: v.url)
+                await MainActor.run { [weak self] in
+                    guard let self = self else { return }
+                    if let detail = detail { self.detailedVideo = detail }
+                    self.fill(with: self.currentVideo)
+                }
+            }
+            return
+        }
+
         Task { [weak self] in
             async let detailTask = try? ModernAPIService.shared.videoDetail(id: id)
             async let stateTask = ModernAPIService.shared.videoWatchState(viewKey: id)
@@ -962,7 +1005,7 @@ final class VideoDetailViewController: UIViewController {
         let accent = ThemeManager.shared.accentColor
         let v = currentVideo
         let isFav: Bool
-        if AccountSession.shared.isLoggedIn, let srv = serverFavouriteState {
+        if v.platform == .pornhub, AccountSession.shared.isLoggedIn, let srv = serverFavouriteState {
             isFav = srv
         } else {
             isFav = UserBookmarks.shared.checkVideoBookmarksContain(v)
@@ -977,7 +1020,7 @@ final class VideoDetailViewController: UIViewController {
 
     private func updateButtonColors() {
         let accent = ThemeManager.shared.accentColor
-        let loggedIn = AccountSession.shared.isLoggedIn
+        let loggedIn = AccountSession.shared.isLoggedIn && currentVideo.platform == .pornhub
         var sCfg = saveButton.configuration
         sCfg?.title = loggedIn ? "Playlist" : "Enregistrer"
         sCfg?.image = UIImage(systemName: loggedIn ? "list.bullet.rectangle" : "bookmark")
@@ -1078,10 +1121,10 @@ final class VideoDetailViewController: UIViewController {
         let v = currentVideo
 
         // V41 : vidéo téléchargée → lecture hors ligne immédiate (aucun réseau)
-        if let local = OfflineDownloadManager.shared.localPlaybackURL(for: v.videoID) {
+        if let local = OfflineDownloadManager.shared.localPlaybackURL(for: v.videoID), v.platform == .pornhub {
             UserBookmarks.shared.recordWatchedVideo(v)
             let controller = NativeVideoPlayerViewController(offlineURL: local)
-            controller.videoID = v.videoID
+            controller.videoID = v.globalID
             controller.allowResume = !fromBeginning
             configureCamera(on: controller)
             controller.onFailure = { [weak self] message in
@@ -1100,21 +1143,41 @@ final class VideoDetailViewController: UIViewController {
 
         Task { [weak self] in
             guard let self = self else { return }
-            let resolution = await ModernAPIService.shared.resolveStream(id: v.videoID)
-            await MainActor.run {
-                var cfg = self.playButton.configuration
-                cfg?.showsActivityIndicator = false
-                self.playButton.configuration = cfg
-                self.playButton.isEnabled = true
-                self.restartButton.isEnabled = true
+            if v.platform == .pornhub {
+                let resolution = await ModernAPIService.shared.resolveStream(id: v.videoID)
+                await MainActor.run {
+                    var cfg = self.playButton.configuration
+                    cfg?.showsActivityIndicator = false
+                    self.playButton.configuration = cfg
+                    self.playButton.isEnabled = true
+                    self.restartButton.isEnabled = true
 
-                if !resolution.candidates.isEmpty {
-                    // V39: ONLY record Watch History when the user actually launches playback!
-                    UserBookmarks.shared.recordWatchedVideo(v)
-                    self.presentNativePlayer(candidates: resolution.candidates)
-                } else {
-                    self.pendingRecordMode = nil
-                    self.showPlaybackError("Impossible de récupérer le flux vidéo. \(resolution.detail)")
+                    if !resolution.candidates.isEmpty {
+                        // V39: ONLY record Watch History when the user actually launches playback!
+                        UserBookmarks.shared.recordWatchedVideo(v)
+                        self.presentNativePlayer(candidates: resolution.candidates)
+                    } else {
+                        self.pendingRecordMode = nil
+                        self.showPlaybackError("Impossible de récupérer le flux vidéo. \(resolution.detail)")
+                    }
+                }
+            } else {
+                // V5.0.0 : flux du site partenaire (mp4 / HLS) via son provider.
+                let streams = await MultiSourceService.shared.fetchStreams(video: v)
+                await MainActor.run {
+                    var cfg = self.playButton.configuration
+                    cfg?.showsActivityIndicator = false
+                    self.playButton.configuration = cfg
+                    self.playButton.isEnabled = true
+                    self.restartButton.isEnabled = true
+
+                    if !streams.isEmpty {
+                        UserBookmarks.shared.recordWatchedVideo(v)
+                        self.presentPlatformPlayer(streams: streams)
+                    } else {
+                        self.pendingRecordMode = nil
+                        self.showPlaybackError("Impossible de récupérer le flux vidéo. \(v.platform.displayName)")
+                    }
                 }
             }
         }
@@ -1122,7 +1185,36 @@ final class VideoDetailViewController: UIViewController {
 
     private func presentNativePlayer(candidates: [ModernAPIService.StreamCandidate]) {
         let controller = NativeVideoPlayerViewController(candidates: candidates)
-        controller.videoID = currentVideo.videoID
+        controller.videoID = currentVideo.globalID
+        controller.allowResume = !pendingFromBeginning
+        configureCamera(on: controller)
+        pendingFromBeginning = false
+        controller.onFailure = { [weak self] message in
+            self?.showPlaybackError(message)
+        }
+        present(controller, animated: true)
+    }
+
+    /// V5.0.0 : lecture d'un flux d'un site partenaire (mp4 direct ou HLS avec en-têtes).
+    private func presentPlatformPlayer(streams: [StreamOption]) {
+        let platform = currentVideo.platform
+        let defaultReferer = currentVideo.url ?? (platform.baseURL + "/")
+        let candidates: [ModernAPIService.StreamCandidate] = streams.map { stream in
+            var referer = stream.headers["Referer"] ?? stream.headers["referer"] ?? defaultReferer
+            if referer.isEmpty { referer = platform.baseURL + "/" }
+            return ModernAPIService.StreamCandidate(
+                url: stream.url,
+                source: stream.kind == .hls ? "hls" : "mp4",
+                detail: stream.quality.isEmpty ? platform.displayName : stream.quality,
+                referer: referer
+            )
+        }
+        guard !candidates.isEmpty else {
+            showPlaybackError("Flux vidéo indisponible.")
+            return
+        }
+        let controller = NativeVideoPlayerViewController(candidates: candidates)
+        controller.videoID = currentVideo.globalID
         controller.allowResume = !pendingFromBeginning
         configureCamera(on: controller)
         pendingFromBeginning = false
@@ -1144,11 +1236,11 @@ final class VideoDetailViewController: UIViewController {
         present(alert, animated: true)
     }
 
-    @objc private func onSaveTap() {
+    @objc     private func onSaveTap() {
         ThemeManager.shared.haptic()
         let v = currentVideo
 
-        if AccountSession.shared.isLoggedIn {
+        if currentVideo.platform == .pornhub, AccountSession.shared.isLoggedIn {
             let picker = PlaylistPickerViewController_V34()
             picker.video = v
             picker.onCompleted = { [weak self] msg in
@@ -1169,7 +1261,7 @@ final class VideoDetailViewController: UIViewController {
     @objc private func onBookmarkTap() {
         ThemeManager.shared.haptic()
         let v = currentVideo
-        guard AccountSession.shared.isLoggedIn else {
+        guard v.platform == .pornhub, AccountSession.shared.isLoggedIn else {
             toggleLocalSave(v)
             return
         }
@@ -1240,8 +1332,8 @@ final class VideoDetailViewController: UIViewController {
         let id = v.videoID
         let accent = ThemeManager.shared.accentColor
         let mgr = OfflineDownloadManager.shared
-        let offline = mgr.isDownloaded(id)
-        let resume = AppSettings.shared.autoResumePlayback ? PlaybackPositionStore.shared.resumePosition(for: id) : nil
+        let offline = v.platform == .pornhub && mgr.isDownloaded(id)
+        let resume = AppSettings.shared.autoResumePlayback ? PlaybackPositionStore.shared.resumePosition(for: v.globalID) : nil
 
         // Bouton Lire
         var pCfg = playButton.configuration
@@ -1266,7 +1358,7 @@ final class VideoDetailViewController: UIViewController {
         playButton.menu = makePlayMenu()
 
         // Barre de progression sur la miniature
-        if let f = PlaybackPositionStore.shared.fraction(for: id) {
+        if let f = PlaybackPositionStore.shared.fraction(for: v.globalID) {
             heroProgress.isHidden = false
             heroProgress.fraction = CGFloat(f)
         } else {
@@ -1348,6 +1440,9 @@ final class VideoDetailViewController: UIViewController {
         downloadButton.configuration = cfg
         downloadButton.menu = menuActions.isEmpty ? nil : UIMenu(children: menuActions)
         downloadButton.showsMenuAsPrimaryAction = false
+        // V5.0.0 : le téléchargement hors ligne est réservé à Pornhub.
+        downloadButton.isHidden = v.platform != .pornhub
+        downloadButton.isEnabled = v.platform == .pornhub
     }
 
     private func cancelAction(_ id: String) -> UIAction {

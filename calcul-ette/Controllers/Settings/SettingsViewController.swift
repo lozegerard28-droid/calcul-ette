@@ -1373,10 +1373,26 @@ final class SettingsViewController_V37: UIViewController {
         let appearance = SectionModel(id: .appearance, header: "Apparence & réseau", footer: nil,
                                       rows: [submenuRow(.appearance), submenuRow(.vpn)])
         let account = SectionModel(id: .account, header: "Compte & données", footer: nil,
-                                   rows: [submenuRow(.account), submenuRow(.storage)])
+                                   rows: [submenuRow(.account), sourcesRow(), submenuRow(.storage)])
         let app = SectionModel(id: .update, header: "Application", footer: nil,
                                rows: [submenuRow(.update), submenuRow(.about)])
         return [privacy, content, appearance, account, app]
+    }
+
+    /// V5.0.0 : accès au sous-menu « Sites partenaires » (sites inclus + connexions).
+    private func sourcesRow() -> RowItem {
+        let names = PlatformRegistry.shared.enabledPlatforms.map { $0.displayName }.joined(separator: " · ")
+        return RowItem(
+            id: "sources_partners",
+            title: "Sites partenaires",
+            subtitle: nil,
+            symbol: "square.grid.2x2.fill",
+            badgeColor: .systemPurple,
+            kind: .valueNavigation(detail: names) { [weak self] in
+                ThemeManager.shared.haptic()
+                self?.navigationController?.pushViewController(SourcesSettingsViewController(), animated: true)
+            }
+        )
     }
 
     private func submenuTitle(for id: SectionID) -> String {

@@ -337,7 +337,7 @@ final class SuggestionsViewController: UIViewController {
 
         dataSource = UICollectionViewDiffableDataSource<Int, String>(collectionView: collectionView) { [weak self] cv, ip, id in
             let cell = cv.dequeueReusableCell(withReuseIdentifier: SuggestionCardCell.reuseID, for: ip) as! SuggestionCardCell
-            if let v = self?.videos.first(where: { $0.videoID == id }) {
+            if let v = self?.videos.first(where: { $0.globalID == id || $0.videoID == id }) {
                 cell.configure(with: v)
             }
             return cell
@@ -527,7 +527,18 @@ final class SuggestionsViewController: UIViewController {
 
         Task { [weak self] in
             do {
-                let fetched = try await ModernAPIService.shared.fetchRecommendationsPage(mode: mode, page: targetPage)
+                // V5.0.0 : en multi-sites, chaque flux est un mix équitable de tous les
+                // sites activés (Pornhub + sites cochés). Sinon comportement historique.
+                let multiActive = AppSettings.shared.multiSiteEnabled && !PlatformRegistry.shared.extraPlatforms.isEmpty
+                let fetched: [Video]
+                var serverHasMore: Bool? = nil
+                if multiActive {
+                    let pageResult = await MultiSourceService.shared.recommendations(mode: mode, page: targetPage)
+                    fetched = pageResult.items
+                    serverHasMore = pageResult.hasMore
+                } else {
+                    fetched = try await ModernAPIService.shared.fetchRecommendationsPage(mode: mode, page: targetPage)
+                }
                 await MainActor.run { [weak self] in
                     guard let self = self, self.loadGeneration == reqGen else { return }
                     self.isLoading = false
@@ -535,7 +546,7 @@ final class SuggestionsViewController: UIViewController {
 
                     var unique: [Video] = []
                     for v in fetched where !v.videoID.isEmpty {
-                        if self.seenIDs.insert(v.videoID).inserted {
+                        if self.seenIDs.insert(v.globalID).inserted {
                             unique.append(v)
                         }
                     }
@@ -544,8 +555,13 @@ final class SuggestionsViewController: UIViewController {
                         self.consecutiveEmptyHops = 0
                         self.videos.append(contentsOf: unique)
                         self.page = targetPage + 1
-                        self.reachedEnd = false
-                        self.footerState = .idle
+                        if let more = serverHasMore, !more {
+                            self.reachedEnd = true
+                            self.footerState = .hidden
+                        } else {
+                            self.reachedEnd = false
+                            self.footerState = .idle
+                        }
                         self.applySnapshot(animated: targetPage == 1)
                         self.hideState()
                         self.reloadFooter()
@@ -591,7 +607,7 @@ final class SuggestionsViewController: UIViewController {
     private func applySnapshot(animated: Bool) {
         var snap = NSDiffableDataSourceSnapshot<Int, String>()
         snap.appendSections([0])
-        snap.appendItems(videos.map(\.videoID), toSection: 0)
+        snap.appendItems(videos.map(\.globalID), toSection: 0)
         dataSource.apply(snap, animatingDifferences: animated)
     }
 
@@ -670,7 +686,7 @@ extension SuggestionsViewController: UICollectionViewDelegate, UICollectionViewD
     func collectionView(_ cv: UICollectionView, didSelectItemAt indexPath: IndexPath) {
         ThemeManager.shared.haptic()
         guard let id = dataSource.itemIdentifier(for: indexPath),
-              let video = videos.first(where: { $0.videoID == id }) else { return }
+              let video = videos.first(where: { $0.globalID == id || $0.videoID == id }) else { return }
         // Opening the fiche does NOT record Watch History (only pressing Lire inside does!)
         let detail = VideoDetailViewController()
         detail.video = video
@@ -694,7 +710,7 @@ extension SuggestionsViewController: UICollectionViewDelegate, UICollectionViewD
         guard AppSettings.shared.prefetchThumbnails else { return }
         for ip in indexPaths {
             guard let id = dataSource.itemIdentifier(for: ip),
-                  let v = videos.first(where: { $0.videoID == id }),
+                  let v = videos.first(where: { $0.globalID == id || $0.videoID == id }),
                   let url = VideoCell.rankedThumbnailURLs(for: v).first else { continue }
             NativeImageLoader.shared.prefetch(with: url)
         }
@@ -721,7 +737,7 @@ extension SuggestionsViewController: UICollectionViewDelegate, UICollectionViewD
                         contextMenuConfigurationForItemAt indexPath: IndexPath,
                         point: CGPoint) -> UIContextMenuConfiguration? {
         guard let id = dataSource.itemIdentifier(for: indexPath),
-              let v = videos.first(where: { $0.videoID == id }) else { return nil }
+              let v = videos.first(where: { $0.globalID == id || $0.videoID == id }) else { return nil }
 
         return UIContextMenuConfiguration(identifier: nil, previewProvider: nil) { [weak self] _ in
             let isSaved = UserBookmarks.shared.checkVideoBookmarksContain(v)
@@ -736,7 +752,7 @@ extension SuggestionsViewController: UICollectionViewDelegate, UICollectionViewD
                 } else {
                     UserBookmarks.shared.saveVideoToBookmark(video: v)
                 }
-                if AccountSession.shared.isLoggedIn {
+                if v.platform == .pornhub, AccountSession.shared.isLoggedIn {
                     Task {
                         _ = await ModernAPIService.shared.toggleFavorite(viewKey: v.videoID, currentlyFavorited: isSaved)
                     }
@@ -786,6 +802,8 @@ final class SuggestionCardCell: UICollectionViewCell {
     private let durationBadge = UILabel()
     private let ratingBadge = UILabel()
     private let offlineBadge = UILabel()
+    /// V5.0.0 : badge de la plateforme d'origine (haut gauche de la miniature).
+    private let platformBadge = UIImageView()
     private let progressBar = ThumbProgressBar()
     private let titleLabel = UILabel()
     private let metaLabel = UILabel()
@@ -852,6 +870,16 @@ final class SuggestionCardCell: UICollectionViewCell {
         offlineBadge.isHidden = true
         card.addSubview(offlineBadge)
 
+        platformBadge.translatesAutoresizingMaskIntoConstraints = false
+        platformBadge.contentMode = .scaleAspectFit
+        platformBadge.isHidden = true
+        platformBadge.isUserInteractionEnabled = false
+        platformBadge.layer.shadowColor = UIColor.black.cgColor
+        platformBadge.layer.shadowOpacity = 0.28
+        platformBadge.layer.shadowRadius = 3
+        platformBadge.layer.shadowOffset = CGSize(width: 0, height: 1)
+        card.addSubview(platformBadge)
+
         card.addSubview(progressBar)
 
         titleLabel.translatesAutoresizingMaskIntoConstraints = false
@@ -896,9 +924,14 @@ final class SuggestionCardCell: UICollectionViewCell {
             ratingBadge.bottomAnchor.constraint(equalTo: thumbView.bottomAnchor, constant: -8),
             ratingBadge.heightAnchor.constraint(equalToConstant: 21),
 
-            offlineBadge.leadingAnchor.constraint(equalTo: thumbView.leadingAnchor, constant: 8),
+            offlineBadge.leadingAnchor.constraint(equalTo: thumbView.leadingAnchor, constant: 36),
             offlineBadge.topAnchor.constraint(equalTo: thumbView.topAnchor, constant: 8),
             offlineBadge.heightAnchor.constraint(equalToConstant: 21),
+
+            platformBadge.leadingAnchor.constraint(equalTo: thumbView.leadingAnchor, constant: 8),
+            platformBadge.topAnchor.constraint(equalTo: thumbView.topAnchor, constant: 8),
+            platformBadge.widthAnchor.constraint(equalToConstant: 22),
+            platformBadge.heightAnchor.constraint(equalToConstant: 22),
 
             progressBar.leadingAnchor.constraint(equalTo: thumbView.leadingAnchor),
             progressBar.trailingAnchor.constraint(equalTo: thumbView.trailingAnchor),
@@ -939,6 +972,8 @@ final class SuggestionCardCell: UICollectionViewCell {
         ratingBadge.text = nil
         offlineBadge.isHidden = true
         progressBar.isHidden = true
+        platformBadge.image = nil
+        platformBadge.isHidden = true
         titleLabel.text = nil
         metaLabel.attributedText = nil
         metaLabel.text = nil
@@ -979,6 +1014,9 @@ final class SuggestionCardCell: UICollectionViewCell {
     func configure(with video: Video) {
         applyThemeColors()
         let theme = ThemeManager.shared
+        let showPlatform = AppSettings.shared.multiSiteEnabled || video.platform != .pornhub
+        platformBadge.isHidden = !showPlatform
+        platformBadge.image = showPlatform ? PlatformBadgeRenderer.image(for: video.platform, size: 22) : nil
         TitleTranslator.shared.apply(video.title ?? "Vidéo", to: titleLabel)
 
         if let duration = video.duration?.trimmingCharacters(in: .whitespacesAndNewlines), !duration.isEmpty {
@@ -1066,7 +1104,7 @@ final class SuggestionCardCell: UICollectionViewCell {
         let incognito = IncognitoManager.shared.isActive
 
         // Progression de lecture (jamais en incognito)
-        if !incognito, let f = PlaybackPositionStore.shared.fraction(for: video.videoID) {
+        if !incognito, let f = PlaybackPositionStore.shared.fraction(for: video.globalID) {
             progressBar.fraction = CGFloat(f)
             progressBar.isHidden = false
             ratingBadge.transform = CGAffineTransform(translationX: 0, y: -3)

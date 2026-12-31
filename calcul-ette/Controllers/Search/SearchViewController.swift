@@ -428,11 +428,11 @@ final class SearchViewController: UIViewController {
             guard let self = self else { return nil }
             if self.showsVideos {
                 let cell = cv.dequeueReusableCell(withReuseIdentifier: VideoCell.reuseID, for: ip) as! VideoCell
-                if let video = self.videos.first(where: { $0.videoID == id }) { cell.configure(with: video) }
+                if let video = self.videos.first(where: { $0.globalID == id || $0.videoID == id }) { cell.configure(with: video) }
                 return cell
             }
             let cell = cv.dequeueReusableCell(withReuseIdentifier: ProfileCell.reuseID, for: ip) as! ProfileCell
-            if let profile = self.profiles.first(where: { $0.id == id }) {
+            if let profile = self.profiles.first(where: { $0.globalID == id || $0.id == id }) {
                 cell.configure(with: profile, kind: profile.kind)
             }
             return cell
@@ -900,54 +900,100 @@ final class SearchViewController: UIViewController {
         Task { [weak self] in
             guard let self = self else { return }
             do {
+                // V5.0.0 : en multi-sites, la recherche (vidéos et profils) est un mix
+                // équitable de tous les sites activés via MultiSourceService.
+                let multiActive = AppSettings.shared.multiSiteEnabled && !PlatformRegistry.shared.extraPlatforms.isEmpty
                 if searchMode == .videos {
-                    // V5.0.0 : pagination réelle par lien de page du site (« page 1, 2, 3… »).
-                    let pageResult = try await ModernAPIService.shared.searchVideosPage(query: searchTerm,
-                                                                                        filters: activeFilters,
-                                                                                        page: targetPage,
-                                                                                        explicitURL: explicitNextURL)
-                    let found = pageResult.videos
+                    let found: [Video]
+                    var more: Bool? = nil
+                    var nextLink: String? = nil
+                    if multiActive {
+                        let pageResult = await MultiSourceService.shared.searchVideos(query: searchTerm,
+                                                                                      filters: activeFilters,
+                                                                                      page: targetPage)
+                        found = pageResult.items
+                        more = pageResult.hasMore
+                    } else {
+                        // Pagination réelle par lien de page du site (« page 1, 2, 3… »).
+                        let pageResult = try await ModernAPIService.shared.searchVideosPage(query: searchTerm,
+                                                                                            filters: activeFilters,
+                                                                                            page: targetPage,
+                                                                                            explicitURL: explicitNextURL)
+                        found = pageResult.videos
+                        more = pageResult.hasMore
+                        nextLink = pageResult.nextURL
+                    }
                     await MainActor.run {
                         guard gen == self.generation else { return }
                         self.loading = false
-                        self.requestNextURL = pageResult.nextURL
-                        let known = Set(self.videos.map { $0.videoID })
+                        self.requestNextURL = nextLink
+                        let known = Set(self.videos.map { $0.globalID })
                         var seen = known
-                        let unique = found.filter { seen.insert($0.videoID).inserted }
+                        let unique = found.filter { seen.insert($0.globalID).inserted }
                         self.videos.append(contentsOf: unique)
                         self.handleLoadedPage(targetPage: targetPage,
                                               serverCount: found.count,
                                               uniqueCount: unique.count,
-                                              nextPageAvailable: pageResult.hasMore)
+                                              nextPageAvailable: more)
                     }
                 } else if searchTerm.isEmpty {
-                    let found = try await ModernAPIService.shared.popularProfiles(kindIndex: kindIdx, page: targetPage)
-                    await MainActor.run {
-                        guard gen == self.generation else { return }
-                        self.loading = false
-                        let known = Set(self.profiles.map { $0.id })
-                        var seen = known
-                        let unique = found.filter { seen.insert($0.id).inserted }
-                        self.profiles.append(contentsOf: unique)
-                        self.handleLoadedPage(targetPage: targetPage, serverCount: found.count, uniqueCount: unique.count)
+                    if multiActive {
+                        let kind: ProfileKind = kindIdx == 2 ? .models : (kindIdx == 3 ? .channels : .pornstars)
+                        let pageResult = await MultiSourceService.shared.popularProfiles(kind: kind, page: targetPage)
+                        await MainActor.run {
+                            guard gen == self.generation else { return }
+                            self.loading = false
+                            let known = Set(self.profiles.map { $0.globalID })
+                            var seen = known
+                            let unique = pageResult.items.filter { seen.insert($0.globalID).inserted }
+                            self.profiles.append(contentsOf: unique)
+                            self.handleLoadedPage(targetPage: targetPage, serverCount: pageResult.items.count,
+                                                  uniqueCount: unique.count, nextPageAvailable: pageResult.hasMore)
+                        }
+                    } else {
+                        let found = try await ModernAPIService.shared.popularProfiles(kindIndex: kindIdx, page: targetPage)
+                        await MainActor.run {
+                            guard gen == self.generation else { return }
+                            self.loading = false
+                            let known = Set(self.profiles.map { $0.globalID })
+                            var seen = known
+                            let unique = found.filter { seen.insert($0.globalID).inserted }
+                            self.profiles.append(contentsOf: unique)
+                            self.handleLoadedPage(targetPage: targetPage, serverCount: found.count, uniqueCount: unique.count)
+                        }
                     }
                 } else {
-                    let found: [ProfileResult]
-                    if kindIdx == 0 {
+                    var found: [ProfileResult] = []
+                    var more: Bool? = nil
+                    if multiActive {
+                        if kindIdx == 0 {
+                            let stars = await MultiSourceService.shared.searchProfiles(query: searchTerm, kind: .pornstars, page: targetPage)
+                            let models = await MultiSourceService.shared.searchProfiles(query: searchTerm, kind: .models, page: targetPage)
+                            let channels = await MultiSourceService.shared.searchProfiles(query: searchTerm, kind: .channels, page: targetPage)
+                            found = Self.interleaveProfiles([stars.items, models.items, channels.items])
+                            more = stars.hasMore || models.hasMore || channels.hasMore
+                        } else {
+                            let pageResult = await MultiSourceService.shared.searchProfiles(query: searchTerm,
+                                                                                          kind: self.kindForIndex(kindIdx),
+                                                                                          page: targetPage)
+                            found = pageResult.items
+                            more = pageResult.hasMore
+                        }
+                    } else if kindIdx == 0 {
                         found = await ModernAPIService.shared.searchAllProfiles(query: searchTerm, page: targetPage)
                     } else {
                         found = (try? await ModernAPIService.shared.searchProfiles(query: searchTerm,
-                                                                                   kind: self.kindForIndex(kindIdx),
-                                                                                   page: targetPage)) ?? []
+                                                                                  kind: self.kindForIndex(kindIdx),
+                                                                                  page: targetPage)) ?? []
                     }
                     await MainActor.run {
                         guard gen == self.generation else { return }
                         self.loading = false
-                        let known = Set(self.profiles.map { $0.id })
+                        let known = Set(self.profiles.map { $0.globalID })
                         var seen = known
-                        let unique = found.filter { seen.insert($0.id).inserted }
+                        let unique = found.filter { seen.insert($0.globalID).inserted }
                         self.profiles.append(contentsOf: unique)
-                        self.handleLoadedPage(targetPage: targetPage, serverCount: found.count, uniqueCount: unique.count)
+                        self.handleLoadedPage(targetPage: targetPage, serverCount: found.count, uniqueCount: unique.count, nextPageAvailable: more)
                     }
                 }
             } catch {
@@ -1046,13 +1092,29 @@ final class SearchViewController: UIViewController {
         }
     }
 
+    /// V5.0.0 : mélange équitable de plusieurs listes de profils (round-robin).
+    private static func interleaveProfiles(_ buckets: [[ProfileResult]]) -> [ProfileResult] {
+        var out: [ProfileResult] = []
+        var index = 0
+        var added = true
+        while added {
+            added = false
+            for bucket in buckets where index < bucket.count {
+                out.append(bucket[index])
+                added = true
+            }
+            index += 1
+        }
+        return out
+    }
+
     private func applySnapshot() {
         var snapshot = NSDiffableDataSourceSnapshot<Int, String>()
         snapshot.appendSections([0])
         if showsVideos {
-            snapshot.appendItems(videos.map { $0.videoID }, toSection: 0)
+            snapshot.appendItems(videos.map { $0.globalID }, toSection: 0)
         } else {
-            snapshot.appendItems(profiles.map { $0.id }, toSection: 0)
+            snapshot.appendItems(profiles.map { $0.globalID }, toSection: 0)
         }
         dataSource.apply(snapshot, animatingDifferences: false)
         reloadFooter()
@@ -1270,8 +1332,8 @@ extension SearchViewController: UICollectionViewDelegate {
         guard let id = dataSource.itemIdentifier(for: indexPath) else { return }
         ThemeManager.shared.haptic()
         if showsVideos {
-            if let video = videos.first(where: { $0.videoID == id }) { presentVideo(video) }
-        } else if let profile = profiles.first(where: { $0.id == id }) {
+            if let video = videos.first(where: { $0.globalID == id || $0.videoID == id }) { presentVideo(video) }
+        } else if let profile = profiles.first(where: { $0.globalID == id || $0.id == id }) {
             presentProfile(profile)
         }
     }
@@ -1459,12 +1521,12 @@ extension SearchViewController: UICollectionViewDataSourcePrefetching {
         for ip in indexPaths {
             guard let id = dataSource.itemIdentifier(for: ip) else { continue }
             if showsVideos {
-                if let video = videos.first(where: { $0.videoID == id }),
+                if let video = videos.first(where: { $0.globalID == id || $0.videoID == id }),
                    let url = VideoCell.rankedThumbnailURLs(for: video).first {
                     NativeImageLoader.shared.prefetch(with: url)
                 }
             } else {
-                if let profile = profiles.first(where: { $0.id == id }),
+                if let profile = profiles.first(where: { $0.globalID == id || $0.id == id }),
                    let raw = profile.avatarURL,
                    let url = URL(string: raw) {
                     NativeImageLoader.shared.prefetch(with: url)

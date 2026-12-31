@@ -220,9 +220,10 @@ final class HomeViewController: UIViewController {
     private func rebuildLocalSections() {
         var secs: [TrendingSection] = []
         let history = UserBookmarks.shared.getWatchedVideos()
-        let byID = Dictionary(history.map { ($0.videoID, $0) }, uniquingKeysWith: { a, _ in a })
+        let byID = Dictionary(history.map { ($0.globalID, $0) }, uniquingKeysWith: { a, _ in a })
         let offline = OfflineDownloadManager.shared.completedEntries
-        let offlineByID = Dictionary(offline.map { ($0.id, $0.video) }, uniquingKeysWith: { a, _ in a })
+        // V5.0.0 : les téléchargements locaux sont des vidéos Pornhub (id global « pornhub:… »).
+        let offlineByID = Dictionary(offline.map { ("pornhub:" + $0.id, $0.video) }, uniquingKeysWith: { a, _ in a })
         // V4.6.19 : en incognito, aucune rangée issue de l'historique local (discrétion).
         if !IncognitoManager.shared.isActive {
             let continueVideos = PlaybackPositionStore.shared.inProgressIDs()
@@ -715,6 +716,25 @@ final class HomeViewController: UIViewController {
         collectionView?.reloadData()
     }
 
+    /// V5.0.0 : sections d'accueil mixtes (round-robin de tous les sites activés).
+    private func mixedTrendingSections() async -> [TrendingSection] {
+        let specs: [(String, ModernAPIService.RecommendationFeedMode, TrendingSection.Kind)] = [
+            ("Tendances", .trending, .hot),
+            ("Top du jour", .topDay, .mostViewed),
+            ("Les plus vus", .mostViewed, .mostViewed),
+            ("Les mieux notées", .topRated, .topChannels),
+            ("Nouveautés du jour", .recent, .recentlyFeatured)
+        ]
+        var out: [TrendingSection] = []
+        for spec in specs {
+            let page = await MultiSourceService.shared.recommendations(mode: spec.1, page: 1)
+            if !page.items.isEmpty {
+                out.append(TrendingSection(title: spec.0, videos: Array(page.items.prefix(24)), kind: spec.2))
+            }
+        }
+        return out
+    }
+
     private func loadTrending() {
         guard !isLoading else { return }
         isLoading = true
@@ -732,7 +752,14 @@ final class HomeViewController: UIViewController {
         Task { [weak self] in
             guard let self = self else { return }
             do {
-                let sections = try await ModernAPIService.shared.trendingSections()
+                // V5.0.0 : en multi-sites, l'accueil est un mix équitable de tous les
+                // sites activés (Pornhub + sites cochés). Sinon comportement historique.
+                let sections: [TrendingSection]
+                if AppSettings.shared.multiSiteEnabled && !PlatformRegistry.shared.extraPlatforms.isEmpty {
+                    sections = await self.mixedTrendingSections()
+                } else {
+                    sections = try await ModernAPIService.shared.trendingSections()
+                }
                 await MainActor.run {
                     // Réponse d'un autre mode ou d'un autre chargement : ignorée.
                     guard epoch == self.loadEpoch, modeEpoch == IncognitoManager.shared.sessionEpoch else { return }
