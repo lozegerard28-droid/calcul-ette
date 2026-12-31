@@ -19,6 +19,11 @@ final class SearchViewController: UIViewController {
     private let searchController = UISearchController(searchResultsController: nil)
     private let kindSegmented = UISegmentedControl(items: ["Tous", "Stars", "Modèles", "Chaînes"])
     private let kindContainer = UIView()
+    // V4.6.24 : barre de contrôles unifiée (segments Comptes / filtres Vidéos)
+    private let controlsContainer = UIStackView()
+    private let filtersContainer = UIView()
+    private let filtersScrollView = UIScrollView()
+    private let filtersStack = UIStackView()
 
     private var collectionView: UICollectionView!
     private var dataSource: UICollectionViewDiffableDataSource<Int, String>!
@@ -31,15 +36,20 @@ final class SearchViewController: UIViewController {
     private var searchFieldDefaultBackground: UIColor?
     private var didCaptureSearchFieldBackground = false
 
+    // V4.6.24 : état vide / chargement / erreur soigné (pastille d'icône + texte + action)
+    private let stateView = UIStackView()
+    private let stateIconWrap = UIView()
+    private let stateIconView = UIImageView()
+    private let stateSpinner = UIActivityIndicatorView(style: .medium)
+    private let stateActionButton = UIButton()
     private let statusLabel: UILabel = {
         let l = UILabel()
         l.translatesAutoresizingMaskIntoConstraints = false
         l.numberOfLines = 0
         l.textAlignment = .center
-        l.font = .preferredFont(forTextStyle: .body)
+        l.font = UIFontMetrics(forTextStyle: .subheadline).scaledFont(for: .systemFont(ofSize: 15, weight: .medium))
         l.adjustsFontForContentSizeCategory = true
         l.textColor = .secondaryLabel
-        l.isHidden = true
         return l
     }()
 
@@ -66,6 +76,7 @@ final class SearchViewController: UIViewController {
     private var lastPageReached = false
     private var searchTask: DispatchWorkItem?
     private var kindHeightConstraint: NSLayoutConstraint!
+    private var filtersHeightConstraint: NSLayoutConstraint!
 
     private enum SearchMode { case videos, accounts }
     private var mode: SearchMode = .videos
@@ -76,10 +87,10 @@ final class SearchViewController: UIViewController {
         super.viewDidLoad()
         view.backgroundColor = ThemeManager.shared.backgroundColor
         setupNavigation()
-        setupKindControl()
+        setupControls()
         setupCollectionView()
+        setupStateView()
         setupSuggestions()
-        setupStatusLabel()
         applyPresets()
         NotificationCenter.default.addObserver(self, selector: #selector(onAccentChanged), name: .didChangeAccentColor, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(onAppSettingsChanged), name: .didUpdateAppSettings, object: nil)
@@ -109,9 +120,11 @@ final class SearchViewController: UIViewController {
         let accent = theme.accentColor
         let bg = theme.backgroundColor
         view.backgroundColor = bg
+        controlsContainer.backgroundColor = bg
         kindContainer.backgroundColor = bg
+        filtersContainer.backgroundColor = bg
         suggestionsContainer.backgroundColor = bg
-        suggestionsTable.backgroundColor = bg
+        suggestionsTable.backgroundColor = .clear
         navigationController?.navigationBar.tintColor = accent
         searchController.searchBar.tintColor = accent
         refreshControl.tintColor = accent
@@ -119,6 +132,8 @@ final class SearchViewController: UIViewController {
         let incognito = IncognitoManager.shared.isActive
         // V4.6.23 : segments assortis à l'identité incognito (violet), natifs sinon.
         ThemeManager.styleSegmentedControl(kindSegmented)
+        applyStateTheme()
+        rebuildFilterChips()
         title = incognito ? "Recherche privée" : (screenTitle ?? "Recherche")
         searchController.searchBar.placeholder = incognito ? "Rechercher en incognito…" : "Vidéos, stars, modèles, chaînes…"
         let field = searchController.searchBar.searchTextField
@@ -176,35 +191,129 @@ final class SearchViewController: UIViewController {
         navigationItem.searchController = searchController
         navigationItem.hidesSearchBarWhenScrolling = false
         definesPresentationContext = true
-
-        navigationItem.rightBarButtonItem = UIBarButtonItem(image: UIImage(systemName: "slider.horizontal.3"),
-                                                            style: .plain,
-                                                            target: self,
-                                                            action: #selector(onFilterTap))
-        navigationItem.rightBarButtonItem?.accessibilityLabel = "Filtres"
+        // V4.6.24 : les filtres vivent dans la barre de chips sous la recherche.
+        navigationItem.rightBarButtonItem = nil
     }
 
-    private func setupKindControl() {
+    private func setupControls() {
+        controlsContainer.translatesAutoresizingMaskIntoConstraints = false
+        controlsContainer.axis = .vertical
+        controlsContainer.spacing = 0
+        view.addSubview(controlsContainer)
+        NSLayoutConstraint.activate([
+            controlsContainer.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
+            controlsContainer.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            controlsContainer.trailingAnchor.constraint(equalTo: view.trailingAnchor)
+        ])
+
+        // Segments Comptes : Tous / Stars / Modèles / Chaînes
         kindContainer.translatesAutoresizingMaskIntoConstraints = false
         kindContainer.clipsToBounds = true
         kindSegmented.translatesAutoresizingMaskIntoConstraints = false
         kindSegmented.selectedSegmentIndex = 0
         kindSegmented.addTarget(self, action: #selector(onKindChanged), for: .valueChanged)
         kindContainer.addSubview(kindSegmented)
-        view.addSubview(kindContainer)
-
+        controlsContainer.addArrangedSubview(kindContainer)
         kindHeightConstraint = kindContainer.heightAnchor.constraint(equalToConstant: 0)
 
-        NSLayoutConstraint.activate([
-            kindContainer.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
-            kindContainer.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-            kindContainer.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-            kindHeightConstraint,
+        // Barre de filtres Vidéos : « Filtres » + filtres actifs en chips
+        filtersContainer.translatesAutoresizingMaskIntoConstraints = false
+        filtersContainer.clipsToBounds = true
+        filtersScrollView.translatesAutoresizingMaskIntoConstraints = false
+        filtersScrollView.showsHorizontalScrollIndicator = false
+        filtersScrollView.alwaysBounceHorizontal = true
+        filtersStack.translatesAutoresizingMaskIntoConstraints = false
+        filtersStack.axis = .horizontal
+        filtersStack.spacing = 8
+        filtersStack.alignment = .center
+        filtersScrollView.addSubview(filtersStack)
+        filtersContainer.addSubview(filtersScrollView)
+        controlsContainer.addArrangedSubview(filtersContainer)
+        filtersHeightConstraint = filtersContainer.heightAnchor.constraint(equalToConstant: 46)
 
+        NSLayoutConstraint.activate([
+            kindHeightConstraint,
             kindSegmented.leadingAnchor.constraint(equalTo: kindContainer.leadingAnchor, constant: 16),
             kindSegmented.trailingAnchor.constraint(equalTo: kindContainer.trailingAnchor, constant: -16),
-            kindSegmented.centerYAnchor.constraint(equalTo: kindContainer.centerYAnchor)
+            kindSegmented.centerYAnchor.constraint(equalTo: kindContainer.centerYAnchor),
+
+            filtersHeightConstraint,
+            filtersScrollView.leadingAnchor.constraint(equalTo: filtersContainer.leadingAnchor),
+            filtersScrollView.trailingAnchor.constraint(equalTo: filtersContainer.trailingAnchor),
+            filtersScrollView.topAnchor.constraint(equalTo: filtersContainer.topAnchor),
+            filtersScrollView.bottomAnchor.constraint(equalTo: filtersContainer.bottomAnchor),
+
+            filtersStack.topAnchor.constraint(equalTo: filtersScrollView.contentLayoutGuide.topAnchor),
+            filtersStack.bottomAnchor.constraint(equalTo: filtersScrollView.contentLayoutGuide.bottomAnchor),
+            filtersStack.leadingAnchor.constraint(equalTo: filtersScrollView.contentLayoutGuide.leadingAnchor, constant: 16),
+            filtersStack.trailingAnchor.constraint(equalTo: filtersScrollView.contentLayoutGuide.trailingAnchor, constant: -16),
+            filtersStack.heightAnchor.constraint(equalTo: filtersScrollView.frameLayoutGuide.heightAnchor)
         ])
+    }
+
+    private var hasActiveFilters: Bool {
+        filters.category != nil || filters.sort != .relevant || filters.minimumRating > 0
+            || filters.minimumDurationMinutes > 0 || filters.onlyHD
+    }
+
+    /// V4.6.24 : chips de filtres — « Filtres » puis chaque filtre actif.
+    private func rebuildFilterChips() {
+        guard isViewLoaded else { return }
+        filtersStack.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        let active = hasActiveFilters
+        filtersStack.addArrangedSubview(makeFilterChip(title: active ? "Filtres · actifs" : "Filtres",
+                                                       symbol: "slider.horizontal.3",
+                                                       highlighted: active))
+        guard active else { return }
+        if let cat = filters.category ?? filters.categoryLabel, !cat.isEmpty {
+            filtersStack.addArrangedSubview(makeFilterChip(title: "Catégorie : \(cat)", symbol: "tag.fill", highlighted: true))
+        }
+        if filters.sort != .relevant {
+            filtersStack.addArrangedSubview(makeFilterChip(title: "Tri : \(filters.sort.label)", symbol: "arrow.up.arrow.down", highlighted: true))
+        }
+        if filters.minimumDurationMinutes > 0 {
+            filtersStack.addArrangedSubview(makeFilterChip(title: "≥ \(filters.minimumDurationMinutes) min", symbol: "clock.fill", highlighted: true))
+        }
+        if filters.minimumRating > 0 {
+            filtersStack.addArrangedSubview(makeFilterChip(title: "≥ \(filters.minimumRating) %", symbol: "star.fill", highlighted: true))
+        }
+        if filters.onlyHD {
+            filtersStack.addArrangedSubview(makeFilterChip(title: "HD uniquement", symbol: "sparkles.tv.fill", highlighted: true))
+        }
+    }
+
+    private func makeFilterChip(title: String, symbol: String, highlighted: Bool) -> UIButton {
+        let theme = ThemeManager.shared
+        let incognito = IncognitoManager.shared.isActive
+        var cfg = UIButton.Configuration.plain()
+        cfg.title = title
+        cfg.image = UIImage(systemName: symbol,
+                            withConfiguration: UIImage.SymbolConfiguration(pointSize: 11, weight: .semibold))
+        cfg.imagePadding = 6
+        cfg.contentInsets = NSDirectionalEdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12)
+        cfg.cornerStyle = .capsule
+        cfg.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { incoming in
+            var out = incoming
+            out.font = UIFont.systemFont(ofSize: 13.5, weight: .semibold)
+            return out
+        }
+        if highlighted {
+            cfg.baseForegroundColor = theme.accentForegroundColor
+            cfg.background.backgroundColor = theme.accentBackgroundColor
+        } else {
+            cfg.baseForegroundColor = incognito ? ThemeManager.incognitoSecondaryText : .label
+            cfg.background.backgroundColor = incognito ? ThemeManager.incognitoCard : .secondarySystemGroupedBackground
+            cfg.background.strokeColor = incognito ? theme.accentColor.withAlphaComponent(0.34)
+                                                   : UIColor.separator.withAlphaComponent(0.28)
+            cfg.background.strokeWidth = 0.7
+        }
+        let btn = UIButton(configuration: cfg, primaryAction: UIAction { [weak self] _ in
+            self?.onFilterTap()
+        })
+        btn.translatesAutoresizingMaskIntoConstraints = false
+        btn.heightAnchor.constraint(equalToConstant: 34).isActive = true
+        btn.accessibilityLabel = title
+        return btn
     }
 
     private func setupCollectionView() {
@@ -226,7 +335,7 @@ final class SearchViewController: UIViewController {
         bottomSpinner.hidesWhenStopped = true
         view.addSubview(bottomSpinner)
         NSLayoutConstraint.activate([
-            collectionView.topAnchor.constraint(equalTo: kindContainer.bottomAnchor),
+            collectionView.topAnchor.constraint(equalTo: controlsContainer.bottomAnchor),
             collectionView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             collectionView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             collectionView.bottomAnchor.constraint(equalTo: view.bottomAnchor),
@@ -260,13 +369,13 @@ final class SearchViewController: UIViewController {
         suggestionsTable.dataSource = self
         suggestionsTable.delegate = self
         suggestionsTable.register(UITableViewCell.self, forCellReuseIdentifier: "SuggestionCell")
-        suggestionsTable.backgroundColor = .systemGroupedBackground
+        suggestionsTable.backgroundColor = .clear
         suggestionsTable.keyboardDismissMode = .onDrag
-        suggestionsTable.rowHeight = 52
+        suggestionsTable.rowHeight = 56
         suggestionsContainer.addSubview(suggestionsTable)
 
         NSLayoutConstraint.activate([
-            suggestionsContainer.topAnchor.constraint(equalTo: kindContainer.bottomAnchor),
+            suggestionsContainer.topAnchor.constraint(equalTo: controlsContainer.bottomAnchor),
             suggestionsContainer.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             suggestionsContainer.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             suggestionsContainer.bottomAnchor.constraint(equalTo: view.bottomAnchor),
@@ -278,14 +387,88 @@ final class SearchViewController: UIViewController {
         ])
     }
 
-    private func setupStatusLabel() {
-        view.addSubview(statusLabel)
+    private func setupStateView() {
+        stateView.translatesAutoresizingMaskIntoConstraints = false
+        stateView.axis = .vertical
+        stateView.alignment = .center
+        stateView.spacing = 10
+        stateView.isHidden = true
+
+        stateIconWrap.translatesAutoresizingMaskIntoConstraints = false
+        stateIconWrap.layer.cornerRadius = 36
+        stateIconWrap.layer.cornerCurve = .continuous
+        stateIconView.translatesAutoresizingMaskIntoConstraints = false
+        stateIconView.contentMode = .center
+        stateSpinner.translatesAutoresizingMaskIntoConstraints = false
+        stateSpinner.hidesWhenStopped = true
+        stateIconWrap.addSubview(stateIconView)
+        stateIconWrap.addSubview(stateSpinner)
+
+        var actCfg = UIButton.Configuration.tinted()
+        actCfg.title = "Explorer les comptes"
+        actCfg.image = UIImage(systemName: "person.2.fill",
+                               withConfiguration: UIImage.SymbolConfiguration(pointSize: 13, weight: .semibold))
+        actCfg.imagePadding = 6
+        actCfg.cornerStyle = .capsule
+        actCfg.contentInsets = NSDirectionalEdgeInsets(top: 10, leading: 16, bottom: 10, trailing: 16)
+        actCfg.baseBackgroundColor = ThemeManager.shared.accentColor
+        actCfg.baseForegroundColor = ThemeManager.shared.accentColor
+        actCfg.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { incoming in
+            var out = incoming
+            out.font = UIFont.systemFont(ofSize: 14, weight: .semibold)
+            return out
+        }
+        stateActionButton.configuration = actCfg
+        stateActionButton.translatesAutoresizingMaskIntoConstraints = false
+        stateActionButton.isHidden = true
+        stateActionButton.addAction(UIAction { [weak self] _ in self?.exploreAccounts() }, for: .touchUpInside)
+
+        stateView.addArrangedSubview(stateIconWrap)
+        stateView.addArrangedSubview(statusLabel)
+        stateView.addArrangedSubview(stateActionButton)
+        stateView.setCustomSpacing(14, after: stateIconWrap)
+        stateView.setCustomSpacing(14, after: statusLabel)
+        view.addSubview(stateView)
+
         NSLayoutConstraint.activate([
-            statusLabel.centerXAnchor.constraint(equalTo: collectionView.centerXAnchor),
-            statusLabel.centerYAnchor.constraint(equalTo: collectionView.centerYAnchor),
-            statusLabel.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 32),
-            statusLabel.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -32)
+            stateIconWrap.widthAnchor.constraint(equalToConstant: 72),
+            stateIconWrap.heightAnchor.constraint(equalToConstant: 72),
+            stateIconView.centerXAnchor.constraint(equalTo: stateIconWrap.centerXAnchor),
+            stateIconView.centerYAnchor.constraint(equalTo: stateIconWrap.centerYAnchor),
+            stateSpinner.centerXAnchor.constraint(equalTo: stateIconWrap.centerXAnchor),
+            stateSpinner.centerYAnchor.constraint(equalTo: stateIconWrap.centerYAnchor),
+
+            stateView.centerXAnchor.constraint(equalTo: view.centerXAnchor),
+            stateView.centerYAnchor.constraint(equalTo: collectionView.centerYAnchor, constant: -8),
+            stateView.leadingAnchor.constraint(greaterThanOrEqualTo: view.leadingAnchor, constant: 30),
+            stateView.trailingAnchor.constraint(lessThanOrEqualTo: view.trailingAnchor, constant: -30),
+            statusLabel.widthAnchor.constraint(lessThanOrEqualToConstant: 320)
         ])
+    }
+
+    private func applyStateTheme() {
+        let theme = ThemeManager.shared
+        let incognito = IncognitoManager.shared.isActive
+        stateIconWrap.backgroundColor = incognito ? ThemeManager.incognitoCard : theme.accentColor.withAlphaComponent(0.14)
+        stateIconWrap.layer.borderWidth = incognito ? 1 : 0
+        stateIconWrap.layer.borderColor = theme.accentColor.withAlphaComponent(0.5).cgColor
+        stateIconView.tintColor = theme.accentColor
+        stateSpinner.color = theme.accentColor
+        statusLabel.textColor = incognito ? ThemeManager.incognitoSecondaryText : .secondaryLabel
+        var actCfg = stateActionButton.configuration
+        actCfg?.baseBackgroundColor = theme.accentColor
+        actCfg?.baseForegroundColor = theme.accentColor
+        stateActionButton.configuration = actCfg
+    }
+
+    /// Ouvre l'annuaire des comptes depuis l'état vide de la recherche vidéo.
+    private func exploreAccounts() {
+        ThemeManager.shared.haptic()
+        searchController.searchBar.selectedScopeButtonIndex = 1
+        hideSuggestions()
+        mode = .accounts
+        updateScopeUI()
+        restartSearch()
     }
 
     private func applyPresets() {
@@ -301,7 +484,27 @@ final class SearchViewController: UIViewController {
 
     private func showEmptyState(_ text: String) {
         statusLabel.text = text
-        statusLabel.isHidden = false
+        stateView.isHidden = false
+        let isLoading = text.hasPrefix("Chargement")
+        if isLoading {
+            stateIconView.isHidden = true
+            stateSpinner.startAnimating()
+        } else {
+            stateSpinner.stopAnimating()
+            stateIconView.isHidden = false
+            let lower = text.lowercased()
+            let symbol: String
+            if lower.contains("connexion") || lower.contains("réseau") || lower.contains("erreur")
+                || lower.contains("indisponible") || lower.contains("expir") {
+                symbol = "wifi.slash"
+            } else {
+                symbol = "magnifyingglass"
+            }
+            stateIconView.image = UIImage(systemName: symbol,
+                                          withConfiguration: UIImage.SymbolConfiguration(pointSize: 26, weight: .semibold))
+        }
+        stateActionButton.isHidden = !(showsVideos && text.hasPrefix("Saisissez"))
+        applyStateTheme()
     }
 
     private func makeLayout() -> UICollectionViewLayout {
@@ -315,20 +518,20 @@ final class SearchViewController: UIViewController {
     private func videoSection(env: NSCollectionLayoutEnvironment) -> NSCollectionLayoutSection {
         let containerWidth = max(320, env.container.effectiveContentSize.width)
         let columns = containerWidth >= 680 ? 3 : 2
-        let sectionHorizontalInset: CGFloat = 10
-        let itemHorizontalInset: CGFloat = 5
+        let sectionHorizontalInset: CGFloat = 12
+        let itemHorizontalInset: CGFloat = 4
         let cardWidth = floor((containerWidth - sectionHorizontalInset * 2) / CGFloat(columns)) - itemHorizontalInset * 2
-        let rowHeight = VideoCell.preferredHeight(forWidth: cardWidth) + 10
+        let rowHeight = VideoCell.preferredHeight(forWidth: cardWidth) + 8
 
         let item = NSCollectionLayoutItem(layoutSize: .init(widthDimension: .fractionalWidth(1.0 / CGFloat(columns)),
                                                             heightDimension: .fractionalHeight(1)))
-        item.contentInsets = NSDirectionalEdgeInsets(top: 5, leading: itemHorizontalInset, bottom: 5, trailing: itemHorizontalInset)
+        item.contentInsets = NSDirectionalEdgeInsets(top: 4, leading: itemHorizontalInset, bottom: 4, trailing: itemHorizontalInset)
         let subitems = Array(repeating: item, count: columns)
         let group = NSCollectionLayoutGroup.horizontal(layoutSize: .init(widthDimension: .fractionalWidth(1),
                                                                          heightDimension: .absolute(rowHeight)),
                                                        subitems: subitems)
         let section = NSCollectionLayoutSection(group: group)
-        section.contentInsets = NSDirectionalEdgeInsets(top: 8, leading: sectionHorizontalInset, bottom: 24, trailing: sectionHorizontalInset)
+        section.contentInsets = NSDirectionalEdgeInsets(top: 8, leading: sectionHorizontalInset, bottom: 28, trailing: sectionHorizontalInset)
         return section
     }
 
@@ -340,22 +543,25 @@ final class SearchViewController: UIViewController {
 
         let item = NSCollectionLayoutItem(layoutSize: .init(widthDimension: .fractionalWidth(1.0 / CGFloat(columns)),
                                                             heightDimension: .fractionalHeight(1)))
-        item.contentInsets = NSDirectionalEdgeInsets(top: 5, leading: 5, bottom: 5, trailing: 5)
+        item.contentInsets = NSDirectionalEdgeInsets(top: 4, leading: 4, bottom: 4, trailing: 4)
         let subitems = Array(repeating: item, count: columns)
         let group = NSCollectionLayoutGroup.horizontal(layoutSize: .init(widthDimension: .fractionalWidth(1),
                                                                          heightDimension: .absolute(rowHeight)),
                                                        subitems: subitems)
         let section = NSCollectionLayoutSection(group: group)
-        section.contentInsets = NSDirectionalEdgeInsets(top: 8, leading: 10, bottom: 24, trailing: 10)
+        section.contentInsets = NSDirectionalEdgeInsets(top: 8, leading: 12, bottom: 28, trailing: 12)
         return section
     }
 
     private func updateScopeUI() {
         let videos = showsVideos
         kindContainer.isHidden = videos
-        kindHeightConstraint.constant = videos ? 0 : 44
-        navigationItem.rightBarButtonItem?.isEnabled = videos
+        kindHeightConstraint.constant = videos ? 0 : 46
+        filtersContainer.isHidden = !videos
+        filtersHeightConstraint.constant = videos ? 46 : 0
         collectionView.setCollectionViewLayout(makeLayout(), animated: false)
+        rebuildFilterChips()
+        view.layoutIfNeeded()
     }
 
     // MARK: - Suggestions (strictly gated by active keyboard editing)
@@ -481,6 +687,7 @@ final class SearchViewController: UIViewController {
             profiles = []
             lastPageReached = false
             applySnapshot()
+            rebuildFilterChips()
         }
         currentQuery = term
         generation += 1
@@ -496,7 +703,7 @@ final class SearchViewController: UIViewController {
         if pageToLoad == 1 {
             showEmptyState("Chargement…")
         } else {
-            statusLabel.isHidden = true
+            stateView.isHidden = true
             bottomSpinner.startAnimating()
         }
 
@@ -574,7 +781,7 @@ final class SearchViewController: UIViewController {
                     : "Aucun profil trouvé.")
             }
         } else {
-            statusLabel.isHidden = true
+            stateView.isHidden = true
         }
     }
 
@@ -671,8 +878,17 @@ final class SearchViewController: UIViewController {
             self?.performSearch(reset: true)
         })
         sheet.addAction(UIAlertAction(title: "Annuler", style: .cancel))
-        sheet.popoverPresentationController?.barButtonItem = navigationItem.rightBarButtonItem
+        anchorPopover(sheet)
         present(sheet, animated: true)
+    }
+
+    /// V4.6.24 : ancre les feuilles d'options au centre de l'écran (iPad).
+    private func anchorPopover(_ sheet: UIAlertController) {
+        if let pop = sheet.popoverPresentationController {
+            pop.sourceView = view
+            pop.sourceRect = CGRect(x: view.bounds.midX, y: view.bounds.midY, width: 1, height: 1)
+            pop.permittedArrowDirections = []
+        }
     }
 
     private func presentSortPicker() {
@@ -691,7 +907,7 @@ final class SearchViewController: UIViewController {
             sheet.addAction(UIAlertAction(title: option, style: .default) { _ in completion(option) })
         }
         sheet.addAction(UIAlertAction(title: "Annuler", style: .cancel))
-        sheet.popoverPresentationController?.barButtonItem = navigationItem.rightBarButtonItem
+        anchorPopover(sheet)
         present(sheet, animated: true)
     }
 
@@ -859,25 +1075,75 @@ extension SearchViewController: UITableViewDataSource, UITableViewDelegate {
         suggestionSections[section].rows.count
     }
 
+    /// V4.6.24 : pastille d'icône ronde aux coins doux pour les suggestions.
+    private func makeSuggestionBadge(symbol: String, color: UIColor) -> UIImage? {
+        let size = CGSize(width: 32, height: 32)
+        let renderer = UIGraphicsImageRenderer(size: size)
+        return renderer.image { _ in
+            let rect = CGRect(origin: .zero, size: size)
+            let path = UIBezierPath(roundedRect: rect, cornerRadius: 9)
+            color.setFill()
+            path.fill()
+            let cfg = UIImage.SymbolConfiguration(pointSize: 14, weight: .semibold)
+            if let sym = UIImage(systemName: symbol, withConfiguration: cfg)?
+                .withTintColor(.white, renderingMode: .alwaysOriginal) {
+                sym.draw(at: CGPoint(x: (size.width - sym.size.width) * 0.5,
+                                     y: (size.height - sym.size.height) * 0.5))
+            }
+        }
+    }
+
+    private func suggestionAccessory(_ symbol: String) -> UIView {
+        let iv = UIImageView(image: UIImage(systemName: symbol,
+                                            withConfiguration: UIImage.SymbolConfiguration(pointSize: 12, weight: .semibold)))
+        iv.tintColor = .tertiaryLabel
+        iv.contentMode = .center
+        iv.frame = CGRect(x: 0, y: 0, width: 20, height: 22)
+        return iv
+    }
+
     func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
         let cell = tableView.dequeueReusableCell(withIdentifier: "SuggestionCell", for: indexPath)
         let row = suggestionSections[indexPath.section].rows[indexPath.row]
-        var config = cell.defaultContentConfiguration()
-        config.textProperties.adjustsFontForContentSizeCategory = true
-        config.textProperties.font = .preferredFont(forTextStyle: .body)
+        let theme = ThemeManager.shared
+        let incognito = IncognitoManager.shared.isActive
+        let titleFont = UIFontMetrics(forTextStyle: .body).scaledFont(for: .systemFont(ofSize: 16, weight: .semibold))
+
         switch row {
         case .query(let text):
+            var config = UIListContentConfiguration.cell()
             config.text = text
-            config.image = UIImage(systemName: "magnifyingglass")
-            config.imageProperties.tintColor = .secondaryLabel
+            config.textProperties.font = titleFont
+            config.textProperties.adjustsFontForContentSizeCategory = true
+            config.textProperties.color = .label
+            config.image = makeSuggestionBadge(symbol: "magnifyingglass", color: theme.accentBackgroundColor)
+            config.imageToTextPadding = 12
+            cell.contentConfiguration = config
+            cell.accessoryView = suggestionAccessory("arrow.up.left")
+
         case .profile(let profile):
+            var config = UIListContentConfiguration.subtitleCell()
             config.text = profile.name
-            config.secondaryText = profile.kind.label
-            config.image = UIImage(systemName: profile.kind.systemImage)
-            config.imageProperties.tintColor = ThemeManager.shared.accentColor
+            config.secondaryText = "\(profile.kind.label) · voir le profil"
+            config.textProperties.font = titleFont
+            config.textProperties.adjustsFontForContentSizeCategory = true
+            config.textProperties.color = .label
+            config.secondaryTextProperties.font = .preferredFont(forTextStyle: .caption1)
+            config.secondaryTextProperties.adjustsFontForContentSizeCategory = true
+            config.secondaryTextProperties.color = incognito ? ThemeManager.incognitoSecondaryText : .secondaryLabel
+            let badgeColor: UIColor
+            switch profile.kind {
+            case .pornstars: badgeColor = .systemPink
+            case .models: badgeColor = .systemPurple
+            case .channels: badgeColor = .systemBlue
+            }
+            config.image = makeSuggestionBadge(symbol: profile.kind.systemImage, color: badgeColor)
+            config.imageToTextPadding = 12
+            cell.contentConfiguration = config
+            cell.accessoryView = suggestionAccessory("chevron.right")
         }
-        cell.contentConfiguration = config
-        cell.backgroundColor = ThemeManager.shared.cardColor
+        cell.backgroundColor = theme.cardColor
+        cell.selectionStyle = .default
         return cell
     }
 

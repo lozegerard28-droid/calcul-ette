@@ -2,9 +2,13 @@
 //  SuggestionsViewController_V39.swift
 //  calcul'ette
 //
-//  V39: Onglet "Suggestions" — exposition verticale infinie de grandes miniatures 16:9
-//  empilées l'une au-dessus de l'autre (comme les cartes de l'écran d'accueil, mais en
-//  pleine largeur et en scroll vertical infini sans fin).
+//  V39: Onglet "Suggestions" — exposition verticale infinie de grandes miniatures 16:9.
+//
+//  V4.6.24 : refonte visuelle — en-tête unifié avec l'Accueil (titre, sous-titre qui
+//  suit le flux choisi, bouton verrou en pastille douce), sélecteur de flux en
+//  pilules arrondies (icône + libellé, pleine à l'accent quand sélectionnée), cartes
+//  éditoriales pleine largeur (grande image 16:9, titre, auteur et vues), états de
+//  chargement / erreur soignés (pastille d'icône, message, bouton Réessayer).
 //
 
 import UIKit
@@ -13,16 +17,24 @@ final class SuggestionsViewController: UIViewController {
     private let headerView = UIView()
     private let titleLabel = UILabel()
     private let subtitleLabel = UILabel()
-    private let quickLockButton = UIButton(type: .system)
+    private let quickLockButton = UIButton()
+    private let headerLine = UIView()
     private let modesScrollView = UIScrollView()
     private let modesStack = UIStackView()
 
     private var collectionView: UICollectionView!
     private var dataSource: UICollectionViewDiffableDataSource<Int, String>!
     private let refreshControl = UIRefreshControl()
-    private let statusLabel = UILabel()
-    private let retryButton = UIButton(type: .system)
     private let bottomSpinner = UIActivityIndicatorView(style: .medium)
+
+    // État vide / chargement / erreur
+    private let stateView = UIStackView()
+    private let stateIconWrap = UIView()
+    private let stateIconView = UIImageView()
+    private let stateSpinner = UIActivityIndicatorView(style: .medium)
+    private let stateTitleLabel = UILabel()
+    private let stateMessageLabel = UILabel()
+    private let stateRetryButton = UIButton()
 
     private var selectedMode: ModernAPIService.RecommendationFeedMode = .forYou
     private var videos: [Video] = []
@@ -38,8 +50,7 @@ final class SuggestionsViewController: UIViewController {
 
         setupHeader()
         setupCollectionView()
-        setupStatusViews()
-        rebuildModePills()
+        setupStateViews()
         loadNextPage(reset: true)
 
         NotificationCenter.default.addObserver(
@@ -54,6 +65,13 @@ final class SuggestionsViewController: UIViewController {
             name: .didChangeAccentColor,
             object: nil
         )
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(onSettingsChanged),
+            name: IncognitoManager.didChange,
+            object: nil
+        )
+        applyTheme()
     }
 
     deinit {
@@ -63,104 +81,159 @@ final class SuggestionsViewController: UIViewController {
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
         quickLockButton.isHidden = !AppSettings.shared.hasPasscode
+        applyTheme()
         if videos.isEmpty && !isLoading {
             loadNextPage(reset: true)
+        }
+    }
+
+    override func traitCollectionDidChange(_ previous: UITraitCollection?) {
+        super.traitCollectionDidChange(previous)
+        if traitCollection.hasDifferentColorAppearance(comparedTo: previous) {
+            applyTheme()
         }
     }
 
     // MARK: - Header & Mode Pills
 
     private func setupHeader() {
-        let accent = ThemeManager.shared.accentColor
         headerView.translatesAutoresizingMaskIntoConstraints = false
         headerView.backgroundColor = ThemeManager.shared.backgroundColor
         view.addSubview(headerView)
 
         titleLabel.translatesAutoresizingMaskIntoConstraints = false
-        titleLabel.font = .systemFont(ofSize: 30, weight: .bold)
+        titleLabel.font = .systemFont(ofSize: 32, weight: .bold)
         titleLabel.textColor = .label
         titleLabel.text = "Suggestions"
+        titleLabel.numberOfLines = 1
+        titleLabel.adjustsFontSizeToFitWidth = true
+        titleLabel.minimumScaleFactor = 0.7
+        titleLabel.adjustsFontForContentSizeCategory = true
 
         subtitleLabel.translatesAutoresizingMaskIntoConstraints = false
-        subtitleLabel.font = .preferredFont(forTextStyle: .footnote)
+        subtitleLabel.font = .preferredFont(forTextStyle: .subheadline)
+        subtitleLabel.adjustsFontForContentSizeCategory = true
         subtitleLabel.textColor = .secondaryLabel
-        subtitleLabel.text = "Miniatures recommandées · défilement infini"
+        subtitleLabel.text = subtitle(for: selectedMode)
 
-        let lockCfg = UIImage.SymbolConfiguration(pointSize: 18, weight: .semibold)
+        var lockCfg = UIButton.Configuration.plain()
+        lockCfg.image = UIImage(systemName: "lock.fill",
+                                withConfiguration: UIImage.SymbolConfiguration(pointSize: 15, weight: .semibold))
+        lockCfg.contentInsets = .zero
+        quickLockButton.configuration = lockCfg
         quickLockButton.translatesAutoresizingMaskIntoConstraints = false
-        quickLockButton.setImage(UIImage(systemName: "lock.fill", withConfiguration: lockCfg), for: .normal)
-        quickLockButton.tintColor = accent
+        quickLockButton.layer.cornerRadius = 17
+        quickLockButton.layer.cornerCurve = .continuous
+        quickLockButton.layer.borderWidth = 0.7
         quickLockButton.accessibilityLabel = "Verrouiller maintenant"
         quickLockButton.isHidden = !AppSettings.shared.hasPasscode
         quickLockButton.addTarget(self, action: #selector(onQuickLockTap), for: .touchUpInside)
 
         modesScrollView.translatesAutoresizingMaskIntoConstraints = false
         modesScrollView.showsHorizontalScrollIndicator = false
+        modesScrollView.alwaysBounceHorizontal = true
         modesStack.translatesAutoresizingMaskIntoConstraints = false
         modesStack.axis = .horizontal
         modesStack.spacing = 8
         modesStack.alignment = .center
         modesScrollView.addSubview(modesStack)
 
+        headerLine.translatesAutoresizingMaskIntoConstraints = false
+
         headerView.addSubview(titleLabel)
         headerView.addSubview(subtitleLabel)
         headerView.addSubview(quickLockButton)
         headerView.addSubview(modesScrollView)
+        headerView.addSubview(headerLine)
 
         NSLayoutConstraint.activate([
             headerView.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
             headerView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             headerView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
 
-            titleLabel.topAnchor.constraint(equalTo: headerView.topAnchor, constant: 6),
-            titleLabel.leadingAnchor.constraint(equalTo: headerView.leadingAnchor, constant: 18),
+            titleLabel.topAnchor.constraint(equalTo: headerView.topAnchor, constant: 8),
+            titleLabel.leadingAnchor.constraint(equalTo: headerView.leadingAnchor, constant: 20),
             titleLabel.trailingAnchor.constraint(lessThanOrEqualTo: quickLockButton.leadingAnchor, constant: -8),
 
             quickLockButton.centerYAnchor.constraint(equalTo: titleLabel.centerYAnchor),
             quickLockButton.trailingAnchor.constraint(equalTo: headerView.trailingAnchor, constant: -16),
-            quickLockButton.widthAnchor.constraint(equalToConstant: 40),
-            quickLockButton.heightAnchor.constraint(equalToConstant: 40),
+            quickLockButton.widthAnchor.constraint(equalToConstant: 34),
+            quickLockButton.heightAnchor.constraint(equalToConstant: 34),
 
             subtitleLabel.topAnchor.constraint(equalTo: titleLabel.bottomAnchor, constant: 2),
             subtitleLabel.leadingAnchor.constraint(equalTo: titleLabel.leadingAnchor),
-            subtitleLabel.trailingAnchor.constraint(equalTo: headerView.trailingAnchor, constant: -18),
+            subtitleLabel.trailingAnchor.constraint(equalTo: headerView.trailingAnchor, constant: -20),
 
-            modesScrollView.topAnchor.constraint(equalTo: subtitleLabel.bottomAnchor, constant: 10),
+            modesScrollView.topAnchor.constraint(equalTo: subtitleLabel.bottomAnchor, constant: 12),
             modesScrollView.leadingAnchor.constraint(equalTo: headerView.leadingAnchor),
             modesScrollView.trailingAnchor.constraint(equalTo: headerView.trailingAnchor),
-            modesScrollView.bottomAnchor.constraint(equalTo: headerView.bottomAnchor, constant: -8),
+            modesScrollView.heightAnchor.constraint(equalToConstant: 36),
 
             modesStack.topAnchor.constraint(equalTo: modesScrollView.contentLayoutGuide.topAnchor),
             modesStack.bottomAnchor.constraint(equalTo: modesScrollView.contentLayoutGuide.bottomAnchor),
-            modesStack.leadingAnchor.constraint(equalTo: modesScrollView.contentLayoutGuide.leadingAnchor, constant: 18),
-            modesStack.trailingAnchor.constraint(equalTo: modesScrollView.contentLayoutGuide.trailingAnchor, constant: -18),
-            modesScrollView.heightAnchor.constraint(equalTo: modesStack.heightAnchor)
+            modesStack.leadingAnchor.constraint(equalTo: modesScrollView.contentLayoutGuide.leadingAnchor, constant: 20),
+            modesStack.trailingAnchor.constraint(equalTo: modesScrollView.contentLayoutGuide.trailingAnchor, constant: -20),
+            modesStack.heightAnchor.constraint(equalTo: modesScrollView.frameLayoutGuide.heightAnchor),
+
+            headerLine.topAnchor.constraint(equalTo: modesScrollView.bottomAnchor, constant: 10),
+            headerLine.leadingAnchor.constraint(equalTo: headerView.leadingAnchor),
+            headerLine.trailingAnchor.constraint(equalTo: headerView.trailingAnchor),
+            headerLine.heightAnchor.constraint(equalToConstant: 0.5),
+            headerLine.bottomAnchor.constraint(equalTo: headerView.bottomAnchor)
         ])
+
+        rebuildModePills()
+    }
+
+    private func subtitle(for mode: ModernAPIService.RecommendationFeedMode) -> String {
+        switch mode {
+        case .forYou: return "Rien que pour vous · défilement infini"
+        case .trending: return "Ce qui fait vibrer en ce moment"
+        case .mostViewed: return "Les vidéos les plus regardées"
+        case .topRated: return "Les vidéos les mieux notées"
+        case .recent: return "Les dernières nouveautés"
+        }
     }
 
     private func rebuildModePills() {
         modesStack.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        let theme = ThemeManager.shared
+        let incognito = IncognitoManager.shared.isActive
 
         for mode in ModernAPIService.RecommendationFeedMode.allCases {
             let isSelected = (mode == selectedMode)
-            var cfg = isSelected ? UIButton.Configuration.filled() : UIButton.Configuration.tinted()
+            var cfg = UIButton.Configuration.plain()
             cfg.title = mode.title
-            cfg.image = UIImage(systemName: mode.iconName)
-            cfg.imagePadding = 5
-            cfg.buttonSize = .small
+            cfg.image = UIImage(systemName: mode.iconName,
+                                withConfiguration: UIImage.SymbolConfiguration(pointSize: 12, weight: .semibold))
+            cfg.imagePadding = 6
+            cfg.contentInsets = NSDirectionalEdgeInsets(top: 8, leading: 14, bottom: 8, trailing: 14)
             cfg.cornerStyle = .capsule
+            cfg.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { incoming in
+                var out = incoming
+                out.font = UIFont.systemFont(ofSize: 14, weight: .semibold)
+                return out
+            }
             if isSelected {
-                cfg.baseBackgroundColor = ThemeManager.shared.accentBackgroundColor
-                cfg.baseForegroundColor = ThemeManager.shared.accentForegroundColor
+                cfg.baseForegroundColor = theme.accentForegroundColor
+                cfg.background.backgroundColor = theme.accentBackgroundColor
             } else {
-                cfg.baseBackgroundColor = .secondarySystemFill
-                cfg.baseForegroundColor = .label
+                cfg.baseForegroundColor = incognito ? ThemeManager.incognitoSecondaryText : .label
+                cfg.background.backgroundColor = incognito ? ThemeManager.incognitoCard : .secondarySystemGroupedBackground
+                cfg.background.strokeColor = incognito ? theme.accentColor.withAlphaComponent(0.34)
+                                                       : UIColor.separator.withAlphaComponent(0.28)
+                cfg.background.strokeWidth = 0.7
             }
             let btn = UIButton(configuration: cfg, primaryAction: UIAction { [weak self] _ in
                 self?.selectMode(mode)
             })
+            btn.translatesAutoresizingMaskIntoConstraints = false
+            btn.heightAnchor.constraint(equalToConstant: 36).isActive = true
+            btn.accessibilityLabel = mode.title
+            if isSelected { btn.accessibilityTraits.insert(.selected) }
             modesStack.addArrangedSubview(btn)
         }
+        subtitleLabel.text = subtitle(for: selectedMode)
     }
 
     private func selectMode(_ mode: ModernAPIService.RecommendationFeedMode) {
@@ -171,21 +244,22 @@ final class SuggestionsViewController: UIViewController {
         ThemeManager.shared.haptic()
         selectedMode = mode
         rebuildModePills()
+        scrollToTopIfPossible()
         loadNextPage(reset: true)
     }
 
-    // MARK: - Stacked 1-Column Widescreen CollectionView
+    // MARK: - Feed CollectionView (cartes éditoriales pleine largeur)
 
     private func setupCollectionView() {
         let layout = UICollectionViewCompositionalLayout { _, env in
             let containerWidth = max(320, env.container.effectiveContentSize.width)
-            // Single full-width stacked column on iPhone ("une au-dessus de l'autre"), 2 wide columns on iPad
+            // Une colonne pleine largeur sur iPhone, deux colonnes sur iPad.
             let columns = containerWidth >= 700 ? 2 : 1
-            let horizontalPadding: CGFloat = 14
-            let interItemSpacing: CGFloat = 12
+            let horizontalPadding: CGFloat = 16
+            let interItemSpacing: CGFloat = 14
             let availableWidth = containerWidth - (horizontalPadding * 2) - CGFloat(columns - 1) * interItemSpacing
             let cardWidth = floor(availableWidth / CGFloat(columns))
-            let cardHeight = VideoCell.preferredHeight(forWidth: cardWidth)
+            let cardHeight = SuggestionCardCell.preferredHeight(forWidth: cardWidth)
 
             let item = NSCollectionLayoutItem(
                 layoutSize: .init(widthDimension: .fractionalWidth(1.0 / CGFloat(columns)),
@@ -200,9 +274,9 @@ final class SuggestionsViewController: UIViewController {
             group.interItemSpacing = .fixed(interItemSpacing)
 
             let section = NSCollectionLayoutSection(group: group)
-            section.interGroupSpacing = 14
+            section.interGroupSpacing = 16
             section.contentInsets = NSDirectionalEdgeInsets(
-                top: 8,
+                top: 12,
                 leading: horizontalPadding,
                 bottom: 36,
                 trailing: horizontalPadding
@@ -215,8 +289,8 @@ final class SuggestionsViewController: UIViewController {
         collectionView.backgroundColor = .clear
         collectionView.delegate = self
         collectionView.prefetchDataSource = self
-        collectionView.showsVerticalScrollIndicator = true
-        collectionView.register(VideoCell.self, forCellWithReuseIdentifier: VideoCell.reuseID)
+        collectionView.showsVerticalScrollIndicator = false
+        collectionView.register(SuggestionCardCell.self, forCellWithReuseIdentifier: SuggestionCardCell.reuseID)
 
         refreshControl.tintColor = ThemeManager.shared.accentColor
         refreshControl.addTarget(self, action: #selector(onRefresh), for: .valueChanged)
@@ -231,7 +305,7 @@ final class SuggestionsViewController: UIViewController {
         ])
 
         dataSource = UICollectionViewDiffableDataSource<Int, String>(collectionView: collectionView) { [weak self] cv, ip, id in
-            let cell = cv.dequeueReusableCell(withReuseIdentifier: VideoCell.reuseID, for: ip) as! VideoCell
+            let cell = cv.dequeueReusableCell(withReuseIdentifier: SuggestionCardCell.reuseID, for: ip) as! SuggestionCardCell
             if let v = self?.videos.first(where: { $0.videoID == id }) {
                 cell.configure(with: v)
             }
@@ -239,48 +313,129 @@ final class SuggestionsViewController: UIViewController {
         }
     }
 
-    private func setupStatusViews() {
-        let accent = ThemeManager.shared.accentColor
+    // MARK: - État (chargement / vide / erreur)
 
-        statusLabel.translatesAutoresizingMaskIntoConstraints = false
-        statusLabel.textAlignment = .center
-        statusLabel.textColor = .secondaryLabel
-        statusLabel.font = .preferredFont(forTextStyle: .subheadline)
-        statusLabel.numberOfLines = 0
-        statusLabel.isHidden = true
+    private func setupStateViews() {
+        stateView.translatesAutoresizingMaskIntoConstraints = false
+        stateView.axis = .vertical
+        stateView.alignment = .center
+        stateView.spacing = 10
+        stateView.isHidden = true
+
+        stateIconWrap.translatesAutoresizingMaskIntoConstraints = false
+        stateIconWrap.layer.cornerRadius = 36
+        stateIconWrap.layer.cornerCurve = .continuous
+        stateIconView.translatesAutoresizingMaskIntoConstraints = false
+        stateIconView.contentMode = .center
+        stateIconView.image = UIImage(systemName: "sparkles",
+                                      withConfiguration: UIImage.SymbolConfiguration(pointSize: 26, weight: .semibold))
+        stateSpinner.translatesAutoresizingMaskIntoConstraints = false
+        stateSpinner.hidesWhenStopped = true
+        stateIconWrap.addSubview(stateIconView)
+        stateIconWrap.addSubview(stateSpinner)
+
+        stateTitleLabel.translatesAutoresizingMaskIntoConstraints = false
+        stateTitleLabel.font = .systemFont(ofSize: 17, weight: .semibold)
+        stateTitleLabel.adjustsFontForContentSizeCategory = true
+        stateTitleLabel.textColor = .label
+        stateTitleLabel.textAlignment = .center
+        stateTitleLabel.numberOfLines = 0
+
+        stateMessageLabel.translatesAutoresizingMaskIntoConstraints = false
+        stateMessageLabel.font = .preferredFont(forTextStyle: .subheadline)
+        stateMessageLabel.adjustsFontForContentSizeCategory = true
+        stateMessageLabel.textColor = .secondaryLabel
+        stateMessageLabel.textAlignment = .center
+        stateMessageLabel.numberOfLines = 0
+        stateMessageLabel.isHidden = true
 
         var retryCfg = UIButton.Configuration.filled()
         retryCfg.title = "Réessayer"
         retryCfg.image = UIImage(systemName: "arrow.clockwise")
         retryCfg.imagePadding = 6
         retryCfg.cornerStyle = .capsule
+        retryCfg.contentInsets = NSDirectionalEdgeInsets(top: 10, leading: 18, bottom: 10, trailing: 18)
         retryCfg.baseBackgroundColor = ThemeManager.shared.accentBackgroundColor
         retryCfg.baseForegroundColor = ThemeManager.shared.accentForegroundColor
-        retryButton.configuration = retryCfg
-        retryButton.translatesAutoresizingMaskIntoConstraints = false
-        retryButton.isHidden = true
-        retryButton.addTarget(self, action: #selector(onRefresh), for: .touchUpInside)
+        stateRetryButton.configuration = retryCfg
+        stateRetryButton.translatesAutoresizingMaskIntoConstraints = false
+        stateRetryButton.isHidden = true
+        stateRetryButton.addTarget(self, action: #selector(onRefresh), for: .touchUpInside)
+
+        stateView.addArrangedSubview(stateIconWrap)
+        stateView.addArrangedSubview(stateTitleLabel)
+        stateView.addArrangedSubview(stateMessageLabel)
+        stateView.addArrangedSubview(stateRetryButton)
+        stateView.setCustomSpacing(14, after: stateIconWrap)
+        stateView.setCustomSpacing(14, after: stateMessageLabel)
 
         bottomSpinner.translatesAutoresizingMaskIntoConstraints = false
         bottomSpinner.hidesWhenStopped = true
-        bottomSpinner.color = accent
+        bottomSpinner.color = ThemeManager.shared.accentColor
 
-        view.addSubview(statusLabel)
-        view.addSubview(retryButton)
+        view.addSubview(stateView)
         view.addSubview(bottomSpinner)
 
         NSLayoutConstraint.activate([
-            statusLabel.centerXAnchor.constraint(equalTo: collectionView.centerXAnchor),
-            statusLabel.centerYAnchor.constraint(equalTo: collectionView.centerYAnchor, constant: -16),
-            statusLabel.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 32),
-            statusLabel.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -32),
+            stateIconWrap.widthAnchor.constraint(equalToConstant: 72),
+            stateIconWrap.heightAnchor.constraint(equalToConstant: 72),
+            stateIconView.centerXAnchor.constraint(equalTo: stateIconWrap.centerXAnchor),
+            stateIconView.centerYAnchor.constraint(equalTo: stateIconWrap.centerYAnchor),
+            stateSpinner.centerXAnchor.constraint(equalTo: stateIconWrap.centerXAnchor),
+            stateSpinner.centerYAnchor.constraint(equalTo: stateIconWrap.centerYAnchor),
 
-            retryButton.topAnchor.constraint(equalTo: statusLabel.bottomAnchor, constant: 14),
-            retryButton.centerXAnchor.constraint(equalTo: collectionView.centerXAnchor),
+            stateView.centerXAnchor.constraint(equalTo: collectionView.centerXAnchor),
+            stateView.centerYAnchor.constraint(equalTo: collectionView.centerYAnchor, constant: -24),
+            stateView.leadingAnchor.constraint(greaterThanOrEqualTo: view.leadingAnchor, constant: 32),
+            stateView.trailingAnchor.constraint(lessThanOrEqualTo: view.trailingAnchor, constant: -32),
+            stateTitleLabel.widthAnchor.constraint(lessThanOrEqualToConstant: 320),
+            stateMessageLabel.widthAnchor.constraint(lessThanOrEqualToConstant: 320),
 
             bottomSpinner.centerXAnchor.constraint(equalTo: view.centerXAnchor),
-            bottomSpinner.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -10)
+            bottomSpinner.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -12)
         ])
+    }
+
+    private func showLoadingState() {
+        stateView.isHidden = false
+        stateIconView.isHidden = true
+        stateSpinner.startAnimating()
+        stateTitleLabel.text = "Chargement des suggestions…"
+        stateMessageLabel.isHidden = true
+        stateRetryButton.isHidden = true
+    }
+
+    private func showEmptyState(title: String, message: String, symbol: String, retry: Bool) {
+        stateView.isHidden = false
+        stateSpinner.stopAnimating()
+        stateIconView.isHidden = false
+        stateIconView.image = UIImage(systemName: symbol,
+                                      withConfiguration: UIImage.SymbolConfiguration(pointSize: 26, weight: .semibold))
+        stateTitleLabel.text = title
+        stateMessageLabel.text = message
+        stateMessageLabel.isHidden = message.isEmpty
+        stateRetryButton.isHidden = !retry
+    }
+
+    private func hideState() {
+        stateSpinner.stopAnimating()
+        stateView.isHidden = true
+    }
+
+    private func applyStateTheme() {
+        let theme = ThemeManager.shared
+        let incognito = IncognitoManager.shared.isActive
+        stateIconWrap.backgroundColor = incognito ? ThemeManager.incognitoCard : theme.accentColor.withAlphaComponent(0.14)
+        stateIconWrap.layer.borderWidth = incognito ? 1 : 0
+        stateIconWrap.layer.borderColor = theme.accentColor.withAlphaComponent(0.5).cgColor
+        stateIconView.tintColor = theme.accentColor
+        stateSpinner.color = theme.accentColor
+        stateTitleLabel.textColor = .label
+        stateMessageLabel.textColor = theme.secondaryLabelColor
+        var rCfg = stateRetryButton.configuration
+        rCfg?.baseBackgroundColor = theme.accentBackgroundColor
+        rCfg?.baseForegroundColor = theme.accentForegroundColor
+        stateRetryButton.configuration = rCfg
     }
 
     // MARK: - Infinite Data Loading
@@ -304,9 +459,7 @@ final class SuggestionsViewController: UIViewController {
         let mode = selectedMode
 
         if videos.isEmpty {
-            statusLabel.text = "Chargement des suggestions…"
-            statusLabel.isHidden = false
-            retryButton.isHidden = true
+            showLoadingState()
         } else {
             bottomSpinner.startAnimating()
         }
@@ -332,17 +485,17 @@ final class SuggestionsViewController: UIViewController {
                         self.videos.append(contentsOf: unique)
                         self.page = targetPage + 1
                         self.applySnapshot(animated: targetPage == 1)
-                        self.statusLabel.isHidden = true
-                        self.retryButton.isHidden = true
+                        self.hideState()
                     } else if self.consecutiveEmptyHops < 3 {
                         // Seamlessly hop to the next page so infinite scroll never stalls on duplicate batches
                         self.consecutiveEmptyHops += 1
                         self.page = targetPage + 1
                         self.loadNextPage(reset: false)
                     } else if self.videos.isEmpty {
-                        self.statusLabel.text = "Aucune suggestion trouvée pour le moment."
-                        self.statusLabel.isHidden = false
-                        self.retryButton.isHidden = false
+                        self.showEmptyState(title: "Rien à se mettre sous la dent",
+                                            message: "Aucune suggestion n'est disponible pour le moment. Réessayez dans un instant.",
+                                            symbol: "sparkles",
+                                            retry: true)
                     }
                 }
             } catch {
@@ -352,9 +505,10 @@ final class SuggestionsViewController: UIViewController {
                     self.refreshControl.endRefreshing()
                     self.bottomSpinner.stopAnimating()
                     if self.videos.isEmpty {
-                        self.statusLabel.text = "Connexion indisponible.\nVérifiez votre réseau et réessayez."
-                        self.statusLabel.isHidden = false
-                        self.retryButton.isHidden = false
+                        self.showEmptyState(title: "Connexion indisponible",
+                                            message: "Vérifiez votre réseau puis réessayez.",
+                                            symbol: "wifi.slash",
+                                            retry: true)
                     }
                 }
             }
@@ -373,7 +527,7 @@ final class SuggestionsViewController: UIViewController {
         collectionView.setContentOffset(.zero, animated: true)
     }
 
-    // MARK: - Actions & Notifications
+    // MARK: - Thème & Notifications
 
     @objc private func onRefresh() {
         loadNextPage(reset: true)
@@ -386,25 +540,38 @@ final class SuggestionsViewController: UIViewController {
 
     @objc private func onSettingsChanged() {
         quickLockButton.isHidden = !AppSettings.shared.hasPasscode
-        view.backgroundColor = ThemeManager.shared.backgroundColor
-        headerView.backgroundColor = ThemeManager.shared.backgroundColor
-        rebuildModePills()
-        collectionView.reloadData()
+        applyTheme()
     }
 
     @objc private func onAccentChanged() {
-        let accent = ThemeManager.shared.accentColor
-        view.backgroundColor = ThemeManager.shared.backgroundColor
-        headerView.backgroundColor = ThemeManager.shared.backgroundColor
-        quickLockButton.tintColor = accent
+        applyTheme()
+    }
+
+    /// V4.6.24 : applique le thème (normal ou incognito) à tout l'écran.
+    private func applyTheme() {
+        let theme = ThemeManager.shared
+        let incognito = IncognitoManager.shared.isActive
+        let accent = theme.accentColor
+
+        view.backgroundColor = theme.backgroundColor
+        headerView.backgroundColor = theme.backgroundColor
+        headerLine.backgroundColor = incognito ? accent.withAlphaComponent(0.3)
+                                                : UIColor.separator.withAlphaComponent(0.28)
+        titleLabel.textColor = incognito ? .white : .label
+        subtitleLabel.textColor = incognito ? accent : .secondaryLabel
+
+        quickLockButton.backgroundColor = incognito ? ThemeManager.incognitoCard : .secondarySystemGroupedBackground
+        quickLockButton.layer.borderColor = (incognito ? accent.withAlphaComponent(0.34)
+                                                       : UIColor.separator.withAlphaComponent(0.28)).cgColor
+        var lockCfg = quickLockButton.configuration
+        lockCfg?.baseForegroundColor = accent
+        quickLockButton.configuration = lockCfg
+
         refreshControl.tintColor = accent
         bottomSpinner.color = accent
-        var rCfg = retryButton.configuration
-        rCfg?.baseBackgroundColor = ThemeManager.shared.accentBackgroundColor
-        rCfg?.baseForegroundColor = ThemeManager.shared.accentForegroundColor
-        retryButton.configuration = rCfg
+        applyStateTheme()
         rebuildModePills()
-        collectionView.reloadData()
+        collectionView?.reloadData()
     }
 }
 
@@ -489,5 +656,321 @@ extension SuggestionsViewController: UICollectionViewDelegate, UICollectionViewD
 
             return UIMenu(title: v.title ?? "Vidéo", children: [openAction, favAction])
         }
+    }
+}
+
+// MARK: - V4.6.24 Carte éditoriale pour le flux Suggestions
+
+/// Grande carte 16:9 pleine largeur : image, pastilles durée / note / hors ligne,
+/// barre de progression, puis un bloc texte propre (titre, auteur en accent, vues).
+final class SuggestionCardCell: UICollectionViewCell {
+    static let reuseID = "SuggestionCard"
+
+    private let card = UIView()
+    private let thumbView = UIImageView()
+    private let scrimView = UIView()
+    private let scrimGradient = CAGradientLayer()
+    private let durationBadge = UILabel()
+    private let ratingBadge = UILabel()
+    private let offlineBadge = UILabel()
+    private let progressBar = ThumbProgressBar()
+    private let titleLabel = UILabel()
+    private let metaLabel = UILabel()
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+
+        card.translatesAutoresizingMaskIntoConstraints = false
+        card.layer.cornerRadius = 20
+        card.layer.cornerCurve = .continuous
+        card.layer.borderWidth = 0.6
+        card.layer.borderColor = UIColor.separator.withAlphaComponent(0.28).cgColor
+        card.clipsToBounds = true
+        contentView.addSubview(card)
+
+        thumbView.translatesAutoresizingMaskIntoConstraints = false
+        thumbView.contentMode = .scaleAspectFill
+        thumbView.clipsToBounds = true
+        thumbView.backgroundColor = .tertiarySystemGroupedBackground
+        thumbView.layer.minificationFilter = .trilinear
+        thumbView.layer.magnificationFilter = .linear
+        card.addSubview(thumbView)
+
+        scrimView.translatesAutoresizingMaskIntoConstraints = false
+        scrimView.isUserInteractionEnabled = false
+        scrimGradient.colors = [
+            UIColor.clear.cgColor,
+            UIColor.black.withAlphaComponent(0.58).cgColor
+        ]
+        scrimGradient.locations = [0.0, 1.0]
+        scrimView.layer.addSublayer(scrimGradient)
+        card.addSubview(scrimView)
+
+        durationBadge.translatesAutoresizingMaskIntoConstraints = false
+        durationBadge.font = .monospacedDigitSystemFont(ofSize: 12, weight: .semibold)
+        durationBadge.textColor = .white
+        durationBadge.backgroundColor = UIColor.black.withAlphaComponent(0.72)
+        durationBadge.textAlignment = .center
+        durationBadge.layer.cornerRadius = 6
+        durationBadge.layer.cornerCurve = .continuous
+        durationBadge.clipsToBounds = true
+        durationBadge.isHidden = true
+        card.addSubview(durationBadge)
+
+        ratingBadge.translatesAutoresizingMaskIntoConstraints = false
+        ratingBadge.font = .monospacedDigitSystemFont(ofSize: 11.5, weight: .bold)
+        ratingBadge.textColor = .white
+        ratingBadge.backgroundColor = ThemeManager.shared.accentColor.withAlphaComponent(0.9)
+        ratingBadge.textAlignment = .center
+        ratingBadge.layer.cornerRadius = 6
+        ratingBadge.layer.cornerCurve = .continuous
+        ratingBadge.clipsToBounds = true
+        ratingBadge.isHidden = true
+        card.addSubview(ratingBadge)
+
+        offlineBadge.translatesAutoresizingMaskIntoConstraints = false
+        offlineBadge.text = "  ↓ Hors ligne  "
+        offlineBadge.font = .systemFont(ofSize: 11, weight: .bold)
+        offlineBadge.textColor = .white
+        offlineBadge.backgroundColor = UIColor.black.withAlphaComponent(0.72)
+        offlineBadge.layer.cornerRadius = 6
+        offlineBadge.layer.cornerCurve = .continuous
+        offlineBadge.clipsToBounds = true
+        offlineBadge.isHidden = true
+        card.addSubview(offlineBadge)
+
+        card.addSubview(progressBar)
+
+        titleLabel.translatesAutoresizingMaskIntoConstraints = false
+        titleLabel.numberOfLines = 2
+        titleLabel.lineBreakMode = .byTruncatingTail
+        titleLabel.font = UIFontMetrics(forTextStyle: .headline)
+            .scaledFont(for: .systemFont(ofSize: 16, weight: .semibold))
+        titleLabel.adjustsFontForContentSizeCategory = true
+        titleLabel.textColor = .label
+        card.addSubview(titleLabel)
+
+        metaLabel.translatesAutoresizingMaskIntoConstraints = false
+        metaLabel.numberOfLines = 1
+        metaLabel.lineBreakMode = .byTruncatingTail
+        metaLabel.font = UIFontMetrics(forTextStyle: .footnote)
+            .scaledFont(for: .systemFont(ofSize: 12.5, weight: .medium))
+        metaLabel.adjustsFontForContentSizeCategory = true
+        metaLabel.textColor = .secondaryLabel
+        card.addSubview(metaLabel)
+
+        NSLayoutConstraint.activate([
+            card.topAnchor.constraint(equalTo: contentView.topAnchor),
+            card.leadingAnchor.constraint(equalTo: contentView.leadingAnchor),
+            card.trailingAnchor.constraint(equalTo: contentView.trailingAnchor),
+            card.bottomAnchor.constraint(equalTo: contentView.bottomAnchor),
+
+            thumbView.topAnchor.constraint(equalTo: card.topAnchor),
+            thumbView.leadingAnchor.constraint(equalTo: card.leadingAnchor),
+            thumbView.trailingAnchor.constraint(equalTo: card.trailingAnchor),
+            thumbView.heightAnchor.constraint(equalTo: thumbView.widthAnchor, multiplier: 9.0 / 16.0),
+
+            scrimView.leadingAnchor.constraint(equalTo: thumbView.leadingAnchor),
+            scrimView.trailingAnchor.constraint(equalTo: thumbView.trailingAnchor),
+            scrimView.bottomAnchor.constraint(equalTo: thumbView.bottomAnchor),
+            scrimView.heightAnchor.constraint(equalTo: thumbView.heightAnchor, multiplier: 0.45),
+
+            durationBadge.trailingAnchor.constraint(equalTo: thumbView.trailingAnchor, constant: -8),
+            durationBadge.bottomAnchor.constraint(equalTo: thumbView.bottomAnchor, constant: -8),
+            durationBadge.heightAnchor.constraint(equalToConstant: 21),
+
+            ratingBadge.leadingAnchor.constraint(equalTo: thumbView.leadingAnchor, constant: 8),
+            ratingBadge.bottomAnchor.constraint(equalTo: thumbView.bottomAnchor, constant: -8),
+            ratingBadge.heightAnchor.constraint(equalToConstant: 21),
+
+            offlineBadge.leadingAnchor.constraint(equalTo: thumbView.leadingAnchor, constant: 8),
+            offlineBadge.topAnchor.constraint(equalTo: thumbView.topAnchor, constant: 8),
+            offlineBadge.heightAnchor.constraint(equalToConstant: 21),
+
+            progressBar.leadingAnchor.constraint(equalTo: thumbView.leadingAnchor),
+            progressBar.trailingAnchor.constraint(equalTo: thumbView.trailingAnchor),
+            progressBar.bottomAnchor.constraint(equalTo: thumbView.bottomAnchor),
+            progressBar.heightAnchor.constraint(equalToConstant: 3),
+
+            titleLabel.topAnchor.constraint(equalTo: thumbView.bottomAnchor, constant: 11),
+            titleLabel.leadingAnchor.constraint(equalTo: card.leadingAnchor, constant: 12),
+            titleLabel.trailingAnchor.constraint(equalTo: card.trailingAnchor, constant: -12),
+
+            metaLabel.topAnchor.constraint(equalTo: titleLabel.bottomAnchor, constant: 4),
+            metaLabel.leadingAnchor.constraint(equalTo: titleLabel.leadingAnchor),
+            metaLabel.trailingAnchor.constraint(equalTo: titleLabel.trailingAnchor),
+            metaLabel.bottomAnchor.constraint(lessThanOrEqualTo: card.bottomAnchor, constant: -12)
+        ])
+
+        isAccessibilityElement = true
+        accessibilityTraits = .button
+    }
+
+    required init?(coder: NSCoder) { fatalError() }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        scrimGradient.frame = scrimView.bounds
+        CATransaction.commit()
+    }
+
+    override func prepareForReuse() {
+        super.prepareForReuse()
+        thumbView.cancelImageLoad()
+        thumbView.image = nil
+        durationBadge.isHidden = true
+        durationBadge.text = nil
+        ratingBadge.isHidden = true
+        ratingBadge.text = nil
+        offlineBadge.isHidden = true
+        progressBar.isHidden = true
+        titleLabel.text = nil
+        metaLabel.attributedText = nil
+        metaLabel.text = nil
+        progressBar.transform = .identity
+        durationBadge.transform = .identity
+        ratingBadge.transform = .identity
+        contentView.transform = .identity
+    }
+
+    /// V4.6.24 : léger enfoncement au toucher, comme les cartes systeme.
+    override var isHighlighted: Bool {
+        didSet {
+            UIView.animate(withDuration: 0.16, delay: 0, options: [.beginFromCurrentState, .allowUserInteraction]) {
+                self.contentView.transform = self.isHighlighted ? CGAffineTransform(scaleX: 0.975, y: 0.975) : .identity
+            }
+        }
+    }
+
+    override func traitCollectionDidChange(_ previous: UITraitCollection?) {
+        super.traitCollectionDidChange(previous)
+        if traitCollection.hasDifferentColorAppearance(comparedTo: previous) {
+            applyThemeColors()
+        }
+    }
+
+    private func applyThemeColors() {
+        let theme = ThemeManager.shared
+        let incognito = IncognitoManager.shared.isActive
+        card.backgroundColor = theme.cardColor
+        card.layer.borderWidth = incognito ? 1 : 0.6
+        card.layer.borderColor = theme.cardBorderColor.cgColor
+        thumbView.backgroundColor = incognito ? theme.backgroundColor : .tertiarySystemGroupedBackground
+        titleLabel.textColor = incognito ? .white : .label
+        metaLabel.textColor = theme.secondaryLabelColor
+        ratingBadge.backgroundColor = theme.accentBackgroundColor.withAlphaComponent(0.92)
+    }
+
+    func configure(with video: Video) {
+        applyThemeColors()
+        let theme = ThemeManager.shared
+        TitleTranslator.shared.apply(video.title ?? "Vidéo", to: titleLabel)
+
+        if let duration = video.duration?.trimmingCharacters(in: .whitespacesAndNewlines), !duration.isEmpty {
+            durationBadge.text = "  \(duration)  "
+            durationBadge.isHidden = false
+        } else {
+            durationBadge.isHidden = true
+        }
+
+        if let rating = video.rating, rating >= 70 {
+            ratingBadge.text = String(format: " ★ %.0f%% ", rating)
+            ratingBadge.isHidden = false
+        } else {
+            ratingBadge.isHidden = true
+        }
+
+        // Ligne d'infos : auteur en accent, puis vues.
+        let uploader = video.pornstars?.first?.pornstar_name?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        var viewsText: String?
+        if let views = video.views, views > 0 {
+            if views >= 1_000_000 {
+                viewsText = String(format: "%.1f M vues", Double(views) / 1_000_000)
+            } else if views >= 1_000 {
+                viewsText = String(format: "%.0f k vues", Double(views) / 1_000)
+            } else {
+                viewsText = "\(views) vues"
+            }
+        }
+        let metaFont = UIFontMetrics(forTextStyle: .footnote)
+            .scaledFont(for: .systemFont(ofSize: 12.5, weight: .semibold))
+        let restFont = UIFontMetrics(forTextStyle: .footnote)
+            .scaledFont(for: .systemFont(ofSize: 12.5, weight: .medium))
+        let secondaryColor = theme.secondaryLabelColor
+        let line = NSMutableAttributedString()
+        if !uploader.isEmpty {
+            line.append(NSAttributedString(string: uploader, attributes: [
+                .font: metaFont,
+                .foregroundColor: theme.accentColor
+            ]))
+        }
+        if let v = viewsText {
+            if line.length > 0 {
+                line.append(NSAttributedString(string: "  ·  ", attributes: [
+                    .font: restFont,
+                    .foregroundColor: secondaryColor
+                ]))
+            }
+            line.append(NSAttributedString(string: v, attributes: [
+                .font: restFont,
+                .foregroundColor: secondaryColor
+            ]))
+        }
+        if line.length == 0 {
+            line.append(NSAttributedString(string: "Vidéo recommandée", attributes: [
+                .font: restFont,
+                .foregroundColor: secondaryColor
+            ]))
+        }
+        metaLabel.attributedText = line
+
+        let cfg = UIImage.SymbolConfiguration(pointSize: 28, weight: .regular)
+        let placeholderColor: UIColor = IncognitoManager.shared.isActive
+            ? theme.accentColor.withAlphaComponent(0.6)
+            : .tertiaryLabel
+        let placeholder = UIImage(systemName: "play.rectangle.fill", withConfiguration: cfg)?
+            .withTintColor(placeholderColor, renderingMode: .alwaysOriginal)
+
+        let urls = VideoCell.rankedThumbnailURLs(for: video)
+        scrimView.isHidden = urls.isEmpty
+        thumbView.contentMode = urls.isEmpty ? .center : .scaleAspectFill
+        thumbView.setImage(with: urls, placeholder: placeholder) { [weak self] img in
+            guard let self = self else { return }
+            self.thumbView.contentMode = (img == nil) ? .center : .scaleAspectFill
+            self.scrimView.isHidden = (img == nil)
+        }
+
+        accessibilityLabel = video.title ?? "Vidéo"
+        var parts: [String] = []
+        if !uploader.isEmpty { parts.append(uploader) }
+        if let v = viewsText { parts.append(v) }
+        if let d = video.duration, !d.isEmpty { parts.append("Durée \(d)") }
+        accessibilityValue = parts.joined(separator: ", ")
+
+        // Progression de lecture
+        if let f = PlaybackPositionStore.shared.fraction(for: video.videoID) {
+            progressBar.fraction = CGFloat(f)
+            progressBar.isHidden = false
+            ratingBadge.transform = CGAffineTransform(translationX: 0, y: -3)
+            durationBadge.transform = CGAffineTransform(translationX: 0, y: -3)
+        } else {
+            progressBar.isHidden = true
+            ratingBadge.transform = .identity
+            durationBadge.transform = .identity
+        }
+
+        // Hors ligne
+        offlineBadge.isHidden = !OfflineDownloadManager.shared.isDownloaded(video.videoID)
+        if !offlineBadge.isHidden, let local = OfflineDownloadManager.shared.localThumbnail(for: video.videoID), urls.isEmpty {
+            thumbView.image = local
+            thumbView.contentMode = .scaleAspectFill
+        }
+    }
+
+    /// Hauteur exacte pour une largeur donnée : image 16:9 + bloc texte (titre 2 lignes + infos).
+    static func preferredHeight(forWidth width: CGFloat) -> CGFloat {
+        ceil(width * (9.0 / 16.0) + 86.0)
     }
 }
