@@ -883,7 +883,7 @@ final class SuggestionCardCell: UICollectionViewCell {
         }
 
         // Ligne d'infos : auteur en accent, puis vues.
-        let uploader = video.pornstars?.first?.pornstar_name?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let uploader = video.pornstars?.first?.pornstar_name.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         var viewsText: String?
         if let views = video.views, views > 0 {
             if views >= 1_000_000 {
