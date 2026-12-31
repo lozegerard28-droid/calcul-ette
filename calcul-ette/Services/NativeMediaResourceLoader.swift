@@ -64,9 +64,21 @@ final class NativeMediaResourceLoader: NSObject, AVAssetResourceLoaderDelegate, 
         delegateQueue.maxConcurrentOperationCount = 1
         delegateQueue.underlyingQueue = loaderQueue
 
-        let config = URLSessionConfiguration.default
-        config.httpCookieStorage = .shared
-        config.httpShouldSetCookies = true
+        // V4.6.26 : en incognito, session éphémère sans cookies de compte ni cache
+        // disque (lecture 100 % privée, aucun fichier temporaire).
+        let config: URLSessionConfiguration
+        if IncognitoManager.shared.isActive {
+            let cfg = URLSessionConfiguration.ephemeral
+            cfg.httpShouldSetCookies = false
+            cfg.httpCookieAcceptPolicy = .never
+            cfg.httpCookieStorage = nil
+            cfg.urlCache = URLCache(memoryCapacity: 4 * 1024 * 1024, diskCapacity: 0)
+            config = cfg
+        } else {
+            config = URLSessionConfiguration.default
+            config.httpCookieStorage = .shared
+            config.httpShouldSetCookies = true
+        }
         config.httpMaximumConnectionsPerHost = 6
         config.timeoutIntervalForRequest = 15
         config.requestCachePolicy = .reloadIgnoringLocalCacheData
@@ -107,7 +119,9 @@ final class NativeMediaResourceLoader: NSObject, AVAssetResourceLoaderDelegate, 
         if #available(iOS 16.0, *) {
             options[AVURLAssetHTTPUserAgentKey] = defaultUserAgent
         }
-        if let cookies = HTTPCookieStorage.shared.cookies, !cookies.isEmpty {
+        // V4.6.26 : jamais les cookies du compte pendant une lecture incognito.
+        if !IncognitoManager.shared.isActive,
+           let cookies = HTTPCookieStorage.shared.cookies, !cookies.isEmpty {
             options[AVURLAssetHTTPCookiesKey] = cookies
         }
 
@@ -151,6 +165,11 @@ final class NativeMediaResourceLoader: NSObject, AVAssetResourceLoaderDelegate, 
         request.setValue(Self.defaultUserAgent, forHTTPHeaderField: "User-Agent")
         request.setValue("*/*", forHTTPHeaderField: "Accept")
         request.setValue("identity", forHTTPHeaderField: "Accept-Encoding")
+        if IncognitoManager.shared.isActive {
+            // V4.6.26 : en-tête de cookies anonyme de la session incognito uniquement.
+            request.httpShouldHandleCookies = false
+            request.setValue(IncognitoManager.shared.requestCookieHeader, forHTTPHeaderField: "Cookie")
+        }
 
         let isPlaylist = sourceURL.path.lowercased().hasSuffix(".m3u8")
         if !isPlaylist, let dataRequest = loadingRequest.dataRequest {
