@@ -721,7 +721,6 @@ final class HomeViewController: UIViewController {
         let specs: [(String, ModernAPIService.RecommendationFeedMode, TrendingSection.Kind)] = [
             ("Tendances", .trending, .hot),
             ("Top du jour", .topDay, .mostViewed),
-            ("Les plus vus", .mostViewed, .mostViewed),
             ("Les mieux notées", .topRated, .topChannels),
             ("Nouveautés du jour", .recent, .recentlyFeatured)
         ]

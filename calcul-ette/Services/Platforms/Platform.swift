@@ -32,7 +32,7 @@ enum PlatformID: String, Codable, CaseIterable, Hashable {
         }
     }
 
-    /// Monogramme court utilisé par `PlatformBadgeView` quand aucun logo n'est disponible.
+    /// Monogramme court de secours utilisé par `PlatformBadgeView` si le vrai logo (asset local) est indisponible.
     var monogram: String {
         switch self {
         case .pornhub: return "PH"

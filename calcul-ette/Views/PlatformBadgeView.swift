@@ -2,40 +2,126 @@
 //  PlatformBadgeView.swift
 //  calcul'ette
 //
-//  V5.0.0 : badge de plateforme (logo/monogramme aux couleurs de marque), réutilisable
-//  sur les miniatures de vidéos, les cartes de profils, l'historique, les fiches
-//  vidéo/profil et les Réglages. `PlatformBadgeRenderer.image(for:size:)` fournit la
-//  même icône en UIImage (pour les cellules ou les composants qui n'utilisent pas de UIView).
+//  V5.0.1 : badge de plateforme avec le VRAI logo du site, intégré dans l'IPA
+//  (images `site_logo_*` du catalogue d'assets, aucune URL). Réutilisable sur les
+//  miniatures de vidéos, les cartes de profils, l'historique, les fiches
+//  vidéo/profil et les Réglages. `PlatformBadgeRenderer.image(for:size:)` fournit
+//  le même logo en UIImage (pour les cellules ou les composants sans UIView).
+//  Repli sur un monogramme aux couleurs de marque si une image manque.
 //
 
 import UIKit
 
+/// Logos réels des plateformes (catalogue d'assets local, embarqués dans l'app).
+enum PlatformLogo {
+
+    struct Style {
+        /// Nom de l'imageset dans Assets.xcassets.
+        let assetName: String
+        /// Couleur du carré arrondi derrière le logo (pour les logos à fond transparent).
+        let tileColor: UIColor
+        /// Marge intérieure proportionnelle (0 = logo plein cadre).
+        let paddingRatio: CGFloat
+        /// Couleur et opacité de la fine bordure du badge.
+        let borderColor: UIColor
+        let borderAlpha: CGFloat
+        /// Logo opaque qui remplit tout le carré.
+        let isFullBleed: Bool
+    }
+
+    static func style(for platform: PlatformID) -> Style {
+        switch platform {
+        case .pornhub:
+            // Logo « Pornhub » officiel (Porn blanc + hub orange), lisible sur fond sombre.
+            return Style(assetName: "site_logo_pornhub",
+                         tileColor: UIColor(red: 0.09, green: 0.09, blue: 0.11, alpha: 1),
+                         paddingRatio: 0.10,
+                         borderColor: .white, borderAlpha: 0.22, isFullBleed: false)
+        case .thisvid:
+            // Icône ThisVid : pastille sombre et triangle de lecture rouge.
+            return Style(assetName: "site_logo_thisvid",
+                         tileColor: UIColor(red: 0.04, green: 0.04, blue: 0.05, alpha: 1),
+                         paddingRatio: 0.03,
+                         borderColor: .white, borderAlpha: 0.18, isFullBleed: false)
+        case .xvideos:
+            // Logo XVideos : X rouge sur fond blanc.
+            return Style(assetName: "site_logo_xvideos",
+                         tileColor: .white,
+                         paddingRatio: 0.12,
+                         borderColor: .black, borderAlpha: 0.10, isFullBleed: false)
+        case .xhamster:
+            // Icône xHamster : hamster blanc sur carré sombre.
+            return Style(assetName: "site_logo_xhamster",
+                         tileColor: UIColor(red: 0.11, green: 0.11, blue: 0.12, alpha: 1),
+                         paddingRatio: 0.0,
+                         borderColor: .white, borderAlpha: 0.18, isFullBleed: true)
+        case .redtube:
+            // Icône RedTube : R/triangle de lecture sur carré rouge.
+            return Style(assetName: "site_logo_redtube",
+                         tileColor: UIColor(red: 0.75, green: 0.08, blue: 0.10, alpha: 1),
+                         paddingRatio: 0.0,
+                         borderColor: .white, borderAlpha: 0.18, isFullBleed: true)
+        case .spankbang:
+            // Logo SpankBang : cœur rose sur fond blanc.
+            return Style(assetName: "site_logo_spankbang",
+                         tileColor: .white,
+                         paddingRatio: 0.09,
+                         borderColor: .black, borderAlpha: 0.10, isFullBleed: false)
+        case .eporner:
+            // Logo Eporner : carré rouge avec le mot-symbole EPORNER.
+            return Style(assetName: "site_logo_eporner",
+                         tileColor: UIColor(red: 0.64, green: 0.07, blue: 0.10, alpha: 1),
+                         paddingRatio: 0.0,
+                         borderColor: .white, borderAlpha: 0.18, isFullBleed: true)
+        }
+    }
+
+    /// Image du logo intégré dans l'IPA (nil si l'asset est indisponible → repli monogramme).
+    static func image(for platform: PlatformID) -> UIImage? {
+        UIImage(named: style(for: platform).assetName)
+    }
+}
+
 final class PlatformBadgeView: UIView {
 
-    private let gradientLayer = CAGradientLayer()
+    private let logoView = UIImageView()
     private let label = UILabel()
-    private var platform: PlatformID
     private let badgeSize: CGFloat
+    private var logoConstraints: [NSLayoutConstraint] = []
 
     init(platform: PlatformID = .pornhub, size: CGFloat = 20) {
-        self.platform = platform
         self.badgeSize = size
         super.init(frame: CGRect(x: 0, y: 0, width: size, height: size))
         translatesAutoresizingMaskIntoConstraints = false
         isUserInteractionEnabled = false
         layer.masksToBounds = true
         layer.cornerCurve = .continuous
-        layer.insertSublayer(gradientLayer, at: 0)
+        layer.cornerRadius = size * 0.28
+
+        logoView.translatesAutoresizingMaskIntoConstraints = false
+        logoView.isUserInteractionEnabled = false
+        logoView.contentMode = .scaleAspectFit
+        logoView.clipsToBounds = true
+        addSubview(logoView)
 
         label.translatesAutoresizingMaskIntoConstraints = false
         label.textAlignment = .center
         label.adjustsFontSizeToFitWidth = true
         label.minimumScaleFactor = 0.5
         label.isUserInteractionEnabled = false
+        label.isHidden = true
         addSubview(label)
+
+        let top = logoView.topAnchor.constraint(equalTo: topAnchor)
+        let bottom = logoView.bottomAnchor.constraint(equalTo: bottomAnchor)
+        let leading = logoView.leadingAnchor.constraint(equalTo: leadingAnchor)
+        let trailing = logoView.trailingAnchor.constraint(equalTo: trailingAnchor)
+        logoConstraints = [top, bottom, leading, trailing]
+
         NSLayoutConstraint.activate([
             widthAnchor.constraint(equalToConstant: size),
             heightAnchor.constraint(equalToConstant: size),
+            top, bottom, leading, trailing,
             label.centerXAnchor.constraint(equalTo: centerXAnchor),
             label.centerYAnchor.constraint(equalTo: centerYAnchor),
             label.leadingAnchor.constraint(greaterThanOrEqualTo: leadingAnchor, constant: 2),
@@ -51,28 +137,36 @@ final class PlatformBadgeView: UIView {
     override var intrinsicContentSize: CGSize { CGSize(width: badgeSize, height: badgeSize) }
 
     func configure(platform: PlatformID) {
-        self.platform = platform
-        let brand = platform.brandColor
-        let deep = brand.badgeAdjusted(by: -0.18)
-        gradientLayer.colors = [brand.cgColor, deep.cgColor]
-        gradientLayer.startPoint = CGPoint(x: 0.0, y: 0.0)
-        gradientLayer.endPoint = CGPoint(x: 1.0, y: 1.0)
-        label.text = platform.monogram
-        label.font = ThemeManager.roundedFont(size: badgeSize * 0.46, weight: .heavy)
-        let fg = brand.badgeReadableForeground
-        label.textColor = fg
-        layer.borderWidth = max(1, badgeSize * 0.06)
-        layer.borderColor = (fg == .white ? UIColor.white.withAlphaComponent(0.35) : UIColor.black.withAlphaComponent(0.18)).cgColor
+        let style = PlatformLogo.style(for: platform)
         layer.cornerRadius = badgeSize * 0.28
+        layer.borderWidth = max(1, badgeSize * 0.05)
+        layer.borderColor = style.borderColor.withAlphaComponent(style.borderAlpha).cgColor
+
+        if let logo = PlatformLogo.image(for: platform) {
+            // Vrai logo du site, embarqué dans l'IPA.
+            logoView.image = logo
+            logoView.isHidden = false
+            label.isHidden = true
+            logoView.contentMode = style.isFullBleed ? .scaleAspectFill : .scaleAspectFit
+            let pad = badgeSize * style.paddingRatio
+            logoConstraints.forEach { $0.constant = pad }
+            backgroundColor = style.tileColor
+        } else {
+            // Repli : monogramme aux couleurs de marque.
+            logoView.image = nil
+            logoView.isHidden = true
+            label.isHidden = false
+            backgroundColor = platform.brandColor
+            label.text = platform.monogram
+            label.font = ThemeManager.roundedFont(size: badgeSize * 0.46, weight: .heavy)
+            label.textColor = platform.brandColor.badgeReadableForeground
+            logoConstraints.forEach { $0.constant = 0 }
+        }
         accessibilityLabel = platform.displayName
     }
 
     override func layoutSubviews() {
         super.layoutSubviews()
-        CATransaction.begin()
-        CATransaction.setDisableActions(true)
-        gradientLayer.frame = bounds
-        CATransaction.commit()
         layer.cornerRadius = bounds.height * 0.28
     }
 }
@@ -81,38 +175,63 @@ enum PlatformBadgeRenderer {
 
     private static let cache = NSCache<NSString, UIImage>()
 
-    /// Rend le badge en UIImage (mise en cache mémoire).
+    /// Rend le badge (vrai logo du site) en UIImage, mis en cache mémoire.
     static func image(for platform: PlatformID, size: CGFloat = 18) -> UIImage {
-        let key = "\(platform.rawValue)-\(Int(size * UIScreen.main.scale))" as NSString
+        let scale = UIScreen.main.scale
+        let key = "\(platform.rawValue)-logo-\(Int(size * scale))" as NSString
         if let cached = cache.object(forKey: key) { return cached }
         let dimension = max(12, size)
+        let style = PlatformLogo.style(for: platform)
+        let logo = PlatformLogo.image(for: platform)
         let renderer = UIGraphicsImageRenderer(size: CGSize(width: dimension, height: dimension))
-        let brand = platform.brandColor
-        let deep = brand.badgeAdjusted(by: -0.18)
-        let fg = brand.badgeReadableForeground
         let image = renderer.image { ctx in
             let rect = CGRect(x: 0, y: 0, width: dimension, height: dimension)
-            let path = UIBezierPath(roundedRect: rect, cornerRadius: dimension * 0.28)
+            let cg = ctx.cgContext
+            let cornerRadius = dimension * 0.28
+            let path = UIBezierPath(roundedRect: rect, cornerRadius: cornerRadius)
+
+            cg.saveGState()
             path.addClip()
-            let colors = [brand.cgColor, deep.cgColor] as CFArray
-            if let gradient = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: colors, locations: [0, 1]) {
-                ctx.cgContext.drawLinearGradient(gradient,
-                                                 start: CGPoint(x: 0, y: 0),
-                                                 end: CGPoint(x: dimension, y: dimension),
-                                                 options: [])
+            if let logo = logo {
+                style.tileColor.setFill()
+                cg.fill(rect)
+                let inset = dimension * style.paddingRatio
+                let box = rect.insetBy(dx: inset, dy: inset)
+                let logoSize = logo.size
+                guard logoSize.width > 0, logoSize.height > 0 else { cg.restoreGState(); return }
+                let ratio = min(box.width / logoSize.width, box.height / logoSize.height)
+                let drawSize = CGSize(width: logoSize.width * ratio, height: logoSize.height * ratio)
+                let drawRect = CGRect(x: box.midX - drawSize.width / 2,
+                                      y: box.midY - drawSize.height / 2,
+                                      width: drawSize.width,
+                                      height: drawSize.height)
+                logo.draw(in: drawRect)
+            } else {
+                let brand = platform.brandColor
+                brand.setFill()
+                cg.fill(rect)
+                let text = platform.monogram as NSString
+                let font = ThemeManager.roundedFont(size: dimension * 0.46, weight: .heavy)
+                let attributes: [NSAttributedString.Key: Any] = [
+                    .font: font,
+                    .foregroundColor: brand.badgeReadableForeground
+                ]
+                let textSize = text.size(withAttributes: attributes)
+                let textRect = CGRect(x: (dimension - textSize.width) / 2,
+                                      y: (dimension - textSize.height) / 2,
+                                      width: textSize.width,
+                                      height: textSize.height)
+                text.draw(in: textRect, withAttributes: attributes)
             }
-            let text = platform.monogram as NSString
-            let font = ThemeManager.roundedFont(size: dimension * 0.46, weight: .heavy)
-            let attributes: [NSAttributedString.Key: Any] = [
-                .font: font,
-                .foregroundColor: fg
-            ]
-            let textSize = text.size(withAttributes: attributes)
-            let textRect = CGRect(x: (dimension - textSize.width) / 2,
-                                  y: (dimension - textSize.height) / 2,
-                                  width: textSize.width,
-                                  height: textSize.height)
-            text.draw(in: textRect, withAttributes: attributes)
+            cg.restoreGState()
+
+            // Fine bordure pour détacher le badge des miniatures.
+            let borderWidth = max(0.75, dimension * 0.045)
+            let borderPath = UIBezierPath(roundedRect: rect.insetBy(dx: borderWidth / 2, dy: borderWidth / 2),
+                                          cornerRadius: max(0, cornerRadius - borderWidth / 2))
+            borderPath.lineWidth = borderWidth
+            style.borderColor.withAlphaComponent(style.borderAlpha).setStroke()
+            borderPath.stroke()
         }
         cache.setObject(image, forKey: key)
         return image
@@ -120,19 +239,6 @@ enum PlatformBadgeRenderer {
 }
 
 private extension UIColor {
-
-    /// Variante plus claire ou plus sombre (même teinte) pour le dégradé du badge.
-    func badgeAdjusted(by amount: CGFloat) -> UIColor {
-        var hue: CGFloat = 0
-        var saturation: CGFloat = 0
-        var brightness: CGFloat = 0
-        var alpha: CGFloat = 1
-        guard getHue(&hue, saturation: &saturation, brightness: &brightness, alpha: &alpha) else {
-            return self
-        }
-        let newBrightness = min(max(brightness + amount, 0), 1)
-        return UIColor(hue: hue, saturation: saturation, brightness: newBrightness, alpha: alpha)
-    }
 
     /// Couleur de texte/icône lisible sur cette couleur (blanc ou presque noir).
     var badgeReadableForeground: UIColor {
