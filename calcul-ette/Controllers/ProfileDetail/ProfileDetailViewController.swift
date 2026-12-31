@@ -511,6 +511,9 @@ final class ProfileDetailViewController: UIViewController {
     private let statusLabel = UILabel()
     // V4.6.25 : squelette de pagination à la place de la roue d'attente.
     private let bottomSkeleton = SkeletonFooterView()
+    // V4.6.26 : bouton « Voir en incognito » / « Voir avec historique » (bascule fiable).
+    private let modeSwitchBar = UIVisualEffectView(effect: UIBlurEffect(style: .systemThinMaterial))
+    private let modeSwitchButton = UIButton(type: .system)
 
     private var videos: [Video] = []
     private var richHeaderMeta: HtmlParserService.RichProfileHeaderMetadata?
@@ -535,6 +538,7 @@ final class ProfileDetailViewController: UIViewController {
 
         setupCollectionView()
         setupFloatingCloseButton()
+        setupModeSwitchButton()
         setupStatusLabel()
         applySnapshot(reconfigureHeader: true)
 
@@ -569,8 +573,83 @@ final class ProfileDetailViewController: UIViewController {
     @objc private func onIncognitoChanged() {
         view.backgroundColor = ThemeManager.shared.backgroundColor
         refreshControl.tintColor = ThemeManager.shared.accentColor
+        applyModeSwitchStyle()
         collectionView.reloadData()
         applySnapshot(reconfigureHeader: true)
+    }
+
+    // MARK: - V4.6.26 : bascule « Voir en incognito » / « Voir avec historique »
+
+    private func setupModeSwitchButton() {
+        modeSwitchBar.translatesAutoresizingMaskIntoConstraints = false
+        modeSwitchBar.layer.cornerRadius = 24
+        modeSwitchBar.layer.cornerCurve = .continuous
+        modeSwitchBar.clipsToBounds = true
+        view.addSubview(modeSwitchBar)
+
+        modeSwitchButton.translatesAutoresizingMaskIntoConstraints = false
+        modeSwitchButton.titleLabel?.numberOfLines = 0
+        modeSwitchButton.titleLabel?.textAlignment = .center
+        modeSwitchButton.addTarget(self, action: #selector(onModeSwitchTap), for: .touchUpInside)
+        modeSwitchBar.contentView.addSubview(modeSwitchButton)
+
+        NSLayoutConstraint.activate([
+            modeSwitchBar.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 16),
+            modeSwitchBar.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -16),
+            modeSwitchBar.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -10),
+
+            modeSwitchButton.topAnchor.constraint(equalTo: modeSwitchBar.contentView.topAnchor, constant: 6),
+            modeSwitchButton.bottomAnchor.constraint(equalTo: modeSwitchBar.contentView.bottomAnchor, constant: -6),
+            modeSwitchButton.leadingAnchor.constraint(equalTo: modeSwitchBar.contentView.leadingAnchor, constant: 6),
+            modeSwitchButton.trailingAnchor.constraint(equalTo: modeSwitchBar.contentView.trailingAnchor, constant: -6),
+            modeSwitchButton.heightAnchor.constraint(greaterThanOrEqualToConstant: 46)
+        ])
+        applyModeSwitchStyle()
+    }
+
+    private func applyModeSwitchStyle() {
+        let incognito = IncognitoManager.shared.isActive
+        let title = incognito ? "Voir avec historique" : "Voir en incognito"
+        let symbol = incognito ? "clock.arrow.circlepath" : "eye.slash.fill"
+        ModeSwitchCoordinator.applyStyle(to: modeSwitchButton, symbolName: symbol, title: title)
+    }
+
+    @objc private func onModeSwitchTap() {
+        ThemeManager.shared.haptic(.medium)
+        let goingIncognito = !IncognitoManager.shared.isActive
+        let title = goingIncognito ? "Voir en incognito ?" : "Voir avec historique ?"
+        let message = goingIncognito
+            ? "Ce profil va s'ouvrir dans une nouvelle session incognito : rien ne sera enregistré. Votre session normale reste intacte."
+            : "Ce profil va s'ouvrir en mode normal, avec l'historique de votre compte. La session incognito actuelle sera fermée et purgée."
+        let alert = UIAlertController(title: title, message: message, preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: "Annuler", style: .cancel))
+        alert.addAction(UIAlertAction(title: goingIncognito ? "Voir en incognito" : "Voir avec historique",
+                                      style: goingIncognito ? .default : .destructive) { [weak self] _ in
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { [weak self] in
+                self?.switchMode(goingIncognito: goingIncognito)
+            }
+        })
+        if let pop = alert.popoverPresentationController {
+            pop.sourceView = view
+            pop.sourceRect = CGRect(x: view.bounds.midX, y: view.bounds.midY, width: 1, height: 1)
+            pop.permittedArrowDirections = []
+        }
+        present(alert, animated: true)
+    }
+
+    /// Bascule confirmée : reconstruit la fiche du profil dans le mode d'arrivée
+    /// (données publiques uniquement ; session incognito neuve ou mode normal intact).
+    private func switchMode(goingIncognito: Bool) {
+        guard let profileToOpen = profile else { return }
+        let kindToOpen = kind
+        let subscribed = initialSubscribedState
+        ModeSwitchCoordinator.switchMode(toIncognito: goingIncognito, from: self) {
+            let detail = ProfileDetailViewController()
+            detail.profile = profileToOpen
+            detail.kind = kindToOpen
+            detail.initialSubscribedState = subscribed
+            return detail
+        }
     }
 
     // MARK: - UI Setup
@@ -614,6 +693,9 @@ final class ProfileDetailViewController: UIViewController {
         collectionView.translatesAutoresizingMaskIntoConstraints = false
         collectionView.backgroundColor = .clear
         collectionView.contentInsetAdjustmentBehavior = .never
+        // V4.6.26 : place pour la barre du bouton « Voir en incognito » en bas.
+        collectionView.contentInset.bottom = 86
+        collectionView.verticalScrollIndicatorInsets.bottom = 86
         collectionView.delegate = self
         collectionView.prefetchDataSource = self
         collectionView.register(VideoCell.self, forCellWithReuseIdentifier: VideoCell.reuseID)
@@ -698,7 +780,7 @@ final class ProfileDetailViewController: UIViewController {
             closeButton.trailingAnchor.constraint(equalTo: blur.contentView.trailingAnchor),
 
             bottomSkeleton.centerXAnchor.constraint(equalTo: view.centerXAnchor),
-            bottomSkeleton.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -8)
+            bottomSkeleton.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -92)
         ])
     }
 
@@ -935,6 +1017,7 @@ final class ProfileDetailViewController: UIViewController {
         let accent = ThemeManager.shared.accentColor
         view.backgroundColor = ThemeManager.shared.backgroundColor
         refreshControl.tintColor = accent
+        applyModeSwitchStyle()
         reconfigureVisibleHeader()
         collectionView.reloadData()
     }

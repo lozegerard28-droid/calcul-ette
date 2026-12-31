@@ -44,10 +44,14 @@ final class SuggestionsViewController: UIViewController {
     private var isLoading = false
     private var loadGeneration = 0
     private var consecutiveEmptyHops = 0
+    // V4.6.26 : pied de liste « Charger plus » (défilement infini fiable) + fin de flux.
+    private var reachedEnd = false
+    private var footerState: LoadMoreFooterView.State = .hidden
 
     override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = ThemeManager.shared.backgroundColor
+        selectedMode = IncognitoManager.shared.isActive ? .trending : .forYou
 
         setupHeader()
         setupCollectionView()
@@ -68,7 +72,7 @@ final class SuggestionsViewController: UIViewController {
         )
         NotificationCenter.default.addObserver(
             self,
-            selector: #selector(onSettingsChanged),
+            selector: #selector(onIncognitoChanged),
             name: IncognitoManager.didChange,
             object: nil
         )
@@ -189,7 +193,8 @@ final class SuggestionsViewController: UIViewController {
     private func subtitle(for mode: ModernAPIService.RecommendationFeedMode) -> String {
         switch mode {
         case .forYou: return "Rien que pour vous · défilement infini"
-        case .trending: return "Ce qui fait vibrer en ce moment"
+        case .trending: return "Ce qui fait vibrer en ce moment · défilement infini"
+        case .topDay: return "Les vidéos les plus vues aujourd'hui · défilement infini"
         case .mostViewed: return "Les vidéos les plus regardées"
         case .topRated: return "Les vidéos les mieux notées"
         case .recent: return "Les dernières nouveautés"
@@ -200,8 +205,14 @@ final class SuggestionsViewController: UIViewController {
         modesStack.arrangedSubviews.forEach { $0.removeFromSuperview() }
         let theme = ThemeManager.shared
         let incognito = IncognitoManager.shared.isActive
+        let modes = ModernAPIService.RecommendationFeedMode.modes(incognito: incognito)
+        // V4.6.26 : en incognito, l'onglet devient « Tendances » (Trending + Top du jour).
+        if !modes.contains(selectedMode) {
+            selectedMode = modes.first ?? .forYou
+        }
+        titleLabel.text = incognito ? "Tendances" : "Suggestions"
 
-        for mode in ModernAPIService.RecommendationFeedMode.allCases {
+        for mode in modes {
             let isSelected = (mode == selectedMode)
             var cfg = UIButton.Configuration.plain()
             cfg.title = mode.title
@@ -279,9 +290,18 @@ final class SuggestionsViewController: UIViewController {
             section.contentInsets = NSDirectionalEdgeInsets(
                 top: 12,
                 leading: horizontalPadding,
-                bottom: 36,
+                bottom: 20,
                 trailing: horizontalPadding
             )
+            // V4.6.26 : pied de liste (squelette / « Charger plus ») pour un défilement infini fiable.
+            let footerSize = NSCollectionLayoutSize(widthDimension: .fractionalWidth(1.0),
+                                                    heightDimension: .absolute(64))
+            let footer = NSCollectionLayoutBoundarySupplementaryItem(
+                layoutSize: footerSize,
+                elementKind: UICollectionView.elementKindSectionFooter,
+                alignment: .bottom
+            )
+            section.boundarySupplementaryItems = [footer]
             return section
         }
 
@@ -292,6 +312,9 @@ final class SuggestionsViewController: UIViewController {
         collectionView.prefetchDataSource = self
         collectionView.showsVerticalScrollIndicator = false
         collectionView.register(SuggestionCardCell.self, forCellWithReuseIdentifier: SuggestionCardCell.reuseID)
+        collectionView.register(LoadMoreFooterView.self,
+                                forSupplementaryViewOfKind: UICollectionView.elementKindSectionFooter,
+                                withReuseIdentifier: LoadMoreFooterView.reuseID)
 
         refreshControl.tintColor = ThemeManager.shared.accentColor
         refreshControl.addTarget(self, action: #selector(onRefresh), for: .valueChanged)
@@ -318,6 +341,18 @@ final class SuggestionsViewController: UIViewController {
                 cell.configure(with: v)
             }
             return cell
+        }
+        dataSource.supplementaryViewProvider = { [weak self] cv, kindStr, ip in
+            let footer = cv.dequeueReusableSupplementaryView(
+                ofKind: kindStr,
+                withReuseIdentifier: LoadMoreFooterView.reuseID,
+                for: ip
+            ) as! LoadMoreFooterView
+            footer.configure(state: self?.footerState ?? .hidden)
+            footer.onTap = { [weak self] in
+                self?.loadNextPage(reset: false)
+            }
+            return footer
         }
     }
 
@@ -420,8 +455,26 @@ final class SuggestionsViewController: UIViewController {
     }
 
     private func showLoadingMore(_ on: Bool) {
-        bottomSkeleton.isHidden = !on
-        bottomSkeleton.setSkeletonAnimating(on)
+        // V4.6.26 : la pagination s'affiche dans le pied de liste (LoadMoreFooterView).
+        footerState = on ? .loading : (reachedEnd || videos.isEmpty ? .hidden : .idle)
+        reloadFooter()
+    }
+
+    private func reloadFooter() {
+        for view in collectionView.visibleSupplementaryViews(ofKind: UICollectionView.elementKindSectionFooter) {
+            (view as? LoadMoreFooterView)?.configure(state: footerState)
+        }
+    }
+
+    /// Si la première page ne remplit pas l'écran, enchaîne automatiquement.
+    private func ensureViewportFilled() {
+        DispatchQueue.main.async { [weak self] in
+            guard let self = self, self.isViewLoaded, !self.isLoading, !self.reachedEnd, !self.videos.isEmpty else { return }
+            let visible = self.collectionView.bounds.height
+            if visible > 0, self.collectionView.contentSize.height <= visible + 8 {
+                self.loadNextPage(reset: false)
+            }
+        }
     }
 
     private func hideSkeletonList() {
@@ -453,10 +506,12 @@ final class SuggestionsViewController: UIViewController {
             videos = []
             seenIDs.removeAll()
             consecutiveEmptyHops = 0
+            reachedEnd = false
             isLoading = false
+            footerState = .hidden
             applySnapshot(animated: false)
         } else {
-            guard !isLoading else { return }
+            guard !isLoading, !reachedEnd else { return }
         }
 
         isLoading = true
@@ -477,7 +532,6 @@ final class SuggestionsViewController: UIViewController {
                     guard let self = self, self.loadGeneration == reqGen else { return }
                     self.isLoading = false
                     self.refreshControl.endRefreshing()
-                    self.showLoadingMore(false)
 
                     var unique: [Video] = []
                     for v in fetched where !v.videoID.isEmpty {
@@ -490,18 +544,27 @@ final class SuggestionsViewController: UIViewController {
                         self.consecutiveEmptyHops = 0
                         self.videos.append(contentsOf: unique)
                         self.page = targetPage + 1
+                        self.reachedEnd = false
+                        self.footerState = .idle
                         self.applySnapshot(animated: targetPage == 1)
                         self.hideState()
+                        self.reloadFooter()
+                        self.ensureViewportFilled()
                     } else if self.consecutiveEmptyHops < 3 {
-                        // Seamlessly hop to the next page so infinite scroll never stalls on duplicate batches
+                        // Enchaîne sur la page suivante si le serveur répète un lot.
                         self.consecutiveEmptyHops += 1
                         self.page = targetPage + 1
+                        self.isLoading = false
                         self.loadNextPage(reset: false)
-                    } else if self.videos.isEmpty {
-                        self.showEmptyState(title: "Rien à se mettre sous la dent",
-                                            message: "Aucune suggestion n'est disponible pour le moment. Réessayez dans un instant.",
-                                            symbol: "sparkles",
-                                            retry: true)
+                    } else {
+                        self.reachedEnd = true
+                        self.footerState = .hidden
+                        self.reloadFooter()
+                        if self.videos.isEmpty {
+                            self.showEmptyState(title: "Rien à se mettre sous la dent",
+                                                message: "Aucune suggestion n'est disponible pour le moment. Réessayez dans un instant.",
+                                                symbol: "sparkles", retry: true)
+                        }
                     }
                 }
             } catch {
@@ -509,14 +572,17 @@ final class SuggestionsViewController: UIViewController {
                     guard let self = self, self.loadGeneration == reqGen else { return }
                     self.isLoading = false
                     self.refreshControl.endRefreshing()
-                    self.showLoadingMore(false)
                     self.hideSkeletonList()
                     if self.videos.isEmpty {
+                        self.footerState = .hidden
                         self.showEmptyState(title: "Connexion indisponible",
                                             message: "Vérifiez votre réseau puis réessayez.",
-                                            symbol: "wifi.slash",
-                                            retry: true)
+                                            symbol: "wifi.slash", retry: true)
+                    } else {
+                        // Garde les cartes affichées et propose « Charger plus » pour réessayer.
+                        self.footerState = .idle
                     }
+                    self.reloadFooter()
                 }
             }
         }
@@ -550,6 +616,19 @@ final class SuggestionsViewController: UIViewController {
         applyTheme()
     }
 
+    /// V4.6.26 : entrée / sortie de l'incognito → l'onglet Suggestions devient
+    /// « Tendances » (Trending + Top du jour) ou redevient Suggestions, et repart
+    /// d'un flux vierge (aucune donnée de l'ancien mode).
+    @objc private func onIncognitoChanged() {
+        let incognito = IncognitoManager.shared.isActive
+        let modes = ModernAPIService.RecommendationFeedMode.modes(incognito: incognito)
+        if !modes.contains(selectedMode) {
+            selectedMode = incognito ? .trending : .forYou
+        }
+        applyTheme()
+        loadNextPage(reset: true)
+    }
+
     @objc private func onAccentChanged() {
         applyTheme()
     }
@@ -578,7 +657,10 @@ final class SuggestionsViewController: UIViewController {
         skeletonList.backgroundColor = theme.backgroundColor
         applyStateTheme()
         rebuildModePills()
+        titleLabel.textColor = incognito ? .white : .label
+        subtitleLabel.textColor = incognito ? accent : .secondaryLabel
         collectionView?.reloadData()
+        reloadFooter()
     }
 }
 
@@ -618,10 +700,19 @@ extension SuggestionsViewController: UICollectionViewDelegate, UICollectionViewD
         }
     }
 
+    func collectionView(_ cv: UICollectionView,
+                        willDisplaySupplementaryView view: UICollectionReusableView,
+                        forElementKind elementKind: String,
+                        at indexPath: IndexPath) {
+        // V4.6.26 : l'apparition du pied de liste déclenche aussi la page suivante.
+        guard elementKind == UICollectionView.elementKindSectionFooter else { return }
+        if footerState == .idle { loadNextPage(reset: false) }
+    }
+
     func scrollViewDidScroll(_ scrollView: UIScrollView) {
-        guard scrollView === collectionView, !isLoading, !videos.isEmpty else { return }
-        guard scrollView.contentSize.height > scrollView.bounds.height else { return }
-        if scrollView.contentOffset.y > scrollView.contentSize.height - scrollView.bounds.height - 520 {
+        guard scrollView === collectionView, !isLoading, !reachedEnd, !videos.isEmpty else { return }
+        let remaining = scrollView.contentSize.height - (scrollView.contentOffset.y + scrollView.bounds.height)
+        if remaining < 560 {
             loadNextPage(reset: false)
         }
     }
@@ -661,7 +752,22 @@ extension SuggestionsViewController: UICollectionViewDelegate, UICollectionViewD
                 self?.collectionView(cv, didSelectItemAt: indexPath)
             }
 
-            return UIMenu(title: v.title ?? "Vidéo", children: [openAction, favAction])
+            // V4.6.26 : ouvrir la fiche dans l'autre mode (bascule fiable, session neuve).
+            let goingIncognito = !IncognitoManager.shared.isActive
+            let switchAction = UIAction(
+                title: goingIncognito ? "Voir en incognito" : "Voir avec historique",
+                image: UIImage(systemName: goingIncognito ? "eye.slash.fill" : "clock.arrow.circlepath")
+            ) { [weak self] _ in
+                guard let self = self else { return }
+                let videoToOpen = v
+                ModeSwitchCoordinator.switchMode(toIncognito: goingIncognito, from: self) {
+                    let detail = VideoDetailViewController()
+                    detail.video = videoToOpen
+                    return detail
+                }
+            }
+
+            return UIMenu(title: v.title ?? "Vidéo", children: [openAction, switchAction, favAction])
         }
     }
 }
@@ -956,8 +1062,11 @@ final class SuggestionCardCell: UICollectionViewCell {
         if let d = video.duration, !d.isEmpty { parts.append("Durée \(d)") }
         accessibilityValue = parts.joined(separator: ", ")
 
-        // Progression de lecture
-        if let f = PlaybackPositionStore.shared.fraction(for: video.videoID) {
+        // V4.6.26 : en incognito, ni progression de lecture ni pastille « Hors ligne ».
+        let incognito = IncognitoManager.shared.isActive
+
+        // Progression de lecture (jamais en incognito)
+        if !incognito, let f = PlaybackPositionStore.shared.fraction(for: video.videoID) {
             progressBar.fraction = CGFloat(f)
             progressBar.isHidden = false
             ratingBadge.transform = CGAffineTransform(translationX: 0, y: -3)
@@ -968,8 +1077,8 @@ final class SuggestionCardCell: UICollectionViewCell {
             durationBadge.transform = .identity
         }
 
-        // Hors ligne
-        offlineBadge.isHidden = !OfflineDownloadManager.shared.isDownloaded(video.videoID)
+        // Hors ligne (masqué en incognito)
+        offlineBadge.isHidden = incognito || !OfflineDownloadManager.shared.isDownloaded(video.videoID)
         if !offlineBadge.isHidden, let local = OfflineDownloadManager.shared.localThumbnail(for: video.videoID), urls.isEmpty {
             thumbView.image = local
             thumbView.contentMode = .scaleAspectFill

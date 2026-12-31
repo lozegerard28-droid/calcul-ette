@@ -61,6 +61,8 @@
 		A1000000000000000000002A = {isa = PBXBuildFile; fileRef = B1000000000000000000002A; };
 		A1000000000000000000002B = {isa = PBXBuildFile; fileRef = B1000000000000000000002B; };
 		A1000000000000000000002C = {isa = PBXBuildFile; fileRef = B1000000000000000000002C; };
+		A1000000000000000000002D = {isa = PBXBuildFile; fileRef = B1000000000000000000002D; };
+		A1000000000000000000002E = {isa = PBXBuildFile; fileRef = B1000000000000000000002E; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -120,6 +122,8 @@
 		B1000000000000000000002A = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpdateService.swift; sourceTree = "<group>"; };
 		B1000000000000000000002B = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WebLoginViewController.swift; sourceTree = "<group>"; };
 		B1000000000000000000002C = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkeletonView.swift; sourceTree = "<group>"; };
+		B1000000000000000000002D = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoadMoreFooterView.swift; sourceTree = "<group>"; };
+		B1000000000000000000002E = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModeSwitchCoordinator.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -209,6 +213,8 @@
 				B10000000000000000000007,
 				B1000000000000000000002A,
 				B1000000000000000000002C,
+				B1000000000000000000002D,
+				B1000000000000000000002E,
 			);
 			path = Services;
 			sourceTree = "<group>";
@@ -517,6 +523,8 @@
 				A1000000000000000000002A,
 				A1000000000000000000002B,
 				A1000000000000000000002C,
+				A1000000000000000000002D,
+				A1000000000000000000002E,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -649,7 +657,7 @@
 				CODE_SIGNING_ALLOWED = NO;
 				CODE_SIGNING_REQUIRED = NO;
 				CODE_SIGN_IDENTITY = "";
-				CURRENT_PROJECT_VERSION = 87;
+				CURRENT_PROJECT_VERSION = 88;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = "calcul-ette/Resources/Info.plist";
@@ -657,7 +665,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 4.6.25;
+				MARKETING_VERSION = 4.6.26;
 				PRODUCT_BUNDLE_IDENTIFIER = com.anonymousdev-1.calcul-ette;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -673,7 +681,7 @@
 				CODE_SIGNING_ALLOWED = NO;
 				CODE_SIGNING_REQUIRED = NO;
 				CODE_SIGN_IDENTITY = "";
-				CURRENT_PROJECT_VERSION = 87;
+				CURRENT_PROJECT_VERSION = 88;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = "calcul-ette/Resources/Info.plist";
@@ -681,7 +689,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 4.6.25;
+				MARKETING_VERSION = 4.6.26;
 				PRODUCT_BUNDLE_IDENTIFIER = com.anonymousdev-1.calcul-ette;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;

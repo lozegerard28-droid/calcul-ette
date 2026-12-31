@@ -144,7 +144,12 @@ final class PlaybackPositionStore {
         }
     }
 
+    /// V4.6.26 : en incognito, AUCUNE position n'est lue ni enregistrée (ni en
+    /// mémoire, ni sur disque) : pas de « Reprendre », pas de barres de progression.
+    private var isDisabled: Bool { IncognitoManager.shared.isActive }
+
     func save(videoID: String, position: Double, duration: Double) {
+        guard !isDisabled else { return }
         guard !videoID.isEmpty, position.isFinite, duration.isFinite, duration > 1, position >= 0 else { return }
         if position < 5 && cache[videoID] == nil { return }
         cache[videoID] = Entry(position: position, duration: duration, updatedAt: Date())
@@ -155,40 +160,49 @@ final class PlaybackPositionStore {
         persist()
     }
 
-    func entry(for videoID: String) -> Entry? { cache[videoID] }
+    func entry(for videoID: String) -> Entry? {
+        guard !isDisabled else { return nil }
+        return cache[videoID]
+    }
 
     /// Fraction 0…1 pour la barre de progression des miniatures (nil = jamais regardée).
     func fraction(for videoID: String) -> Double? {
+        guard !isDisabled else { return nil }
         guard let e = cache[videoID], e.position >= 5 else { return nil }
         return e.isFinished ? 1.0 : e.fraction
     }
 
     /// Position de reprise (nil si < 10 s ou vidéo terminée).
     func resumePosition(for videoID: String) -> Double? {
+        guard !isDisabled else { return nil }
         guard let e = cache[videoID], e.position >= 10, !e.isFinished else { return nil }
         return e.position
     }
 
     /// Vidéos commencées mais pas terminées, de la plus récente à la plus ancienne.
     func inProgressIDs() -> [String] {
-        cache.filter { $0.value.position >= 10 && !$0.value.isFinished }
+        guard !isDisabled else { return [] }
+        return cache.filter { $0.value.position >= 10 && !$0.value.isFinished }
             .sorted { $0.value.updatedAt > $1.value.updatedAt }
             .map { $0.key }
     }
 
     func clear(videoID: String) {
+        guard !isDisabled else { return }
         cache.removeValue(forKey: videoID)
         persist()
         notify()
     }
 
     func clearAll() {
+        guard !isDisabled else { return }
         cache.removeAll()
         persist()
         notify()
     }
 
     func notify() {
+        guard !isDisabled else { return }
         DispatchQueue.main.async {
             NotificationCenter.default.post(name: .didUpdatePlaybackPositions, object: nil)
         }

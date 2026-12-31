@@ -233,7 +233,8 @@ final class TabBarController: UITabBarController, UITabBarControllerDelegate {
         tabBar.isHidden = false
     }
 
-    /// V4.6.19 : en incognito, Suggestions disparaît toujours ; Compte disparaît si
+    /// V4.6.26 : l'onglet Suggestions reste présent en incognito et devient « Tendances »
+    /// (Trending + Top du jour en défilement infini, thème violet). Compte disparaît si
     /// l'option est activée. L'onglet sélectionné est conservé quand il existe encore.
     private func rebuildTabs() {
         let previous = selectedViewController
@@ -252,7 +253,17 @@ final class TabBarController: UITabBarController, UITabBarControllerDelegate {
             }
             controllers.append(h)
         }
-        if !IncognitoManager.shared.shouldHideSuggestionsTab, let s = suggestionsNav {
+        if let s = suggestionsNav {
+            // V4.6.26 : onglet « Tendances » en incognito, « Suggestions » en mode normal.
+            if incognito {
+                s.tabBarItem = UITabBarItem(title: "Tendances",
+                                            image: UIImage(systemName: "flame"),
+                                            selectedImage: UIImage(systemName: "flame.fill"))
+            } else {
+                s.tabBarItem = UITabBarItem(title: "Suggestions",
+                                            image: UIImage(systemName: "rectangle.stack"),
+                                            selectedImage: UIImage(systemName: "rectangle.stack.fill"))
+            }
             controllers.append(s)
         }
         if let sh = shortiesNav { controllers.append(sh) }

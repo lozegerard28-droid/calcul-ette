@@ -1309,6 +1309,16 @@ Lire avec historique ?
 Lire en incognito ?
 Cette vidéo va s'ouvrir dans une nouvelle session incognito : rien ne sera enregistré, ni dans l'historique de l'app, ni dans celui du compte. Votre session normale reste intacte.
 Vous quittez le mode incognito pour cette vidéo : elle va s'ouvrir en mode normal, avec l'historique de votre compte. La session incognito actuelle sera fermée et purgée.
+Top du jour
+Ce qui fait vibrer en ce moment · défilement infini
+Les vidéos les plus vues aujourd'hui · défilement infini
+Charger plus
+Voir en incognito
+Voir avec historique
+Voir en incognito ?
+Voir avec historique ?
+Ce profil va s'ouvrir dans une nouvelle session incognito : rien ne sera enregistré. Votre session normale reste intacte.
+Ce profil va s'ouvrir en mode normal, avec l'historique de votre compte. La session incognito actuelle sera fermée et purgée.
 """#
 
     static let values: [String: String] = [
@@ -2022,6 +2032,16 @@ Watch with history?
 Watch in incognito?
 This video will open in a new incognito session: nothing will be saved, neither in the app history nor in the account history. Your normal session stays untouched.
 You are leaving incognito mode for this video: it will open in normal mode, with your account history. The current incognito session will be closed and purged.
+Top of the day
+What's hot right now · infinite scroll
+Most viewed videos today · infinite scroll
+Load more
+View in Incognito
+View with history
+View in Incognito?
+View with history?
+This profile will open in a new Incognito session: nothing will be recorded. Your normal session stays untouched.
+This profile will open in normal mode, with your account history. The current Incognito session will be closed and purged.
 """#,
         "de": #"""
 \n%@ verfügbar auf dem iPhone
@@ -2733,6 +2753,16 @@ Mit Verlauf ansehen?
 Im Inkognito ansehen?
 Dieses Video öffnet sich in einer neuen Inkognito-Sitzung: Nichts wird gespeichert, weder im App-Verlauf noch im Kontoverlauf. Deine normale Sitzung bleibt unberührt.
 Du verlässt den Inkognito-Modus für dieses Video: Es öffnet sich im normalen Modus, mit dem Verlauf deines Kontos. Die aktuelle Inkognito-Sitzung wird geschlossen und gelöscht.
+Top des Tages
+Was gerade angesagt ist · Endlos-Scrollen
+Heute meistgesehene Videos · Endlos-Scrollen
+Mehr laden
+Im Inkognito ansehen
+Mit Verlauf ansehen
+Im Inkognito ansehen?
+Mit Verlauf ansehen?
+Dieses Profil wird in einer neuen Inkognito-Sitzung geöffnet: Nichts wird gespeichert. Deine normale Sitzung bleibt unberührt.
+Dieses Profil wird im normalen Modus mit dem Verlauf deines Kontos geöffnet. Die aktuelle Inkognito-Sitzung wird geschlossen und gelöscht.
 """#,
         "es": #"""
 \n%@ disponible en el iPhone
@@ -3444,6 +3474,16 @@ Ver en incógnito
 ¿Ver en incógnito?
 Este vídeo se abrirá en una nueva sesión de incógnito: no se guardará nada, ni en el historial de la app ni en el de la cuenta. Tu sesión normal permanece intacta.
 Vas a salir del modo incógnito para este vídeo: se abrirá en modo normal, con el historial de tu cuenta. La sesión incógnito actual se cerrará y se purgará.
+Top del día
+Lo que está en tendencia ahora · desplazamiento infinito
+Vídeos más vistos hoy · desplazamiento infinito
+Cargar más
+Ver en incógnito
+Ver con historial
+¿Ver en incógnito?
+¿Ver con historial?
+Este perfil se abrirá en una nueva sesión de incógnito: no se guardará nada. Tu sesión normal queda intacta.
+Este perfil se abrirá en modo normal, con el historial de tu cuenta. La sesión de incógnito actual se cerrará y se borrará.
 """#,
         "it": #"""
 \n%@ disponibile su iPhone
@@ -4155,6 +4195,16 @@ Guardare con cronologia?
 Guardare in incognito?
 Questo video si aprirà in una nuova sessione in incognito: nulla verrà salvato, né nella cronologia dell'app né in quella dell'account. La tua sessione normale resta intatta.
 Stai uscendo dalla modalità in incognito per questo video: si aprirà in modalità normale, con la cronologia del tuo account. La sessione in incognito attuale verrà chiusa e svuotata.
+Top del giorno
+Quello che va di moda ora · scorrimento infinito
+Video più visti oggi · scorrimento infinito
+Carica altro
+Vedi in incognito
+Vedi con cronologia
+Vedere in incognito?
+Vedere con cronologia?
+Questo profilo si aprirà in una nuova sessione in incognito: nulla verrà salvato. La tua sessione normale resta intatta.
+Questo profilo si aprirà in modalità normale, con la cronologia del tuo account. La sessione in incognito attuale verrà chiusa ed eliminata.
 """#,
         "pt": #"""
 \n%@ disponível no iPhone
@@ -4866,6 +4916,16 @@ Assistir com histórico?
 Assistir no anônimo?
 Este vídeo abrirá em uma nova sessão anônima: nada será salvo, nem no histórico do app nem no da conta. Sua sessão normal permanece intacta.
 Você está saindo do modo anônimo para este vídeo: ele abrirá no modo normal, com o histórico da sua conta. A sessão anônima atual será fechada e limpa.
+Top do dia
+O que está bombando agora · rolagem infinita
+Vídeos mais vistos hoje · rolagem infinita
+Carregar mais
+Ver no incógnito
+Ver com histórico
+Ver no incógnito?
+Ver com histórico?
+Este perfil será aberto em uma nova sessão anônima: nada será salvo. Sua sessão normal continua intacta.
+Este perfil será aberto no modo normal, com o histórico da sua conta. A sessão anônima atual será fechada e apagada.
 """#,
         "nl": #"""
 \n%@ beschikbaar op de iPhone
@@ -5577,6 +5637,16 @@ Kijken met geschiedenis?
 Kijken in incognito?
 Deze video opent in een nieuwe incognitosessie: er wordt niets opgeslagen, niet in de app-geschiedenis en niet in de accountgeschiedenis. Je normale sessie blijft ongewijzigd.
 Je verlaat de incognitomodus voor deze video: hij opent in de normale modus, met de geschiedenis van je account. De huidige incognitosessie wordt gesloten en gewist.
+Top van de dag
+Wat nu trending is · oneindig scrollen
+Meest bekeken video's vandaag · oneindig scrollen
+Meer laden
+Bekijken in incognito
+Bekijken met geschiedenis
+Bekijken in incognito?
+Bekijken met geschiedenis?
+Dit profiel wordt geopend in een nieuwe incognitosessie: er wordt niets opgeslagen. Je normale sessie blijft ongewijzigd.
+Dit profiel wordt geopend in de normale modus, met de geschiedenis van je account. De huidige incognitosessie wordt gesloten en gewist.
 """#,
         "pl": #"""
 \n%@ dostępny na iPhonie
@@ -6288,6 +6358,16 @@ Oglądać z historią?
 Oglądać w trybie prywatnym?
 To wideo otworzy się w nowej sesji prywatnej: nic nie zostanie zapisane — ani w historii aplikacji, ani na koncie. Twoja zwykła sesja pozostaje nietknięta.
 Opuszczasz tryb prywatny dla tego wideo: otworzy się on w trybie normalnym, z historią Twojego konta. Bieżąca sesja prywatna zostanie zamknięta i wyczyszczona.
+Top dnia
+Co teraz jest na topie · nieskończone przewijanie
+Najczęściej oglądane dzisiaj · nieskończone przewijanie
+Załaduj więcej
+Zobacz w trybie incognito
+Zobacz z historią
+Zobaczyć w trybie incognito?
+Zobaczyć z historią?
+Ten profil otworzy się w nowej sesji incognito: nic nie zostanie zapisane. Twoja zwykła sesja pozostaje nietknięta.
+Ten profil otworzy się w trybie normalnym, z historią Twojego konta. Bieżąca sesja incognito zostanie zamknięta i wyczyszczona.
 """#,
         "ru": #"""
 \n%@ доступен на iPhone
@@ -6999,6 +7079,16 @@ Shortie
 Смотреть в инкогнито?
 Это видео откроется в новом сеансе инкогнито: ничего не сохранится — ни в истории приложения, ни в истории аккаунта. Ваш обычный сеанс останется нетронутым.
 Вы выходите из режима инкогнито ради этого видео: оно откроется в обычном режиме, с историей вашего аккаунта. Текущий сеанс инкогнито будет закрыт и очищен.
+Топ дня
+Что сейчас в тренде · бесконечная прокрутка
+Самые просматриваемые сегодня · бесконечная прокрутка
+Загрузить ещё
+Открыть в инкогнито
+Открыть с историей
+Открыть в инкогнито?
+Открыть с историей?
+Этот профиль откроется в новой сессии инкогнито: ничего не будет сохранено. Ваша обычная сессия останется нетронутой.
+Этот профиль откроется в обычном режиме, с историей вашего аккаунта. Текущая сессия инкогнито будет закрыта и очищена.
 """#,
         "uk": #"""
 \n%@ доступний на iPhone
@@ -7710,6 +7800,16 @@ Shortie
 Дивитися в інкогніто?
 Це відео відкриється в новому сеансі інкогніто: нічого не збережеться — ні в історії застосунку, ні в історії акаунта. Ваш звичайний сеанс залишиться недоторканим.
 Ви виходите з режиму інкогніто для цього відео: воно відкриється у звичайному режимі, з історією вашого акаунта. Поточний сеанс інкогніто буде закрито й очищено.
+Топ дня
+Що зараз у тренді · нескінченне прокручування
+Найпопулярніші сьогодні · нескінченне прокручування
+Завантажити ще
+Відкрити в інкогніто
+Відкрити з історією
+Відкрити в інкогніто?
+Відкрити з історією?
+Цей профіль відкриється в новій сесії інкогніто: нічого не буде збережено. Ваша звичайна сесія залишиться незмінною.
+Цей профіль відкриється у звичайному режимі, з історією вашого акаунта. Поточну сесію інкогніто буде закрито й очищено.
 """#,
         "tr": #"""
 \n%@ iPhone'da mevcut
@@ -8421,6 +8521,16 @@ Geçmişle izlensin mi?
 Gizli modda izlensin mi?
 Bu video yeni bir gizli oturumda açılacak: uygulama geçmişine de hesap geçmişine de hiçbir şey kaydedilmeyecek. Normal oturumunuz olduğu gibi kalır.
 Bu video için gizli moddan çıkıyorsunuz: video normal modda, hesabınızın geçmişiyle açılacak. Mevcut gizli oturum kapatılıp temizlenecek.
+Günün zirvesi
+Şu an trend olanlar · sonsuz kaydırma
+Bugün en çok izlenenler · sonsuz kaydırma
+Daha fazla yükle
+Gizli modda görüntüle
+Geçmişle görüntüle
+Gizli modda görüntülensin mi?
+Geçmişle görüntülensin mi?
+Bu profil yeni bir gizli oturumda açılacak: hiçbir şey kaydedilmeyecek. Normal oturumunuz etkilenmez.
+Bu profil normal modda, hesap geçmişinizle açılacak. Mevcut gizli oturum kapatılıp temizlenecek.
 """#,
         "ar": #"""
 \n%@ متاح على iPhone
@@ -9132,6 +9242,16 @@ Shortie
 المشاهدة في التصفح الخاص؟
 سيُفتح هذا الفيديو في جلسة تصفح خاص جديدة: لن يُحفظ أي شيء، لا في سجل التطبيق ولا في سجل الحساب. تبقى جلستك العادية كما هي.
 أنت تغادر وضع التصفح الخاص من أجل هذا الفيديو: سيُفتح في الوضع العادي مع سجل حسابك. ستُغلق جلسة التصفح الخاص الحالية وتُمسح.
+الأفضل اليوم
+الأكثر رواجًا الآن · تمرير لا نهائي
+الأكثر مشاهدة اليوم · تمرير لا نهائي
+تحميل المزيد
+المشاهدة في التصفح الخاص
+المشاهدة مع السجل
+المشاهدة في التصفح الخاص؟
+المشاهدة مع السجل؟
+سيُفتح هذا الملف الشخصي في جلسة تصفح خاص جديدة: لن يُحفظ أي شيء. تبقى جلستك العادية كما هي.
+سيُفتح هذا الملف الشخصي في الوضع العادي مع سجل حسابك. ستُغلق جلسة التصفح الخاص الحالية وتُمسح.
 """#,
         "zh": #"""
 \n%@ 在 iPhone 上可用
@@ -9843,6 +9963,16 @@ Shortie
 无痕观看？
 此视频将在新的无痕会话中打开：不会保存任何内容，应用历史记录和账号历史记录都不会记录。你的普通会话保持不变。
 你将退出无痕模式来观看此视频：它将在普通模式下打开，并显示你账号的历史记录。当前无痕会话将被关闭并清除。
+今日热门
+当下热门 · 无限滚动
+今日观看最多 · 无限滚动
+加载更多
+在无痕模式下查看
+带历史记录查看
+在无痕模式下查看？
+带历史记录查看？
+此个人资料将在新的无痕会话中打开：不会保存任何内容。你的普通会话保持不变。
+此个人资料将在普通模式下打开，并显示你账户的历史记录。当前无痕会话将被关闭并清除。
 """#,
         "ja": #"""
 \n%@ は iPhone で利用可能です
@@ -10554,6 +10684,16 @@ Ko-fiで応援する
 シークレットで視聴しますか？
 この動画は新しいシークレットセッションで開きます。アプリの履歴にもアカウントの履歴にも何も保存されません。通常のセッションはそのまま残ります。
 この動画のためにシークレットモードを終了します：通常モードで、アカウントの履歴とともに開きます。現在のシークレットセッションは閉じられ、消去されます。
+今日のトップ
+いま話題の動画 · 無限スクロール
+今日最も再生された動画 · 無限スクロール
+もっと読み込む
+シークレットで表示
+履歴ありで表示
+シークレットで表示しますか？
+履歴ありで表示しますか？
+このプロフィールは新しいシークレットセッションで開きます。何も保存されません。通常のセッションはそのままです。
+このプロフィールは通常モードで、アカウントの履歴とともに開きます。現在のシークレットセッションは閉じて削除されます。
 """#,
         "ko": #"""
 \niPhone에서 %@ 사용 가능
@@ -11265,6 +11405,16 @@ Ko-fi에서 후원하기
 시크릿 모드로 볼까요?
 이 동영상은 새 시크릿 세션에서 열립니다. 앱 기록에도 계정 기록에도 아무것도 저장되지 않습니다. 일반 세션은 그대로 유지됩니다.
 이 동영상을 위해 시크릿 모드를 종료합니다. 일반 모드에서 계정 기록과 함께 열립니다. 현재 시크릿 세션은 닫히고 삭제됩니다.
+오늘의 인기
+지금 인기 있는 영상 · 무한 스크롤
+오늘 가장 많이 본 영상 · 무한 스크롤
+더 불러오기
+시크릿 모드로 보기
+기록과 함께 보기
+시크릿 모드로 볼까요?
+기록과 함께 볼까요?
+이 프로필은 새 시크릿 세션에서 열립니다. 아무것도 저장되지 않으며 일반 세션은 그대로 유지됩니다.
+이 프로필은 일반 모드에서 계정 기록과 함께 열립니다. 현재 시크릿 세션은 닫히고 삭제됩니다.
 """#,
         "zh-Hant": #"""
 \n%@ 可在 iPhone 上使用
@@ -11976,6 +12126,16 @@ VPN 狀態
 無痕觀看？
 此影片將在新的無痕工作階段中開啟：不會儲存任何內容，應用程式記錄與帳號記錄都不會留下。你的普通工作階段保持不變。
 你將離開無痕模式來觀看此影片：它會在普通模式下開啟，並顯示你帳號的記錄。目前的無痕工作階段將會關閉並清除。
+今日熱門
+當下熱門 · 無限捲動
+今日觀看最多 · 無限捲動
+載入更多
+在無痕模式中檢視
+附歷史紀錄檢視
+在無痕模式中檢視？
+附歷史紀錄檢視？
+此個人檔案將在新的無痕工作階段中開啟：不會儲存任何內容。您的正常工作階段保持不變。
+此個人檔案將在正常模式中開啟，並顯示您帳號的歷史紀錄。目前的無痕工作階段將被關閉並清除。
 """#,
         "pt-PT": #"""
 \n%@ disponível no iPhone
@@ -12687,6 +12847,16 @@ Ver com histórico?
 Ver em anónimo?
 Este vídeo vai abrir numa nova sessão anónima: nada será guardado, nem no histórico da app nem no da conta. A sua sessão normal fica intacta.
 Está a sair do modo anónimo para este vídeo: vai abrir no modo normal, com o histórico da sua conta. A sessão anónima atual será fechada e limpa.
+Topo do dia
+O que está em alta agora · deslocamento infinito
+Vídeos mais vistos hoje · deslocamento infinito
+Carregar mais
+Ver em anónimo
+Ver com histórico
+Ver em anónimo?
+Ver com histórico?
+Este perfil será aberto numa nova sessão anónima: nada será guardado. A sua sessão normal mantém-se intacta.
+Este perfil será aberto no modo normal, com o histórico da sua conta. A sessão anónima atual será fechada e apagada.
 """#,
         "ca": #"""
 \n%@ disponible a l'iPhone
@@ -13398,6 +13568,16 @@ Veure amb historial?
 Veure en incògnit?
 Aquest vídeo s'obrirà en una nova sessió incògnita: no es desarà res, ni a l'historial de l'app ni al del compte. La teva sessió normal queda intacta.
 Surts del mode incògnit per a aquest vídeo: s'obrirà en mode normal, amb l'historial del teu compte. La sessió incògnita actual es tancarà i es purgarà.
+Top del dia
+El que està en tendència ara · desplaçament infinit
+Vídeos més vistos avui · desplaçament infinit
+Carrega'n més
+Veure en incògnit
+Veure amb historial
+Veure en incògnit?
+Veure amb historial?
+Aquest perfil s'obrirà en una nova sessió d'incògnit: no es desarà res. La teva sessió normal queda intacta.
+Aquest perfil s'obrirà en mode normal, amb l'historial del teu compte. La sessió d'incògnit actual es tancarà i es purgarà.
 """#,
         "sv": #"""
 \n%@ tillgängligt på iPhone
@@ -14109,6 +14289,16 @@ Titta med historik?
 Titta i inkognito?
 Den här videon öppnas i en ny inkognitosession: inget sparas, varken i appens historik eller i kontots historik. Din vanliga session påverkas inte.
 Du lämnar inkognitoläget för den här videon: den öppnas i normalt läge med ditt kontos historik. Den aktuella inkognitosessionen stängs och rensas.
+Dagens topp
+Det som trendar just nu · oändlig scroll
+Mest sedda videor idag · oändlig scroll
+Ladda fler
+Visa i inkognito
+Visa med historik
+Visa i inkognito?
+Visa med historik?
+Den här profilen öppnas i en ny inkognito-session: inget sparas. Din vanliga session påverkas inte.
+Den här profilen öppnas i normalt läge med ditt kontos historik. Den aktuella inkognito-sessionen stängs och rensas.
 """#,
         "da": #"""
 \n%@ tilgængelig på iPhone
@@ -14820,6 +15010,16 @@ Se med historik?
 Se i inkognito?
 Denne video åbner i en ny inkognitosession: intet gemmes, hverken i appens historik eller på kontoens historik. Din normale session forbliver uændret.
 Du forlader inkognitotilstand for denne video: den åbner i normal tilstand med din kontos historik. Den aktuelle inkognitosession lukkes og ryddes.
+Dagens top
+Det der er trending nu · uendelig scroll
+Mest sete videoer i dag · uendelig scroll
+Indlæs mere
+Se i inkognito
+Se med historik
+Se i inkognito?
+Se med historik?
+Denne profil åbnes i en ny inkognito-session: Intet gemmes. Din normale session forbliver uændret.
+Denne profil åbnes i normal tilstand med din kontos historik. Den aktuelle inkognito-session lukkes og ryddes.
 """#,
         "nb": #"""
 \n%@ tilgjengelig på iPhone
@@ -15531,6 +15731,16 @@ Se med historikk?
 Se i inkognito?
 Denne videoen åpnes i en ny inkognitosesjon: ingenting lagres, verken i appens historikk eller i kontoens historikk. Din vanlige økt forblir uendret.
 Du forlater inkognitomodus for denne videoen: den åpnes i normal modus med kontoens historikk. Den aktuelle inkognitosesjonen lukkes og tømmes.
+Dagens topp
+Det som trender nå · uendelig rulling
+Mest sette videoer i dag · uendelig rulling
+Last inn mer
+Se i inkognito
+Se med historikk
+Se i inkognito?
+Se med historikk?
+Denne profilen åpnes i en ny inkognito-økt: ingenting lagres. Din vanlige økt forblir uendret.
+Denne profilen åpnes i normal modus med kontoens historikk. Den aktive inkognito-økten lukkes og tømmes.
 """#,
         "fi": #"""
 \n%@ saatavilla iPhonessa
@@ -16242,6 +16452,16 @@ Katsoa historian kanssa?
 Katsoa incognitossa?
 Tämä video avautuu uudessa incognito-istunnossa: mitään ei tallenneta, ei sovelluksen eikä tilin historiaan. Normaali istuntosi pysyy ennallaan.
 Poistut incognito-tilasta tämän videon vuoksi: se avautuu normaalitilassa tilisi historian kanssa. Nykyinen incognito-istunto suljetaan ja tyhjennetään.
+Päivän top
+Trendaavat nyt · loputon vieritys
+Tänään katsotuimmat videot · loputon vieritys
+Lataa lisää
+Näytä incognitossa
+Näytä historian kanssa
+Näytetäänkö incognitossa?
+Näytetäänkö historian kanssa?
+Tämä profiili avautuu uudessa incognito-istunnossa: mitään ei tallenneta. Normaali istuntosi pysyy ennallaan.
+Tämä profiili avautuu normaalitilassa tilisi historian kanssa. Nykyinen incognito-istunto suljetaan ja tyhjennetään.
 """#,
         "cs": #"""
 \n%@ k dispozici pro iPhone
@@ -16953,6 +17173,16 @@ Sledovat s historií?
 Sledovat v anonymním režimu?
 Toto video se otevře v novém anonymním sezení: nic se neuloží, ani do historie aplikace, ani do historie účtu. Vaše běžné sezení zůstane nedotčeno.
 Pro toto video opouštíte anonymní režim: otevře se v běžném režimu s historií vašeho účtu. Aktuální anonymní sezení bude zavřeno a vymazáno.
+Top dne
+Co teď frčí · nekonečné posouvání
+Dnes nejsledovanější videa · nekonečné posouvání
+Načíst další
+Zobrazit v anonymním režimu
+Zobrazit s historií
+Zobrazit v anonymním režimu?
+Zobrazit s historií?
+Tento profil se otevře v nové anonymní relaci: nic se neuloží. Vaše běžná relace zůstane nedotčena.
+Tento profil se otevře v běžném režimu s historií vašeho účtu. Aktuální anonymní relace bude zavřena a vymazána.
 """#,
         "sk": #"""
 \n%@ k dispozícii pre iPhone
@@ -17664,6 +17894,16 @@ Sledovať s históriou?
 Sledovať v anonymnom režime?
 Toto video sa otvorí v novom anonymnom sedení: nič sa neuloží, ani do histórie aplikácie, ani do histórie účtu. Vaše bežné sedenie zostane nedotknuté.
 Pre toto video opúšťate anonymný režim: otvorí sa v bežnom režime s históriou vášho účtu. Aktuálne anonymné sedenie sa zatvorí a vymaže.
+Top dňa
+Čo teraz frčí · nekonečné posúvanie
+Dnes najsledovanejšie videá · nekonečné posúvanie
+Načítať viac
+Zobraziť v inkognite
+Zobraziť s históriou
+Zobraziť v inkognite?
+Zobraziť s históriou?
+Tento profil sa otvorí v novej inkognito relácii: nič sa neuloží. Vaša bežná relácia zostane nedotknutá.
+Tento profil sa otvorí v bežnom režime s históriou vášho účtu. Aktuálna inkognito relácia bude zatvorená a vymazaná.
 """#,
         "hr": #"""
 \n%@ dostupno na iPhoneu
@@ -18375,6 +18615,16 @@ Gledati s poviješću?
 Gledati u anonimnom načinu?
 Ovaj će se video otvoriti u novoj anonimnoj sesiji: ništa se neće spremiti, ni u povijest aplikacije ni u povijest računa. Vaša normalna sesija ostaje netaknuta.
 Napuštate anonimni način za ovaj video: otvorit će se u normalnom načinu, s poviješću vašeg računa. Trenutna anonimna sesija bit će zatvorena i očišćena.
+Top dana
+Što je sada trend · beskonačno klizanje
+Najgledaniji danas · beskonačno klizanje
+Učitaj više
+Pogledaj u anonimnom načinu
+Pogledaj s povijesti
+Pogledati u anonimnom načinu?
+Pogledati s povijesti?
+Ovaj profil otvorit će se u novoj anonimnoj sesiji: ništa neće biti spremljeno. Vaša uobičajena sesija ostaje netaknuta.
+Ovaj profil otvorit će se u normalnom načinu s poviješću vašeg računa. Trenutna anonimna sesija bit će zatvorena i očišćena.
 """#,
         "ro": #"""
 \n%@ disponibil pe iPhone
@@ -19086,6 +19336,16 @@ Vizionezi cu istoricul?
 Vizionezi în incognito?
 Acest videoclip se va deschide într-o sesiune incognito nouă: nimic nu va fi salvat, nici în istoricul aplicației, nici în cel al contului. Sesiunea ta normală rămâne neatinsă.
 Părăsești modul incognito pentru acest videoclip: se va deschide în modul normal, cu istoricul contului tău. Sesiunea incognito actuală va fi închisă și ștearsă.
+Topul zilei
+Ce e în trend acum · derulare infinită
+Cele mai vizionate videoclipuri azi · derulare infinită
+Încarcă mai multe
+Vezi în incognito
+Vezi cu istoric
+Vezi în incognito?
+Vezi cu istoric?
+Acest profil se va deschide într-o nouă sesiune incognito: nimic nu va fi salvat. Sesiunea ta normală rămâne neatinsă.
+Acest profil se va deschide în modul normal, cu istoricul contului tău. Sesiunea incognito actuală va fi închisă și ștearsă.
 """#,
         "hu": #"""
 \n%@ elérhető az iPhone-on
@@ -19797,6 +20057,16 @@ Megtekintés előzményekkel?
 Megtekintés inkognitóban?
 Ez a videó új inkognitó munkamenetben nyílik meg: semmi sem lesz mentve, sem az alkalmazás, sem a fiók előzményeibe. A normál munkameneted érintetlen marad.
 Elhagyod az inkognitó módot ehhez a videóhoz: normál módban nyílik meg, a fiókod előzményeivel. A jelenlegi inkognitó munkamenet bezárul és törlődik.
+A nap topja
+Ami most trendi · végtelen görgetés
+A mai legnézettebb videók · végtelen görgetés
+Továbbiak betöltése
+Megtekintés inkognitóban
+Megtekintés előzményekkel
+Megtekintés inkognitóban?
+Megtekintés előzményekkel?
+Ez a profil új inkognitó munkamenetben nyílik meg: semmi sem lesz mentve. A normál munkameneted érintetlen marad.
+Ez a profil normál módban nyílik meg, a fiókod előzményeivel. A jelenlegi inkognitó munkamenet bezárul és törlődik.
 """#,
         "el": #"""
 \n%@ διαθέσιμο στο iPhone
@@ -20508,6 +20778,16 @@ Refresh Shorties
 Προβολή σε ανώνυμη περιήγηση;
 Αυτό το βίντεο θα ανοίξει σε νέα ανώνυμη συνεδρία: δεν θα αποθηκευτεί τίποτα, ούτε στο ιστορικό της εφαρμογής ούτε στο ιστορικό του λογαριασμού. Η κανονική συνεδρία σας μένει ανέπαφη.
 Αφήνετε τη λειτουργία ανώνυμης περιήγησης για αυτό το βίντεο: θα ανοίξει σε κανονική λειτουργία, με το ιστορικό του λογαριασμού σας. Η τρέχουσα ανώνυμη συνεδρία θα κλείσει και θα διαγραφεί.
+Κορυφαία της ημέρας
+Τι είναι δημοφιλές τώρα · ατελείωτο κύλισμα
+Περισσότερο προβαλλόμενα σήμερα · ατελείωτο κύλισμα
+Φόρτωση περισσότερων
+Προβολή σε ανώνυμη λειτουργία
+Προβολή με ιστορικό
+Προβολή σε ανώνυμη λειτουργία;
+Προβολή με ιστορικό;
+Αυτό το προφίλ θα ανοίξει σε νέα ανώνυμη συνεδρία: τίποτα δεν θα αποθηκευτεί. Η κανονική σας συνεδρία παραμένει ανέπαφη.
+Αυτό το προφίλ θα ανοίξει σε κανονική λειτουργία, με το ιστορικό του λογαριασμού σας. Η τρέχουσα ανώνυμη συνεδρία θα κλείσει και θα διαγραφεί.
 """#,
         "he": #"""
 \n%@ זמין ב-iPhone
@@ -21219,6 +21499,16 @@ calcul'ette בודק ש-VPN חיצוני פעיל (Mullvad, NordVPN, Proton VPN,
 לצפות במצב פרטי?
 הסרטון ייפתח בהפעלה פרטית חדשה: שום דבר לא יישמר, לא בהיסטוריית האפליקציה ולא בהיסטוריית החשבון. ההפעלה הרגילה שלך נשארת ללא שינוי.
 אתה יוצא ממצב פרטי עבור הסרטון הזה: הוא ייפתח במצב רגיל, עם היסטוריית החשבון שלך. ההפעלה הפרטית הנוכחית תיסגר ותימחק.
+הטופ של היום
+מה חם עכשיו · גלילה אינסופית
+הסרטונים הנצפים ביותר היום · גלילה אינסופית
+טען עוד
+צפייה במצב גלישה פרטית
+צפייה עם היסטוריה
+לצפות במצב גלישה פרטית?
+לצפות עם היסטוריה?
+הפרופיל הזה ייפתח בהפעלת גלישה פרטית חדשה: שום דבר לא יישמר. ההפעלה הרגילה שלך נשארת ללא שינוי.
+הפרופיל הזה ייפתח במצב רגיל, עם ההיסטוריה של החשבון שלך. הפעלת הגלישה הפרטית הנוכחית תיסגר ותנוקה.
 """#,
         "hi": #"""
 \n%@ iPhone पर उपलब्ध है
@@ -21930,6 +22220,16 @@ Ko-fi पर मेरा समर्थन करें
 गुप्त मोड में देखें?
 यह वीडियो एक नए गुप्त सत्र में खुलेगा: ऐप के इतिहास या खाते के इतिहास में कुछ भी सेव नहीं होगा। आपका सामान्य सत्र वैसा ही रहेगा।
 आप इस वीडियो के लिए गुप्त मोड छोड़ रहे हैं: यह सामान्य मोड में, आपके खाते के इतिहास के साथ खुलेगा। मौजूदा गुप्त सत्र बंद और साफ़ कर दिया जाएगा।
+आज का टॉप
+अभी क्या ट्रेंडिंग है · अनंत स्क्रॉल
+आज सबसे ज़्यादा देखे गए वीडियो · अनंत स्क्रॉल
+और लोड करें
+इनकॉग्निटो में देखें
+इतिहास के साथ देखें
+इनकॉग्निटो में देखें?
+इतिहास के साथ देखें?
+यह प्रोफ़ाइल नए इनकॉग्निटो सत्र में खुलेगी: कुछ भी सेव नहीं होगा। आपका सामान्य सत्र अछूता रहेगा।
+यह प्रोफ़ाइल सामान्य मोड में आपके खाते के इतिहास के साथ खुलेगी। मौजूदा इनकॉग्निटो सत्र बंद और साफ़ कर दिया जाएगा।
 """#,
         "th": #"""
 \n%@ พร้อมใช้งานบน iPhone
@@ -22641,6 +22941,16 @@ GitHub ของฉัน
 ดูในโหมดไม่ระบุตัวตนหรือไม่?
 วิดีโอนี้จะเปิดในเซสชันไม่ระบุตัวตนใหม่: จะไม่มีการบันทึกสิ่งใด ทั้งในประวัติของแอปและประวัติของบัญชี เซสชันปกติของคุณจะไม่เปลี่ยนแปลง
 คุณกำลังออกจากโหมดไม่ระบุตัวตนสำหรับวิดีโอนี้: วิดีโอจะเปิดในโหมดปกติพร้อมประวัติบัญชีของคุณ เซสชันไม่ระบุตัวตนปัจจุบันจะถูกปิดและล้างข้อมูล
+ยอดนิยมวันนี้
+กำลังมาแรงตอนนี้ · เลื่อนไม่สิ้นสุด
+วิดีโอที่ดูมากที่สุดวันนี้ · เลื่อนไม่สิ้นสุด
+โหลดเพิ่มเติม
+ดูในโหมดไม่ระบุตัวตน
+ดูพร้อมประวัติ
+ดูในโหมดไม่ระบุตัวตนหรือไม่?
+ดูพร้อมประวัติหรือไม่?
+โปรไฟล์นี้จะเปิดในเซสชันไม่ระบุตัวตนใหม่: จะไม่มีการบันทึกใดๆ เซสชันปกติของคุณยังคงเหมือนเดิม
+โปรไฟล์นี้จะเปิดในโหมดปกติพร้อมประวัติบัญชีของคุณ เซสชันไม่ระบุตัวตนปัจจุบันจะถูกปิดและล้างข้อมูล
 """#,
         "vi": #"""
 \n%@ có sẵn trên iPhone
@@ -23352,6 +23662,16 @@ Xem cùng lịch sử?
 Xem ở chế độ ẩn danh?
 Video này sẽ mở trong một phiên ẩn danh mới: không có gì được lưu, cả trong lịch sử ứng dụng lẫn lịch sử tài khoản. Phiên thường của bạn vẫn giữ nguyên.
 Bạn đang rời chế độ ẩn danh cho video này: video sẽ mở ở chế độ thường, cùng lịch sử tài khoản của bạn. Phiên ẩn danh hiện tại sẽ được đóng và xóa sạch.
+Top hôm nay
+Đang thịnh hành · cuộn vô hạn
+Video xem nhiều nhất hôm nay · cuộn vô hạn
+Tải thêm
+Xem ở chế độ ẩn danh
+Xem kèm lịch sử
+Xem ở chế độ ẩn danh?
+Xem kèm lịch sử?
+Hồ sơ này sẽ mở trong phiên ẩn danh mới: không có gì được lưu. Phiên thường của bạn vẫn giữ nguyên.
+Hồ sơ này sẽ mở ở chế độ thường, kèm lịch sử tài khoản của bạn. Phiên ẩn danh hiện tại sẽ bị đóng và xóa.
 """#,
         "id": #"""
 \n%@ tersedia di iPhone
@@ -24063,6 +24383,16 @@ Tonton dengan riwayat?
 Tonton dalam mode penyamaran?
 Video ini akan dibuka dalam sesi penyamaran baru: tidak ada yang disimpan, baik di riwayat aplikasi maupun di riwayat akun. Sesi normal Anda tetap utuh.
 Anda keluar dari mode penyamaran untuk video ini: video akan dibuka dalam mode normal, dengan riwayat akun Anda. Sesi penyamaran saat ini akan ditutup dan dibersihkan.
+Top hari ini
+Sedang trending sekarang · gulir tanpa akhir
+Video paling banyak ditonton hari ini · gulir tanpa akhir
+Muat lebih banyak
+Lihat dalam mode penyamaran
+Lihat dengan riwayat
+Lihat dalam mode penyamaran?
+Lihat dengan riwayat?
+Profil ini akan dibuka dalam sesi penyamaran baru: tidak ada yang disimpan. Sesi normal Anda tetap utuh.
+Profil ini akan dibuka dalam mode normal, dengan riwayat akun Anda. Sesi penyamaran saat ini akan ditutup dan dihapus.
 """#,
         "ms": #"""
 \n%@ tersedia pada iPhone
@@ -24774,6 +25104,16 @@ Tonton dengan sejarah?
 Tonton dalam mod inkognito?
 Video ini akan dibuka dalam sesi inkognito baharu: tiada apa akan disimpan, sama ada dalam sejarah apl atau sejarah akaun. Sesi biasa anda kekal tidak berubah.
 Anda keluar daripada mod inkognito untuk video ini: ia akan dibuka dalam mod biasa, dengan sejarah akaun anda. Sesi inkognito semasa akan ditutup dan dikosongkan.
+Top hari ini
+Sedang trending sekarang · tatal tanpa henti
+Video paling banyak ditonton hari ini · tatal tanpa henti
+Muat lagi
+Lihat dalam mod inkognito
+Lihat dengan sejarah
+Lihat dalam mod inkognito?
+Lihat dengan sejarah?
+Profil ini akan dibuka dalam sesi inkognito baharu: tiada apa akan disimpan. Sesi biasa anda kekal tidak berubah.
+Profil ini akan dibuka dalam mod biasa, dengan sejarah akaun anda. Sesi inkognito semasa akan ditutup dan dipadam.
 """#
     ]
 }

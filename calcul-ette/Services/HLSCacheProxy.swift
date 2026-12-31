@@ -79,13 +79,38 @@ final class HLSCacheProxy {
 
     // MARK: - Public API
 
-    var isEnabled: Bool { AppSettings.shared.prebufferLimit.bytes > 0 }
+    /// V4.6.26 : totalement désactivé en incognito — aucun fichier temporaire
+    /// (playlist, segment, pré-téléchargement) n'est écrit sur le disque.
+    var isEnabled: Bool {
+        !IncognitoManager.shared.isActive && AppSettings.shared.prebufferLimit.bytes > 0
+    }
 
     private var limitBytes: Int { AppSettings.shared.prebufferLimit.bytes }
 
     func start() {
+        guard !IncognitoManager.shared.isActive else { return }
         queue.async { [weak self] in
             self?.startOnQueue()
+        }
+    }
+
+    /// Purge immédiate (utilisée à l'entrée / sortie de l'incognito) : annule les
+    /// téléchargements en cours et efface le cache disque de pré-téléchargement.
+    func purgeImmediately() {
+        queue.async { [weak self] in
+            guard let self = self else { return }
+            for (_, t) in self.inflightTasks { t.cancel() }
+            self.inflightTasks.removeAll()
+            self.inflightWaiters.removeAll()
+            self.prefetchKeys.removeAll()
+            try? FileManager.default.removeItem(at: self.cacheDir)
+            self.diskIndex.removeAll()
+            self.diskUsage = 0
+            self.playlistSegments.removeAll()
+            self.playlistCache.removeAll()
+            self.segmentLocation.removeAll()
+            self.lastIndexForPlaylist.removeAll()
+            self.currentPlaylist = nil
         }
     }
 
@@ -104,7 +129,7 @@ final class HLSCacheProxy {
 
     /// Précharge la playlist et les premiers segments (prochains Shorties).
     func warmUp(_ upstream: URL) {
-        guard isEnabled else { return }
+        guard isEnabled, !IncognitoManager.shared.isActive else { return }
         queue.async { [weak self] in
             guard let self = self else { return }
             self.loadIndexIfNeeded()
@@ -506,7 +531,9 @@ final class HLSCacheProxy {
     }
 
     private func store(_ data: Data, key: String) {
-        guard limitBytes > 0 else { return }
+        // V4.6.26 : jamais d'écriture disque en incognito (aucun fichier temporaire).
+        guard !IncognitoManager.shared.isActive, limitBytes > 0 else { return }
+        try? FileManager.default.createDirectory(at: cacheDir, withIntermediateDirectories: true)
         let url = fileURL(for: key)
         do {
             guard let sealed = MediaVault.seal(data) else { return }

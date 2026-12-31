@@ -77,6 +77,14 @@ final class SearchViewController: UIViewController {
     private var loading = false
     private var lastPageReached = false
     private var searchTask: DispatchWorkItem?
+    // V4.6.26 : instantané des paramètres de la recherche active — la pagination
+    // réutilise EXACTEMENT les paramètres de la page 1 (+ « page=N »).
+    private var requestTerm = ""
+    private var requestMode: SearchMode = .videos
+    private var requestKindIndex = 0
+    private var requestFilters = SearchFilters()
+    private var hasActiveSearch = false
+    private var footerState: LoadMoreFooterView.State = .hidden
     private var kindHeightConstraint: NSLayoutConstraint!
     private var filtersHeightConstraint: NSLayoutConstraint!
 
@@ -144,11 +152,17 @@ final class SearchViewController: UIViewController {
         searchTask = nil
         loading = false
         isEditingQuery = false
-        page = 1
+        page = 0
         lastPageReached = false
         consecutiveEmptyPages = 0
         lastLoadMoreAttempt = .distantPast
         currentQuery = ""
+        requestTerm = ""
+        requestMode = .videos
+        requestKindIndex = 0
+        requestFilters = SearchFilters()
+        hasActiveSearch = false
+        footerState = .hidden
         videos = []
         profiles = []
         filters = SearchFilters()
@@ -380,6 +394,9 @@ final class SearchViewController: UIViewController {
         collectionView.keyboardDismissMode = .onDrag
         collectionView.register(VideoCell.self, forCellWithReuseIdentifier: VideoCell.reuseID)
         collectionView.register(ProfileCell.self, forCellWithReuseIdentifier: ProfileCell.reuseID)
+        collectionView.register(LoadMoreFooterView.self,
+                                forSupplementaryViewOfKind: UICollectionView.elementKindSectionFooter,
+                                withReuseIdentifier: LoadMoreFooterView.reuseID)
 
         refreshControl.tintColor = ThemeManager.shared.accentColor
         refreshControl.addTarget(self, action: #selector(onRefresh), for: .valueChanged)
@@ -416,6 +433,18 @@ final class SearchViewController: UIViewController {
                 cell.configure(with: profile, kind: profile.kind)
             }
             return cell
+        }
+        dataSource.supplementaryViewProvider = { [weak self] cv, kindStr, ip in
+            let footer = cv.dequeueReusableSupplementaryView(
+                ofKind: kindStr,
+                withReuseIdentifier: LoadMoreFooterView.reuseID,
+                for: ip
+            ) as! LoadMoreFooterView
+            footer.configure(state: self?.footerState ?? .hidden)
+            footer.onTap = { [weak self] in
+                self?.loadNextPage()
+            }
+            return footer
         }
     }
 
@@ -569,8 +598,32 @@ final class SearchViewController: UIViewController {
     }
 
     private func showLoadingMore(_ on: Bool) {
-        bottomSkeleton.isHidden = !on
-        bottomSkeleton.setSkeletonAnimating(on)
+        // V4.6.26 : la pagination s'affiche dans le pied de liste (LoadMoreFooterView).
+        if on {
+            footerState = .loading
+        } else if footerState == .loading {
+            let empty = showsVideos ? videos.isEmpty : profiles.isEmpty
+            footerState = (lastPageReached || empty) ? .hidden : .idle
+        }
+        reloadFooter()
+    }
+
+    private func reloadFooter() {
+        for view in collectionView.visibleSupplementaryViews(ofKind: UICollectionView.elementKindSectionFooter) {
+            (view as? LoadMoreFooterView)?.configure(state: footerState)
+        }
+    }
+
+    /// Si le contenu affiché ne remplit pas l'écran, enchaîne la page suivante.
+    private func ensureViewportFilled() {
+        DispatchQueue.main.async { [weak self] in
+            guard let self = self, self.isViewLoaded, self.hasActiveSearch, !self.loading, !self.lastPageReached else { return }
+            let count = self.showsVideos ? self.videos.count : self.profiles.count
+            let visible = self.collectionView.bounds.height
+            if count > 0, visible > 0, self.collectionView.contentSize.height <= visible + 8 {
+                self.loadNextPage()
+            }
+        }
     }
 
     private func makeLayout() -> UICollectionViewLayout {
@@ -597,8 +650,20 @@ final class SearchViewController: UIViewController {
                                                                          heightDimension: .absolute(rowHeight)),
                                                        subitems: subitems)
         let section = NSCollectionLayoutSection(group: group)
-        section.contentInsets = NSDirectionalEdgeInsets(top: 8, leading: sectionHorizontalInset, bottom: 28, trailing: sectionHorizontalInset)
+        section.contentInsets = NSDirectionalEdgeInsets(top: 8, leading: sectionHorizontalInset, bottom: 12, trailing: sectionHorizontalInset)
+        section.boundarySupplementaryItems = [makeFooterItem()]
         return section
+    }
+
+    /// V4.6.26 : pied de liste (squelette / « Charger plus ») de la grille.
+    private func makeFooterItem() -> NSCollectionLayoutBoundarySupplementaryItem {
+        let size = NSCollectionLayoutSize(widthDimension: .fractionalWidth(1.0),
+                                          heightDimension: .absolute(64))
+        return NSCollectionLayoutBoundarySupplementaryItem(
+            layoutSize: size,
+            elementKind: UICollectionView.elementKindSectionFooter,
+            alignment: .bottom
+        )
     }
 
     private func profileSection(env: NSCollectionLayoutEnvironment) -> NSCollectionLayoutSection {
@@ -615,7 +680,8 @@ final class SearchViewController: UIViewController {
                                                                          heightDimension: .absolute(rowHeight)),
                                                        subitems: subitems)
         let section = NSCollectionLayoutSection(group: group)
-        section.contentInsets = NSDirectionalEdgeInsets(top: 8, leading: 12, bottom: 28, trailing: 12)
+        section.contentInsets = NSDirectionalEdgeInsets(top: 8, leading: 12, bottom: 12, trailing: 12)
+        section.boundarySupplementaryItems = [makeFooterItem()]
         return section
     }
 
@@ -733,160 +799,192 @@ final class SearchViewController: UIViewController {
 
     // MARK: - Search & Popular Directory
 
+    /// V4.6.26 : lance une NOUVELLE recherche (reset) — la suite passe par
+    /// `loadNextPage()`. Les paramètres sont figés dans `request*`.
     private func performSearch(reset: Bool) {
         if reset { hideSuggestions() }
-        let term: String
-        if reset {
-            term = searchController.searchBar.text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        } else {
-            // V4.6.25 : la pagination utilise l'état de la recherche en cours, pas le champ.
-            term = currentQuery
+        guard reset else {
+            loadNextPage()
+            return
         }
 
+        let term = searchController.searchBar.text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        currentQuery = term
+
+        // Recherche vidéo sans terme et sans catégorie : rien à charger.
         if term.isEmpty && mode == .videos && filters.category == nil {
-            currentQuery = ""
+            cancelActiveSearch()
             videos = []
             profiles = []
-            generation += 1
-            loading = false
-            showLoadingMore(false)
-            hideLoadingState()
-            refreshControl.endRefreshing()
             applySnapshot()
+            rebuildFilterChips()
             showEmptyState("Saisissez un terme ou passez sur « Comptes » pour explorer les stars, modèles et chaînes.")
             return
         }
 
-        if reset {
-            page = 1
-            videos = []
-            profiles = []
-            lastPageReached = false
-            consecutiveEmptyPages = 0
-            lastLoadMoreAttempt = .distantPast
-            currentQuery = term
-            applySnapshot()
-            rebuildFilterChips()
-        } else {
-            guard !loading, !lastPageReached else { return }
-            lastLoadMoreAttempt = Date()
-        }
+        // V4.6.26 : fige les paramètres de la recherche. Toutes les pages suivantes
+        // utiliseront ce même instantané (+ page=N), même si le champ change ensuite.
+        generation += 1
+        requestTerm = term
+        requestMode = mode
+        requestKindIndex = kindIndex
+        requestFilters = filters
+        hasActiveSearch = true
+        page = 0
+        videos = []
+        profiles = []
+        lastPageReached = false
+        consecutiveEmptyPages = 0
+        loading = false
+        footerState = .hidden
+        refreshControl.endRefreshing()
+        rebuildFilterChips()
+        applySnapshot()
+        stateView.isHidden = true
+        loadPage(1)
+    }
 
+    /// Annule toute recherche en cours (champ vidé, changement de mode…).
+    private func cancelActiveSearch() {
+        generation += 1
+        loading = false
+        hasActiveSearch = false
+        page = 0
+        lastPageReached = false
+        consecutiveEmptyPages = 0
+        requestTerm = ""
+        footerState = .hidden
+        reloadFooter()
+        hideLoadingState()
+        refreshControl.endRefreshing()
+    }
+
+    /// Charge la page suivante de la recherche active (scroll, derniers éléments,
+    /// pied de liste ou bouton « Charger plus »).
+    private func loadNextPage() {
+        guard hasActiveSearch, !loading, !lastPageReached else { return }
+        if requestMode == .videos && requestTerm.isEmpty && requestFilters.category == nil { return }
+        loadPage(page + 1)
+    }
+
+    /// Charge une page de la recherche active. `targetPage == 1` = première page.
+    private func loadPage(_ targetPage: Int) {
+        guard hasActiveSearch, !loading else { return }
+        if targetPage > 1 {
+            guard !lastPageReached, page < 100 else { return }
+        }
         generation += 1
         let gen = generation
-        let pageToLoad = reset ? 1 : page + 1
-        let searchTerm = currentQuery
-        let searchMode = mode
-        let currentKindIndex = kindIndex
-        let kind = kindForIndex(currentKindIndex)
-        let activeFilters = filters
         loading = true
+        let searchTerm = requestTerm
+        let searchMode = requestMode
+        let kindIdx = requestKindIndex
+        let activeFilters = requestFilters
 
-        if pageToLoad == 1 {
+        if targetPage == 1 {
             stateView.isHidden = true
-            showLoadingMore(false)
+            footerState = .hidden
+            reloadFooter()
             showLoadingState()
         } else {
-            showLoadingMore(true)
+            footerState = .loading
+            reloadFooter()
         }
 
         Task { [weak self] in
             guard let self = self else { return }
             do {
                 if searchMode == .videos {
-                    let found = try await ModernAPIService.shared.searchVideos(query: searchTerm, filters: activeFilters, page: pageToLoad)
+                    let found = try await ModernAPIService.shared.searchVideos(query: searchTerm,
+                                                                               filters: activeFilters,
+                                                                               page: targetPage)
                     await MainActor.run {
-                        guard gen == self.generation, searchMode == self.mode else { return }
+                        guard gen == self.generation else { return }
+                        self.loading = false
                         let known = Set(self.videos.map { $0.videoID })
                         var seen = known
                         let unique = found.filter { seen.insert($0.videoID).inserted }
-                        self.applyLoadedPage(uniqueCount: unique.count, serverCount: found.count, pageToLoad: pageToLoad) {
-                            self.videos.append(contentsOf: unique)
-                        }
+                        self.videos.append(contentsOf: unique)
+                        self.handleLoadedPage(targetPage: targetPage, serverCount: found.count, uniqueCount: unique.count)
                     }
                 } else if searchTerm.isEmpty {
-                    let found = try await ModernAPIService.shared.popularProfiles(kindIndex: currentKindIndex, page: pageToLoad)
+                    let found = try await ModernAPIService.shared.popularProfiles(kindIndex: kindIdx, page: targetPage)
                     await MainActor.run {
-                        guard gen == self.generation, searchMode == self.mode, currentKindIndex == self.kindIndex else { return }
+                        guard gen == self.generation else { return }
+                        self.loading = false
                         let known = Set(self.profiles.map { $0.id })
                         var seen = known
                         let unique = found.filter { seen.insert($0.id).inserted }
-                        self.applyLoadedPage(uniqueCount: unique.count, serverCount: found.count, pageToLoad: pageToLoad) {
-                            self.profiles.append(contentsOf: unique)
-                        }
+                        self.profiles.append(contentsOf: unique)
+                        self.handleLoadedPage(targetPage: targetPage, serverCount: found.count, uniqueCount: unique.count)
                     }
                 } else {
                     let found: [ProfileResult]
-                    if currentKindIndex == 0 {
-                        found = await ModernAPIService.shared.searchAllProfiles(query: searchTerm, page: pageToLoad)
+                    if kindIdx == 0 {
+                        found = await ModernAPIService.shared.searchAllProfiles(query: searchTerm, page: targetPage)
                     } else {
-                        found = (try? await ModernAPIService.shared.searchProfiles(query: searchTerm, kind: kind, page: pageToLoad)) ?? []
+                        found = (try? await ModernAPIService.shared.searchProfiles(query: searchTerm,
+                                                                                   kind: self.kindForIndex(kindIdx),
+                                                                                   page: targetPage)) ?? []
                     }
                     await MainActor.run {
-                        guard gen == self.generation, searchMode == self.mode, currentKindIndex == self.kindIndex else { return }
+                        guard gen == self.generation else { return }
+                        self.loading = false
                         let known = Set(self.profiles.map { $0.id })
                         var seen = known
                         let unique = found.filter { seen.insert($0.id).inserted }
-                        self.applyLoadedPage(uniqueCount: unique.count, serverCount: found.count, pageToLoad: pageToLoad) {
-                            self.profiles.append(contentsOf: unique)
-                        }
+                        self.profiles.append(contentsOf: unique)
+                        self.handleLoadedPage(targetPage: targetPage, serverCount: found.count, uniqueCount: unique.count)
                     }
                 }
             } catch {
                 await MainActor.run {
-                    guard gen == self.generation, searchMode == self.mode else { return }
+                    guard gen == self.generation else { return }
                     self.loading = false
-                    self.showLoadingMore(false)
                     self.refreshControl.endRefreshing()
                     self.hideLoadingState()
-                    // Échec d'une page suivante : les résultats restent affichés et un
-                    // nouveau défilement relance la tentative.
-                    self.lastLoadMoreAttempt = .distantPast
-                    self.applySnapshot()
-                    if self.videos.isEmpty && self.profiles.isEmpty {
+                    if targetPage == 1 {
+                        // Première page en échec : message d'erreur, aucune pagination fantôme.
+                        self.footerState = .hidden
+                        self.hasActiveSearch = false
+                        self.reloadFooter()
+                        self.applySnapshot()
                         self.showEmptyState(error.localizedDescription)
+                    } else {
+                        // Les résultats restent affichés ; le pied de liste propose
+                        // « Charger plus » pour réessayer immédiatement.
+                        self.footerState = .idle
+                        self.applySnapshot()
                     }
                 }
             }
         }
     }
 
-    /// V4.6.25 : traite une page chargée. Les doublons sont éliminés à l'intérieur de la
-    /// page et par rapport aux pages précédentes. Si une page ne contient que des doublons
-    /// (le serveur peut répéter la dernière page), on enchaîne sur la suivante avant de
-    /// conclure que la fin est atteinte.
-    private func applyLoadedPage(uniqueCount: Int, serverCount: Int, pageToLoad: Int, append: () -> Void) {
-        if uniqueCount > 0 {
-            append()
-            page = pageToLoad
-            consecutiveEmptyPages = 0
-            lastPageReached = pageToLoad >= 100
-            finishLoading()
-            return
-        }
-        page = pageToLoad
-        consecutiveEmptyPages += 1
-        if serverCount == 0 || consecutiveEmptyPages >= 2 || pageToLoad >= 100 {
-            lastPageReached = true
-            finishLoading()
-            return
-        }
-        finishLoading()
-        performSearch(reset: false)
-    }
-
-    private func finishLoading() {
-        loading = false
-        showLoadingMore(false)
-        hideLoadingState()
+    /// Traite une page chargée : avance la pagination, met à jour le pied de liste
+    /// et enchaîne si la page ne contenait que des doublons ou si l'écran n'est pas rempli.
+    private func handleLoadedPage(targetPage: Int, serverCount: Int, uniqueCount: Int) {
         refreshControl.endRefreshing()
-        if !isEditingQuery || !searchController.searchBar.isFirstResponder {
-            suggestionsContainer.isHidden = true
+        hideLoadingState()
+        if uniqueCount > 0 {
+            page = targetPage
+            consecutiveEmptyPages = 0
+            lastPageReached = false
+            footerState = .idle
+        } else {
+            page = targetPage
+            consecutiveEmptyPages += 1
+            if serverCount == 0 || consecutiveEmptyPages >= 2 || targetPage >= 100 {
+                lastPageReached = true
+                footerState = .hidden
+            } else {
+                footerState = .loading
+            }
         }
         applySnapshot()
         let isEmpty = showsVideos ? videos.isEmpty : profiles.isEmpty
         if isEmpty {
-            if showsVideos && currentQuery.isEmpty && filters.category == nil {
+            if showsVideos && requestTerm.isEmpty && requestFilters.category == nil {
                 showEmptyState("Saisissez un terme ou passez sur « Comptes » pour explorer les stars, modèles et chaînes.")
             } else {
                 showEmptyState(showsVideos
@@ -895,6 +993,15 @@ final class SearchViewController: UIViewController {
             }
         } else {
             stateView.isHidden = true
+        }
+        if uniqueCount == 0 && !lastPageReached {
+            // Page sans nouveauté mais flux non terminé : enchaîne sur la suivante.
+            let next = page + 1
+            DispatchQueue.main.async { [weak self] in
+                self?.loadPage(next)
+            }
+        } else {
+            ensureViewportFilled()
         }
     }
 
@@ -909,19 +1016,11 @@ final class SearchViewController: UIViewController {
 
     private func restartSearch() {
         hideSuggestions()
-        page = 1
-        videos = []
-        profiles = []
-        lastPageReached = false
-        consecutiveEmptyPages = 0
-        lastLoadMoreAttempt = .distantPast
-        loading = false
-        refreshControl.endRefreshing()
-        showLoadingMore(false)
-        hideLoadingState()
-        generation += 1
+        cancelActiveSearch()
         applySnapshot()
-        if mode == .accounts || !currentQuery.isEmpty || filters.category != nil {
+        rebuildFilterChips()
+        let term = searchController.searchBar.text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        if mode == .accounts || !term.isEmpty || filters.category != nil {
             performSearch(reset: true)
         } else {
             showEmptyState("Saisissez un terme ou passez sur « Comptes » pour explorer les stars, modèles et chaînes.")
@@ -937,6 +1036,10 @@ final class SearchViewController: UIViewController {
             snapshot.appendItems(profiles.map { $0.id }, toSection: 0)
         }
         dataSource.apply(snapshot, animatingDifferences: false)
+        reloadFooter()
+        DispatchQueue.main.async { [weak self] in
+            self?.reloadFooter()
+        }
     }
 
     private func kindForIndex(_ idx: Int) -> ProfileKind {
@@ -1155,33 +1258,32 @@ extension SearchViewController: UICollectionViewDelegate {
     }
 
     func scrollViewDidScroll(_ scrollView: UIScrollView) {
+        // V4.6.26 : seuil fiable (distance restante avant le bas), sans calcul d'insets.
         guard scrollView === collectionView else { return }
-        loadMoreIfNeeded(scrollView)
+        guard hasActiveSearch, !loading, !lastPageReached else { return }
+        let count = showsVideos ? videos.count : profiles.count
+        guard count > 0 else { return }
+        let remaining = scrollView.contentSize.height - (scrollView.contentOffset.y + scrollView.bounds.height)
+        if remaining < 600 {
+            loadNextPage()
+        }
     }
 
     func collectionView(_ collectionView: UICollectionView, willDisplay cell: UICollectionViewCell, forItemAt indexPath: IndexPath) {
-        // V4.6.19 : charge la page suivante même sans geste de scroll (écrans courts).
+        // Charge la page suivante quand les derniers éléments approchent (écrans courts).
+        guard hasActiveSearch, !loading, !lastPageReached else { return }
         let count = showsVideos ? videos.count : profiles.count
         guard count > 0, indexPath.item >= count - 6 else { return }
-        loadMoreIfNeeded(collectionView)
+        loadNextPage()
     }
 
-    /// V4.6.25 : déclencheur unique de pagination pour vidéos et profils. Se déclenche
-    /// dès qu'on approche du bas (420 pt avant la fin), même si le contenu est plus court
-    /// que l'écran, et jamais pendant qu'une page est déjà en cours de chargement.
-    private func loadMoreIfNeeded(_ scrollView: UIScrollView) {
-        guard !loading, !lastPageReached else { return }
-        if showsVideos && currentQuery.isEmpty && filters.category == nil { return }
-        let count = showsVideos ? videos.count : profiles.count
-        guard count > 0 else { return }
-        guard Date().timeIntervalSince(lastLoadMoreAttempt) > 0.6 else { return }
-        let visibleHeight = max(1, scrollView.bounds.height - scrollView.adjustedContentInset.top - scrollView.adjustedContentInset.bottom)
-        if scrollView.contentSize.height > visibleHeight {
-            let threshold = scrollView.contentSize.height - visibleHeight - 420
-            guard scrollView.contentOffset.y + scrollView.adjustedContentInset.top > threshold else { return }
-        }
-        lastLoadMoreAttempt = Date()
-        performSearch(reset: false)
+    func collectionView(_ collectionView: UICollectionView,
+                        willDisplaySupplementaryView view: UICollectionReusableView,
+                        forElementKind elementKind: String,
+                        at indexPath: IndexPath) {
+        // L'apparition du pied de liste déclenche aussi le chargement suivant.
+        guard elementKind == UICollectionView.elementKindSectionFooter else { return }
+        if footerState == .idle { loadNextPage() }
     }
 }
 

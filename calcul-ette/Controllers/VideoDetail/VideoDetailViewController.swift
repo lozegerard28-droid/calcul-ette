@@ -427,36 +427,12 @@ final class VideoDetailViewController: UIViewController {
     /// Style du bouton de bascule : carte bordée à l'accent (violet en incognito),
     /// libellé sur une ligne, jamais tronqué.
     private func applyModeSwitchStyle() {
-        let theme = ThemeManager.shared
+        // V4.6.26 : style commun (fond accent lisible, texte jamais tronqué),
+        // libellé « Lire avec historique » en incognito, « Lire en incognito » sinon.
         let incognito = IncognitoManager.shared.isActive
-        var cfg = UIButton.Configuration.filled()
-        cfg.title = incognito ? "Lire avec historique" : "Lire en incognito"
-        if incognito {
-            cfg.image = UIImage(systemName: "clock.arrow.circlepath",
-                                withConfiguration: UIImage.SymbolConfiguration(pointSize: 15, weight: .semibold))
-        } else {
-            cfg.image = IncognitoManager.shared.icon(pointSize: 15, weight: .semibold)
-        }
-        cfg.imagePadding = 8
-        cfg.imagePlacement = .leading
-        cfg.cornerStyle = .large
-        cfg.background.cornerRadius = 15
-        cfg.background.backgroundColor = theme.cardColor
-        cfg.background.strokeColor = theme.accentColor.withAlphaComponent(0.55)
-        cfg.background.strokeWidth = 1
-        cfg.baseForegroundColor = theme.accentColor
-        cfg.contentInsets = NSDirectionalEdgeInsets(top: 11, leading: 14, bottom: 11, trailing: 14)
-        cfg.titleLineBreakMode = .byTruncatingTail
-        cfg.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { incoming in
-            var out = incoming
-            out.font = UIFont.systemFont(ofSize: 15, weight: .semibold)
-            return out
-        }
-        modeSwitchButton.configuration = cfg
-        modeSwitchButton.accessibilityLabel = incognito ? "Lire avec historique" : "Lire en incognito"
-        modeSwitchButton.accessibilityHint = incognito
-            ? "Repasse en mode normal et ouvre cette vidéo avec l'historique du compte."
-            : "Ouvre cette vidéo dans une nouvelle session incognito, sans rien enregistrer."
+        let title = incognito ? "Lire avec historique" : "Lire en incognito"
+        let symbol = incognito ? "clock.arrow.circlepath" : "eye.slash.fill"
+        ModeSwitchCoordinator.applyStyle(to: modeSwitchButton, symbolName: symbol, title: title)
     }
 
     @objc private func onModeSwitchTap() {
@@ -483,24 +459,16 @@ final class VideoDetailViewController: UIViewController {
         present(alert, animated: true)
     }
 
-    /// Bascule confirmée : change de mode (nouvelle session incognito ou retour au mode
-    /// normal intact), ferme cette fiche et rouvre la fiche de la même vidéo dans le mode
-    /// d'arrivée. Aucun état privé n'est transporté d'un mode à l'autre.
+    /// Bascule confirmée (V4.6.26) : ferme proprement les feuilles, change de mode
+    /// (nouvelle session incognito ou retour au mode normal intact), attend que la
+    /// hiérarchie d'onglets soit stable puis rouvre la fiche de la même vidéo dans le
+    /// mode d'arrivée. Aucun état privé n'est transporté d'un mode à l'autre.
     private func switchMode(goingIncognito: Bool) {
         let videoToOpen = currentVideo
-        IncognitoManager.shared.setActive(goingIncognito)
-        let detail = VideoDetailViewController()
-        detail.video = videoToOpen
-        detail.modalPresentationStyle = .pageSheet
-        if #available(iOS 15.0, *) {
-            detail.sheetPresentationController?.detents = [.large()]
-            detail.sheetPresentationController?.prefersGrabberVisible = true
-            detail.sheetPresentationController?.preferredCornerRadius = 24
-        }
-        dismiss(animated: true) { [weak detail] in
-            guard let detail = detail else { return }
-            let host = IncognitoManager.topPresenter()
-            host?.present(detail, animated: true)
+        ModeSwitchCoordinator.switchMode(toIncognito: goingIncognito, from: self) {
+            let detail = VideoDetailViewController()
+            detail.video = videoToOpen
+            return detail
         }
     }
 

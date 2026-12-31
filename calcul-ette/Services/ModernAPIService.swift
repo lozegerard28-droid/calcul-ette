@@ -2749,14 +2749,25 @@ final class ModernAPIService {
     enum RecommendationFeedMode: String, CaseIterable {
         case forYou
         case trending
+        case topDay
         case mostViewed
         case topRated
         case recent
+
+        /// V4.6.26 : flux disponibles en mode normal (onglet Suggestions).
+        static let normalModes: [RecommendationFeedMode] = [.forYou, .trending, .mostViewed, .topRated, .recent]
+        /// V4.6.26 : flux disponibles en incognito (onglet Tendances) : Trending + Top du jour.
+        static let incognitoModes: [RecommendationFeedMode] = [.trending, .topDay]
+
+        static func modes(incognito: Bool) -> [RecommendationFeedMode] {
+            incognito ? incognitoModes : normalModes
+        }
 
         var title: String {
             switch self {
             case .forYou: return "Pour toi"
             case .trending: return "Tendances"
+            case .topDay: return "Top du jour"
             case .mostViewed: return "Populaires"
             case .topRated: return "Mieux notées"
             case .recent: return "Récentes"
@@ -2767,6 +2778,7 @@ final class ModernAPIService {
             switch self {
             case .forYou: return "sparkles"
             case .trending: return "flame.fill"
+            case .topDay: return "chart.bar.fill"
             case .mostViewed: return "eye.fill"
             case .topRated: return "hand.thumbsup.fill"
             case .recent: return "clock.fill"
@@ -2799,6 +2811,10 @@ final class ModernAPIService {
                 }
             case .trending:
                 return [("/video", safePage > 1 ? ["o": "ht", "page": "\(safePage)"] : ["o": "ht"])]
+            case .topDay:
+                // V4.6.26 : « Top du jour » = les vidéos les plus vues aujourd'hui
+                // (`o=mv&t=t` se pagine correctement : pages 1/2/3 distinctes vérifiées).
+                return [("/video", safePage > 1 ? ["o": "mv", "t": "t", "page": "\(safePage)"] : ["o": "mv", "t": "t"])]
             case .mostViewed:
                 return [("/video", safePage > 1 ? ["o": "mv", "t": "w", "page": "\(safePage)"] : ["o": "mv", "t": "w"])]
             case .topRated:

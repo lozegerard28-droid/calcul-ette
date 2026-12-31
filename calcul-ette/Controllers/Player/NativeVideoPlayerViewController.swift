@@ -572,6 +572,8 @@ final class NativeVideoPlayerViewController: AVPlayerViewController, UIGestureRe
     // MARK: - V41 Reprendre la lecture
 
     private func installPositionObserver(on avPlayer: AVPlayer) {
+        // V4.6.26 : en incognito, aucune position n'est enregistrée (100 % privé).
+        guard !IncognitoManager.shared.isActive else { return }
         guard periodicObserver == nil else { return }
         periodicObserver = avPlayer.addPeriodicTimeObserver(
             forInterval: CMTime(seconds: 5, preferredTimescale: 600),
@@ -582,6 +584,8 @@ final class NativeVideoPlayerViewController: AVPlayerViewController, UIGestureRe
     }
 
     private func savePosition(final: Bool) {
+        // V4.6.26 : jamais de sauvegarde de progression en incognito.
+        guard !IncognitoManager.shared.isActive else { return }
         guard let id = videoID, didHandleResume, let p = player, let item = p.currentItem else { return }
         let pos = p.currentTime().seconds
         let dur = item.duration.seconds
@@ -593,6 +597,8 @@ final class NativeVideoPlayerViewController: AVPlayerViewController, UIGestureRe
     private func applyResumeIfNeeded(item: AVPlayerItem) {
         guard !didHandleResume else { return }
         didHandleResume = true
+        // V4.6.26 : pas de « Reprendre » en incognito, même si le réglage est activé.
+        guard !IncognitoManager.shared.isActive else { return }
         guard allowResume, AppSettings.shared.autoResumePlayback,
               let id = videoID,
               let pos = PlaybackPositionStore.shared.resumePosition(for: id) else { return }

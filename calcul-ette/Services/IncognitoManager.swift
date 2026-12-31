@@ -107,9 +107,32 @@ final class IncognitoManager {
         isActive && AppSettings.shared.incognitoHideHistoryBanner
     }
 
-    /// V4.6.19 : l'onglet Suggestions est toujours retiré en incognito.
+    /// V4.6.26 : l'onglet Suggestions n'est plus retiré en incognito : il devient
+    /// l'onglet « Tendances » (flux Trending + Top du jour en défilement infini).
     var shouldHideSuggestionsTab: Bool {
-        isActive
+        false
+    }
+
+    /// V4.6.26 : purge complète des artefacts privés (appelée à chaque bascule).
+    /// En incognito, seules les miniatures (cache disque des images) sont autorisées,
+    /// et elles sont supprimées à la sortie. Le cache de pré-téléchargement HLS est
+    /// vidé et désactivé, la progression de lecture n'est jamais enregistrée.
+    func purgePrivateArtifacts() {
+        URLCache.shared.removeAllCachedResponses()
+        NativeImageLoader.shared.clearAllCaches()
+        HLSCacheProxy.shared.purgeImmediately()
+        ModernAPIService.shared.purgeSessionCaches()
+        Self.removeTemporaryExports()
+    }
+
+    /// Efface les éventuels fichiers temporaires exportés par l'app (préfixe « calculette_ »).
+    private static func removeTemporaryExports() {
+        let fm = FileManager.default
+        let tmp = fm.temporaryDirectory
+        guard let items = try? fm.contentsOfDirectory(at: tmp, includingPropertiesForKeys: nil) else { return }
+        for url in items where url.lastPathComponent.hasPrefix("calculette_") {
+            try? fm.removeItem(at: url)
+        }
     }
 
     /// V4.6.19 : grise/dégrise un contrôle selon l'état de sa fonction en incognito.
@@ -156,11 +179,18 @@ final class IncognitoManager {
         ThemeManager.shared.haptic(.medium)
         // V4.6.19 : le thème incognito (sombre + fond) s'applique tout de suite.
         ThemeManager.shared.apply()
-        // V4.6.25 : caches partagés (images, réponses HTTP, caches API) purgés à chaque
-        // bascule pour que les deux modes ne partagent jamais leurs données.
-        URLCache.shared.removeAllCachedResponses()
-        NativeImageLoader.shared.clearAllCaches()
-        ModernAPIService.shared.purgeSessionCaches()
+        // V4.6.26 : purge complète des caches et fichiers privés à chaque bascule
+        // (miniatures, réponses HTTP, caches API, pré-téléchargement HLS, exports).
+        purgePrivateArtifacts()
+        if !on {
+            // Filet de sécurité : les miniatures encore en vol juste après la sortie
+            // de l'incognito sont effacées à leur tour.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { [weak self] in
+                guard let self = self, !self.isActive else { return }
+                NativeImageLoader.shared.clearAllCaches()
+                URLCache.shared.removeAllCachedResponses()
+            }
+        }
         NotificationCenter.default.post(name: .didChangeAccentColor, object: nil)
         NotificationCenter.default.post(name: .didUpdateAppSettings, object: nil)
         if !on {
@@ -266,7 +296,7 @@ final class IncognitoManager {
         if host.presentedViewController is UIAlertController { return }
         let title = on ? "Activer le mode incognito ?" : "Quitter le mode incognito ?"
         let message = on
-            ? "Rien ne sera enregistré : ni l'historique de l'app, ni celui du compte. Les Réglages et le changement de thème ne seront plus accessibles, l'onglet Suggestions disparaît."
+            ? "Rien ne sera enregistré : ni l'historique de l'app, ni celui du compte. Les Réglages et le changement de thème ne seront plus accessibles, l'onglet Suggestions devient Tendances."
             : "L'historique, les favoris, votre compte, les Réglages et le thème retrouvent leur fonctionnement normal. La session incognito actuelle n'a rien enregistré."
         let alert = UIAlertController(title: title, message: message, preferredStyle: .alert)
         alert.addAction(UIAlertAction(title: "Annuler", style: .cancel) { _ in
