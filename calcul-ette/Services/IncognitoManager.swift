@@ -104,6 +104,10 @@ final class IncognitoManager {
 
     func setActive(_ on: Bool) {
         guard isActive != on else { return }
+        // V4.6.20 : capture l'ancienne fenêtre avant le changement, pour une
+        // transition animée comme un changement d'onglet / de fenêtre.
+        let window = Self.keyWindow()
+        let oldSnapshot = window?.snapshotView(afterScreenUpdates: false)
         isActive = on
         ThemeManager.shared.haptic(.medium)
         // V4.6.19 : le thème incognito (sombre + fond) s'applique tout de suite.
@@ -118,6 +122,49 @@ final class IncognitoManager {
         DispatchQueue.main.async { [weak self] in
             self?.refreshBanner()
         }
+        animateWindowChange(entering: on, window: window, oldSnapshot: oldSnapshot)
+    }
+
+    /// V4.6.20 : transition façon changement d'onglet / de fenêtre.
+    /// L'ancienne interface glisse et s'efface pendant que la nouvelle entre
+    /// depuis le côté opposé (droite en entrant en incognito, gauche en sortant).
+    private func animateWindowChange(entering: Bool, window: UIWindow?, oldSnapshot: UIView?) {
+        guard let window = window else { return }
+        window.layoutIfNeeded()
+        guard let oldSnapshot = oldSnapshot,
+              let newSnapshot = window.snapshotView(afterScreenUpdates: true) else { return }
+        let bounds = window.bounds
+        guard bounds.width > 0, bounds.height > 0 else { return }
+        oldSnapshot.frame = bounds
+        newSnapshot.frame = bounds
+        oldSnapshot.isUserInteractionEnabled = false
+        newSnapshot.isUserInteractionEnabled = false
+        window.addSubview(oldSnapshot)
+        window.addSubview(newSnapshot)
+        let dir: CGFloat = entering ? 1 : -1
+        newSnapshot.alpha = 0
+        newSnapshot.transform = CGAffineTransform(translationX: dir * bounds.width * 0.22, y: 0)
+            .scaledBy(x: 0.97, y: 0.97)
+        oldSnapshot.alpha = 1
+        UIView.animate(withDuration: 0.42,
+                       delay: 0,
+                       usingSpringWithDamping: 0.9,
+                       initialSpringVelocity: 0.2,
+                       options: [.curveEaseOut, .allowUserInteraction]) {
+            newSnapshot.alpha = 1
+            newSnapshot.transform = .identity
+            oldSnapshot.alpha = 0
+            oldSnapshot.transform = CGAffineTransform(translationX: -dir * bounds.width * 0.12, y: 0)
+                .scaledBy(x: 1.03, y: 1.03)
+        } completion: { _ in
+            oldSnapshot.removeFromSuperview()
+            newSnapshot.removeFromSuperview()
+        }
+    }
+
+    private static func keyWindow() -> UIWindow? {
+        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        return scenes.flatMap { $0.windows }.first { $0.isKeyWindow } ?? scenes.flatMap { $0.windows }.first
     }
 
     func toggle() {
@@ -147,8 +194,12 @@ final class IncognitoManager {
             completion?(self.isActive)
         })
         alert.addAction(UIAlertAction(title: on ? "Activer" : "Quitter", style: on ? .default : .destructive) { _ in
-            self.setActive(on)
-            completion?(on)
+            // V4.6.20 : laisse l'alerte finir de se fermer avant la transition.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [weak self] in
+                guard let self = self else { return }
+                self.setActive(on)
+                completion?(on)
+            }
         })
         if let pop = alert.popoverPresentationController {
             pop.sourceView = host.view
