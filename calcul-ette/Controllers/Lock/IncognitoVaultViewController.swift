@@ -47,6 +47,7 @@ final class IncognitoVaultViewController: UIViewController {
     /// V5.6.0 : minuterie du blocage anti-brute-force du coffre.
     private var lockoutTimer: Timer?
     private var lastLockoutShownSeconds: Int = -1
+    private var isShowingVaultLockout: Bool = false
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -449,6 +450,7 @@ final class IncognitoVaultViewController: UIViewController {
     }
 
     private func showError(_ message: String) {
+        isShowingVaultLockout = false
         errorLabel.text = message
         errorLabel.isHidden = false
     }
@@ -466,7 +468,8 @@ final class IncognitoVaultViewController: UIViewController {
             stopVaultLockoutTimer()
             passwordField.isEnabled = true
             primaryButton.isEnabled = true
-            if errorLabel.text?.hasPrefix("Trop d'essais") == true {
+            if isShowingVaultLockout {
+                isShowingVaultLockout = false
                 errorLabel.isHidden = true
             }
         }
@@ -474,6 +477,7 @@ final class IncognitoVaultViewController: UIViewController {
 
     private func showVaultLockout(seconds: Int) {
         let remaining = max(1, seconds)
+        isShowingVaultLockout = true
         lastLockoutShownSeconds = remaining
         errorLabel.textColor = .systemRed
         errorLabel.text = "Trop d'essais. Réessayez dans \(remaining) s."
@@ -496,6 +500,7 @@ final class IncognitoVaultViewController: UIViewController {
         let remaining = IncognitoVaultManager.shared.unlockLockoutSecondsRemaining()
         if remaining <= 0 {
             stopVaultLockoutTimer()
+            isShowingVaultLockout = false
             passwordField.isEnabled = true
             primaryButton.isEnabled = true
             errorLabel.isHidden = true

@@ -613,8 +613,6 @@ enum LocalizationTables {
 %@ Mo/s
 %@ k vues
 %@ M vues
-%@ Mo
-%@ Mo/s
 %@ Go
 %@ (tampon)
 %@ abonnés
@@ -1347,6 +1345,35 @@ Découvrez ici les nouveautés de chaque mise à jour, dans la langue de votre c
 Sécurité renforcée : blocage temporaire après plusieurs codes d'accès erronés, et après plusieurs mots de passe erronés du coffre incognito.
 Corrections : téléchargements hors ligne, flux des sites partenaires, lecteur, déconnexion du compte et connexion aux sites partenaires.
 Les nouveautés de la version installée.
+Recherches récentes
+Effacer les recherches récentes
+Trop d'essais. Réessayez dans %@ s.
+Patientez 1 s avant de réessayer.
+Réessayez dans %@ s
+Mot de passe incorrect.
+Confirmer la connexion
+Je suis connecté
+Vos cookies pour %@ ont été récupérés. Si vous êtes bien connecté sur le site, touchez « Je suis connecté » pour enregistrer la session. Sinon, continuez la connexion.
+Navigation privée · aucune trace
+Navigation privée
+Historique, favoris et compte coupés
+Rien que pour vous · défilement infini
+Les vidéos les plus regardées
+Les dernières nouveautés
+Aucune suggestion n'est disponible pour le moment.
+Connexion indisponible
+Vérifiez votre réseau puis réessayez.
+Supprimer l'historique
+Connexion sur le site
+Connexion non détectée
+Continuer sur le site
+Réessayer maintenant
+Qualité de lecture
+Déverrouiller
+Mot de passe (6 caractères minimum)
+Aucun coffre n'est encore configuré.
+Le mot de passe doit contenir au moins 6 caractères.
+Vidéos chiffrées · AES-256-GCM · mot de passe requis
 """#
 
     static let values: [String: String] = [
@@ -1364,8 +1391,6 @@ Les nouveautés de la version installée.
 %@ MB/s
 %@k views
 %@M views
-%@ MB
-%@ MB/s
 %@ GB
 %@ (buffer)
 %@ subscribers
@@ -2098,6 +2123,35 @@ What's new screen: after each update, the new features appear automatically; you
 Stronger security: temporary lockout after several wrong passcodes, and after several wrong incognito vault passwords.
 Fixes: offline downloads, partner site feeds, player, account sign-out and partner site sign-in.
 What's new in the installed version.
+Recent searches
+Clear recent searches
+Too many attempts. Try again in %@ s.
+Wait 1 s before trying again.
+Try again in %@ s
+Incorrect password.
+Confirm sign-in
+I'm signed in
+Your cookies for %@ were retrieved. If you are signed in on the site, tap “I'm signed in” to save the session. Otherwise, continue signing in.
+Private browsing · no trace
+Private browsing
+History, favourites and account disconnected
+Just for you · endless scroll
+Most watched videos
+Latest releases
+No suggestions available right now.
+Sign-in unavailable
+Check your connection and try again.
+Delete history
+Sign in on the site
+Sign-in not detected
+Continue on the site
+Try again now
+Playback quality
+Unlock
+Password (6 characters minimum)
+No vault is set up yet.
+The password must contain at least 6 characters.
+Encrypted videos · AES-256-GCM · password required
 """#,
         "de": #"""
 \n%@ verfügbar auf dem iPhone
@@ -2113,8 +2167,6 @@ What's new in the installed version.
 %@ MB/s
 %@k Aufrufe
 %@M. Aufrufe
-%@ MB
-%@ MB/s
 %@ GB
 %@ (Puffer)
 %@ Abonnenten
@@ -2847,6 +2899,35 @@ Neuigkeiten-Bildschirm: Nach jedem Update erscheinen die Neuheiten automatisch; 
 Mehr Sicherheit: vorübergehende Sperre nach mehreren falschen Zugangscodes und nach mehreren falschen Passwörtern des Inkognito-Tresors.
 Korrekturen: Offline-Downloads, Feeds der Partnerseiten, Player, Abmelden vom Konto und Anmelden bei Partnerseiten.
 Die Neuheiten der installierten Version.
+Letzte Suchanfragen
+Letzte Suchanfragen löschen
+Zu viele Versuche. Versuchen Sie es in %@ s erneut.
+Warten Sie 1 s, bevor Sie es erneut versuchen.
+Erneut versuchen in %@ s
+Falsches Passwort.
+Anmeldung bestätigen
+Ich bin angemeldet
+Ihre Cookies für %@ wurden abgerufen. Wenn Sie auf der Website angemeldet sind, tippen Sie auf „Ich bin angemeldet“, um die Sitzung zu speichern. Andernfalls setzen Sie die Anmeldung fort.
+Privates Surfen · keine Spuren
+Privates Surfen
+Verlauf, Favoriten und Konto getrennt
+Nur für Sie · endloses Scrollen
+Meistgesehene Videos
+Neueste Veröffentlichungen
+Derzeit keine Vorschläge verfügbar.
+Anmeldung nicht verfügbar
+Prüfen Sie Ihr Netzwerk und versuchen Sie es erneut.
+Verlauf löschen
+Anmeldung auf der Website
+Anmeldung nicht erkannt
+Auf der Website fortfahren
+Jetzt erneut versuchen
+Wiedergabequalität
+Entsperren
+Passwort (mindestens 6 Zeichen)
+Es ist noch kein Tresor eingerichtet.
+Das Passwort muss mindestens 6 Zeichen enthalten.
+Verschlüsselte Videos · AES-256-GCM · Passwort erforderlich
 """#,
         "es": #"""
 \n%@ disponible en el iPhone
@@ -2862,8 +2943,6 @@ Die Neuheiten der installierten Version.
 %@ MB/s
 %@k vistas
 %@M vistas
-%@ MB
-%@ MB/s
 %@ GB
 %@ (búfer)
 %@ suscriptores
@@ -3596,6 +3675,35 @@ Pantalla Novedades: tras cada actualización, las novedades aparecen automática
 Seguridad reforzada: bloqueo temporal tras varios códigos de acceso incorrectos y tras varios intentos fallidos con la contraseña de la caja fuerte incógnito.
 Correcciones: descargas sin conexión, fuentes de sitios asociados, reproductor, cierre de sesión de la cuenta e inicio de sesión en sitios asociados.
 Las novedades de la versión instalada.
+Búsquedas recientes
+Borrar búsquedas recientes
+Demasiados intentos. Vuelve a intentarlo en %@ s.
+Espera 1 s antes de volver a intentarlo.
+Vuelve a intentarlo en %@ s
+Contraseña incorrecta.
+Confirmar inicio de sesión
+He iniciado sesión
+Se han recuperado tus cookies de %@. Si has iniciado sesión en el sitio, toca «He iniciado sesión» para guardar la sesión. Si no, continúa iniciando sesión.
+Navegación privada · sin rastro
+Navegación privada
+Historial, favoritos y cuenta desconectados
+Solo para ti · desplazamiento infinito
+Los vídeos más vistos
+Últimas novedades
+No hay sugerencias disponibles por ahora.
+Inicio de sesión no disponible
+Comprueba tu red e inténtalo de nuevo.
+Borrar historial
+Inicio de sesión en el sitio
+Inicio de sesión no detectado
+Continuar en el sitio
+Reintentar ahora
+Calidad de reproducción
+Desbloquear
+Contraseña (6 caracteres mínimo)
+Aún no hay ninguna caja fuerte configurada.
+La contraseña debe tener al menos 6 caracteres.
+Vídeos cifrados · AES-256-GCM · contraseña requerida
 """#,
         "it": #"""
 \n%@ disponibile su iPhone
@@ -3611,8 +3719,6 @@ Las novedades de la versión instalada.
 %@ MB/s
 %@k visualizzazioni
 %@M visualizzazioni
-%@ MB
-%@ MB/s
 %@ GB
 %@ (buffer)
 %@ abbonati
@@ -4345,6 +4451,35 @@ Schermata Novità: dopo ogni aggiornamento, le novità compaiono automaticamente
 Sicurezza rafforzata: blocco temporaneo dopo diversi codici di accesso errati e dopo diversi tentativi errati con la password della cassaforte in incognito.
 Correzioni: download offline, feed dei siti partner, lettore, disconnessione dell'account e accesso ai siti partner.
 Le novità della versione installata.
+Ricerche recenti
+Cancella ricerche recenti
+Troppi tentativi. Riprova tra %@ s.
+Attendi 1 s prima di riprovare.
+Riprova tra %@ s
+Password errata.
+Conferma accesso
+Ho effettuato l'accesso
+I tuoi cookie per %@ sono stati recuperati. Se hai effettuato l'accesso sul sito, tocca «Ho effettuato l'accesso» per salvare la sessione. Altrimenti, continua l'accesso.
+Navigazione privata · nessuna traccia
+Navigazione privata
+Cronologia, preferiti e account scollegati
+Solo per te · scorrimento infinito
+I video più visti
+Ultime novità
+Nessun suggerimento disponibile al momento.
+Accesso non disponibile
+Controlla la rete e riprova.
+Elimina cronologia
+Accesso sul sito
+Accesso non rilevato
+Continua sul sito
+Riprova ora
+Qualità di riproduzione
+Sblocca
+Password (minimo 6 caratteri)
+Nessuna cassaforte ancora configurata.
+La password deve contenere almeno 6 caratteri.
+Video cifrati · AES-256-GCM · password richiesta
 """#,
         "pt": #"""
 \n%@ disponível no iPhone
@@ -4360,8 +4495,6 @@ Le novità della versione installata.
 %@ MB/s
 %@mil visualizações
 %@M de visualizações
-%@ MB
-%@ MB/s
 %@ GB
 %@ (buffer)
 %@ assinantes
@@ -5094,6 +5227,35 @@ Tela Novidades: após cada atualização, as novidades aparecem automaticamente;
 Segurança reforçada: bloqueio temporário após vários códigos de acesso errados e após várias tentativas erradas com a senha do cofre incógnito.
 Correções: downloads offline, feeds dos sites parceiros, player, saída da conta e entrada nos sites parceiros.
 As novidades da versão instalada.
+Pesquisas recentes
+Limpar pesquisas recentes
+Muitas tentativas. Tente novamente em %@ s.
+Aguarde 1 s antes de tentar novamente.
+Tente novamente em %@ s
+Senha incorreta.
+Confirmar login
+Estou conectado
+Seus cookies de %@ foram recuperados. Se você está conectado no site, toque em «Estou conectado» para salvar a sessão. Caso contrário, continue o login.
+Navegação privada · sem rastros
+Navegação privada
+Histórico, favoritos e conta desconectados
+Só para você · rolagem infinita
+Os vídeos mais assistidos
+Últimas novidades
+Nenhuma sugestão disponível no momento.
+Login indisponível
+Verifique sua rede e tente novamente.
+Excluir histórico
+Login no site
+Login não detectado
+Continuar no site
+Tentar novamente agora
+Qualidade da reprodução
+Desbloquear
+Senha (6 caracteres no mínimo)
+Nenhum cofre configurado ainda.
+A senha deve conter pelo menos 6 caracteres.
+Vídeos criptografados · AES-256-GCM · senha necessária
 """#,
         "nl": #"""
 \n%@ beschikbaar op de iPhone
@@ -5109,8 +5271,6 @@ As novidades da versão instalada.
 %@ MB/s
 %@k weergaven
 %@M weergaven
-%@ MB
-%@ MB/s
 %@ GB
 %@ (buffer)
 %@ abonnees
@@ -5843,6 +6003,35 @@ Nieuw-scherm: na elke update verschijnen de nieuwigheden automatisch; je kunt ze
 Sterkere beveiliging: tijdelijke blokkering na meerdere verkeerde toegangscodes en na meerdere verkeerde wachtwoorden van de incognitokluis.
 Oplossingen: offline downloads, feeds van partnersites, speler, afmelden bij het account en aanmelden bij partnersites.
 De nieuwigheden van de geïnstalleerde versie.
+Recente zoekopdrachten
+Recente zoekopdrachten wissen
+Te veel pogingen. Probeer het opnieuw over %@ s.
+Wacht 1 s voordat u het opnieuw probeert.
+Probeer het opnieuw over %@ s
+Onjuist wachtwoord.
+Aanmelding bevestigen
+Ik ben aangemeld
+Uw cookies voor %@ zijn opgehaald. Als u op de site bent aangemeld, tik dan op „Ik ben aangemeld” om de sessie op te slaan. Anders gaat u verder met aanmelden.
+Privé browsen · geen sporen
+Privé browsen
+Geschiedenis, favorieten en account losgekoppeld
+Alleen voor jou · eindeloos scrollen
+Meest bekeken video's
+Nieuwste releases
+Geen suggesties beschikbaar op dit moment.
+Aanmelden niet beschikbaar
+Controleer uw netwerk en probeer het opnieuw.
+Geschiedenis wissen
+Aanmelden op de site
+Aanmelding niet gedetecteerd
+Doorgaan op de site
+Nu opnieuw proberen
+Afspeelkwaliteit
+Ontgrendelen
+Wachtwoord (minimaal 6 tekens)
+Er is nog geen kluis ingesteld.
+Het wachtwoord moet minstens 6 tekens bevatten.
+Versleutelde video's · AES-256-GCM · wachtwoord vereist
 """#,
         "pl": #"""
 \n%@ dostępny na iPhonie
@@ -5858,8 +6047,6 @@ De nieuwigheden van de geïnstalleerde versie.
 %@ MB/s
 %@tys. wyświetleń
 %@M wyświetleń
-%@ MB
-%@ MB/s
 %@ GB
 %@ (bufor)
 %@ subskrybentów
@@ -6592,6 +6779,35 @@ Ekran Co nowego: po każdej aktualizacji nowości pojawiają się automatycznie;
 Wzmocnione bezpieczeństwo: tymczasowa blokada po kilku błędnych kodach dostępu i po kilku błędnych hasłach sejfu incognito.
 Poprawki: pobieranie offline, kanały stron partnerskich, odtwarzacz, wylogowanie z konta i logowanie na stronach partnerskich.
 Nowości w zainstalowanej wersji.
+Ostatnie wyszukiwania
+Wyczyść ostatnie wyszukiwania
+Zbyt wiele prób. Spróbuj ponownie za %@ s.
+Poczekaj 1 s przed kolejną próbą.
+Spróbuj ponownie za %@ s
+Nieprawidłowe hasło.
+Potwierdź logowanie
+Jestem zalogowany
+Pobrano pliki cookie dla %@. Jeśli jesteś zalogowany w serwisie, dotknij „Jestem zalogowany”, aby zapisać sesję. W przeciwnym razie kontynuuj logowanie.
+Prywatne przeglądanie · bez śladu
+Prywatne przeglądanie
+Historia, ulubione i konto odłączone
+Tylko dla Ciebie · nieskończone przewijanie
+Najczęściej oglądane filmy
+Najnowsze nowości
+Brak dostępnych sugestii w tej chwili.
+Logowanie niedostępne
+Sprawdź sieć i spróbuj ponownie.
+Usuń historię
+Logowanie w serwisie
+Nie wykryto logowania
+Kontynuuj w serwisie
+Spróbuj ponownie teraz
+Jakość odtwarzania
+Odblokuj
+Hasło (minimum 6 znaków)
+Nie skonfigurowano jeszcze sejfu.
+Hasło musi mieć co najmniej 6 znaków.
+Zaszyfrowane filmy · AES-256-GCM · wymagane hasło
 """#,
         "ru": #"""
 \n%@ доступен на iPhone
@@ -6607,8 +6823,6 @@ Nowości w zainstalowanej wersji.
 %@ MB/s
 %@ тыс. просмотров
 %@миллионов просмотров
-%@ MB
-%@ MB/s
 %@ GB
 %@ (буфер)
 %@ подписчиков
@@ -7341,6 +7555,35 @@ Pornhub скрыт. Снова включите его в Настройки →
 Усиленная защита: временная блокировка после нескольких неверных кодов доступа и после нескольких неверных паролей инкогнито-сейфа.
 Исправления: офлайн-загрузки, ленты партнёрских сайтов, плеер, выход из аккаунта и вход на партнёрские сайты.
 Нововведения установленной версии.
+Недавние запросы
+Очистить недавние запросы
+Слишком много попыток. Повторите через %@ с.
+Подождите 1 с перед повторной попыткой.
+Повторите через %@ с
+Неверный пароль.
+Подтвердить вход
+Я вошёл
+Файлы cookie для %@ получены. Если вы вошли на сайт, нажмите «Я вошёл», чтобы сохранить сеанс. Иначе продолжите вход.
+Приватный просмотр · без следов
+Приватный просмотр
+История, избранное и аккаунт отключены
+Только для вас · бесконечная прокрутка
+Самые просматриваемые видео
+Последние новинки
+Сейчас нет доступных рекомендаций.
+Вход недоступен
+Проверьте сеть и повторите попытку.
+Удалить историю
+Вход на сайте
+Вход не обнаружен
+Продолжить на сайте
+Повторить сейчас
+Качество воспроизведения
+Разблокировать
+Пароль (минимум 6 символов)
+Сейф ещё не настроен.
+Пароль должен содержать не менее 6 символов.
+Зашифрованные видео · AES-256-GCM · требуется пароль
 """#,
         "uk": #"""
 \n%@ доступний на iPhone
@@ -7356,8 +7599,6 @@ Pornhub скрыт. Снова включите его в Настройки →
 %@ MB/s
 %@k переглядів
 %@M переглядів
-%@ MB
-%@ MB/s
 %@ GB
 %@ (буфер)
 %@ передплатників
@@ -8090,6 +8331,35 @@ Pornhub приховано. Увімкніть його знову в Налаш
 Посилена безпека: тимчасове блокування після кількох неправильних кодів доступу та після кількох неправильних паролів інкогніто-сейфа.
 Виправлення: офлайн-завантаження, стрічки партнерських сайтів, плеєр, вихід з акаунта та вхід на партнерські сайти.
 Нововведення встановленої версії.
+Недавні запити
+Очистити недавні запити
+Занадто багато спроб. Повторіть через %@ с.
+Зачекайте 1 с перед повторною спробою.
+Повторіть через %@ с
+Неправильний пароль.
+Підтвердити вхід
+Я увійшов
+Файли cookie для %@ отримано. Якщо ви увійшли на сайт, натисніть «Я увійшов», щоб зберегти сеанс. Інакше продовжте вхід.
+Приватний перегляд · без слідів
+Приватний перегляд
+Історія, вподобання й акаунт відключено
+Тільки для вас · нескінченна прокрутка
+Найпопулярніші відео
+Останні новинки
+Зараз немає доступних рекомендацій.
+Вхід недоступний
+Перевірте мережу та повторіть спробу.
+Видалити історію
+Вхід на сайті
+Вхід не виявлено
+Продовжити на сайті
+Повторити зараз
+Якість відтворення
+Розблокувати
+Пароль (мінімум 6 символів)
+Сейф ще не налаштовано.
+Пароль має містити щонайменше 6 символів.
+Зашифровані відео · AES-256-GCM · потрібен пароль
 """#,
         "tr": #"""
 \n%@ iPhone'da mevcut
@@ -8105,8 +8375,6 @@ Pornhub приховано. Увімкніть його знову в Налаш
 %@ MB/s
 %@k görüntüleme
 %@M görüntüleme
-%@ MB
-%@ MB/s
 %@ GB
 %@ (arabellek)
 %@ abone
@@ -8839,6 +9107,35 @@ Yenilikler ekranı: her güncellemeden sonra yenilikler otomatik olarak görün�
 Güçlendirilmiş güvenlik: birkaç yanlış erişim kodundan ve birkaç yanlış gizli kasa parolasından sonra geçici kilit.
 Düzeltmeler: çevrimdışı indirmeler, iş ortağı site akışları, oynatıcı, hesaptan çıkış ve iş ortağı sitelerine giriş.
 Yüklü sürümün yenilikleri.
+Son aramalar
+Son aramaları temizle
+Çok fazla deneme. %@ sn sonra tekrar deneyin.
+Tekrar denemeden önce 1 sn bekleyin.
+%@ sn sonra tekrar deneyin
+Hatalı şifre.
+Girişi onayla
+Giriş yaptım
+%@ için çerezleriniz alındı. Sitede oturum açtıysanız oturumu kaydetmek için «Giriş yaptım» öğesine dokunun. Aksi halde girişe devam edin.
+Gizli gezinme · iz yok
+Gizli gezinme
+Geçmiş, favoriler ve hesap bağlantısı kesildi
+Yalnızca size özel · sonsuz kaydırma
+En çok izlenen videolar
+En yeni içerikler
+Şu an için öneri yok.
+Giriş kullanılamıyor
+Ağınızı kontrol edip tekrar deneyin.
+Geçmişi sil
+Sitede giriş
+Giriş algılanmadı
+Sitede devam et
+Şimdi tekrar dene
+Oynatma kalitesi
+Kilidi aç
+Şifre (en az 6 karakter)
+Henüz bir kasa kurulmadı.
+Şifre en az 6 karakter içermelidir.
+Şifreli videolar · AES-256-GCM · şifre gerekli
 """#,
         "ar": #"""
 \n%@ متاح على iPhone
@@ -8854,8 +9151,6 @@ Yüklü sürümün yenilikleri.
 %@ MB/s
 %@ألف مشاهدة
 %@مليون مشاهدة
-%@ MB
-%@ MB/s
 %@ GB
 %@ (مخزن مؤقت)
 %@ مشتركين
@@ -9588,6 +9883,35 @@ Pornhub مخفي. أعد تفعيله من الإعدادات → المواقع
 حماية معززة: قفل مؤقت بعد عدة رموز دخول خاطئة وبعد عدة كلمات مرور خاطئة لخزنة التخفي.
 إصلاحات: التنزيل دون اتصال، وخلاصات المواقع الشريكة، والمشغل، وتسجيل الخروج من الحساب وتسجيل الدخول إلى المواقع الشريكة.
 جديد النسخة المثبتة.
+عمليات البحث الأخيرة
+مسح عمليات البحث الأخيرة
+محاولات كثيرة جدًا. أعد المحاولة بعد %@ ث.
+انتظر 1 ث قبل إعادة المحاولة.
+أعد المحاولة بعد %@ ث
+كلمة المرور غير صحيحة.
+تأكيد تسجيل الدخول
+أنا مسجّل الدخول
+تم استرجاع ملفات تعريف الارتباط الخاصة بـ %@. إذا كنت مسجّل الدخول على الموقع، فاضغط على «أنا مسجّل الدخول» لحفظ الجلسة. وإلا، تابع تسجيل الدخول.
+تصفّح خاص · دون أثر
+تصفّح خاص
+السجل والمفضلة والحساب معطّلة
+لك وحدك · تمرير لا نهائي
+الفيديوهات الأكثر مشاهدة
+أحدث الإضافات
+لا توجد اقتراحات متاحة حاليًا.
+تسجيل الدخول غير متاح
+تحقّق من شبكتك ثم أعد المحاولة.
+حذف السجل
+تسجيل الدخول على الموقع
+لم يُكتشف تسجيل الدخول
+المتابعة على الموقع
+أعد المحاولة الآن
+جودة التشغيل
+فتح القفل
+كلمة المرور (6 أحرف على الأقل)
+لا يوجد خزنة مهيّأة بعد.
+يجب أن تحتوي كلمة المرور على 6 أحرف على الأقل.
+فيديوهات مشفّرة · AES-256-GCM · كلمة المرور مطلوبة
 """#,
         "zh": #"""
 \n%@ 在 iPhone 上可用
@@ -9603,8 +9927,6 @@ Pornhub مخفي. أعد تفعيله من الإعدادات → المواقع
 %@ MB/s
 %@k 次观看
 %@M 次观看
-%@ MB
-%@ MB/s
 %@ GB
 %@（缓冲区）
 %@ 个订阅者
@@ -10337,6 +10659,35 @@ Pornhub 已隐藏。请在设置 → 合作网站中重新启用它，以查看 
 安全增强：多次输入错误的访问码或多次输入错误的隐身保险箱密码后，将暂时锁定。
 修复：离线下载、合作网站信息流、播放器、退出账户以及登录合作网站。
 已安装版本的新功能。
+最近的搜索
+清除最近的搜索
+尝试次数过多。请在 %@ 秒后重试。
+请等待 1 秒后再试。
+请在 %@ 秒后重试
+密码错误。
+确认登录
+我已登录
+已获取 %@ 的 Cookie。如果您已在网站上登录，请点按“我已登录”以保存会话。否则请继续登录。
+隐私浏览 · 不留痕迹
+隐私浏览
+历史记录、收藏和账户已断开
+专为你推荐 · 无限滚动
+观看次数最多的视频
+最新内容
+目前没有可用的建议。
+登录不可用
+检查网络后重试。
+删除历史记录
+在网站上登录
+未检测到登录
+在网站上继续
+立即重试
+播放质量
+解锁
+密码（至少 6 个字符）
+尚未设置保险箱。
+密码必须至少包含 6 个字符。
+加密视频 · AES-256-GCM · 需要密码
 """#,
         "ja": #"""
 \n%@ は iPhone で利用可能です
@@ -10352,8 +10703,6 @@ Pornhub 已隐藏。请在设置 → 合作网站中重新启用它，以查看 
 %@ MB/s
 %@k 回の再生回数
 %@M 回の再生回数
-%@ MB
-%@ MB/s
 %@ GB
 %@ (バッファ)
 %@ 人の購読者
@@ -11086,6 +11435,35 @@ Pornhub は非表示です。Shorties を見るには設定 → パートナー�
 セキュリティ強化：アクセスコードを複数回間違えた場合や、シークレット保管庫のパスワードを複数回間違えた場合に一時的にロックします。
 修正：オフラインダウンロード、パートナーサイトのフィード、プレーヤー、アカウントのサインアウト、パートナーサイトへのサインイン。
 インストールされているバージョンの新機能。
+最近の検索
+最近の検索を消去
+試行回数が多すぎます。%@ 秒後にもう一度お試しください。
+再試行する前に 1 秒お待ちください。
+%@ 秒後にもう一度お試しください
+パスワードが正しくありません。
+ログインを確認
+ログイン済み
+%@ の Cookie を取得しました。サイトにログインしている場合は「ログイン済み」をタップしてセッションを保存してください。そうでない場合はログインを続けてください。
+プライベート閲覧 · 履歴なし
+プライベート閲覧
+履歴・お気に入り・アカウントを切断中
+あなただけに · 無限スクロール
+最も視聴された動画
+最新の新着
+現在利用できる提案はありません。
+ログインできません
+ネットワークを確認して再試行してください。
+履歴を削除
+サイトでログイン
+ログインが検出されませんでした
+サイトで続行
+今すぐ再試行
+再生品質
+ロック解除
+パスワード（6 文字以上）
+保管庫はまだ設定されていません。
+パスワードは 6 文字以上で入力してください。
+暗号化された動画 · AES-256-GCM · パスワードが必要
 """#,
         "ko": #"""
 \niPhone에서 %@ 사용 가능
@@ -11101,8 +11479,6 @@ Pornhub は非表示です。Shorties を見るには設定 → パートナー�
 %@ MB/s
 %@회 조회수
 %@조회수 백만 회
-%@ MB
-%@ MB/s
 %@ GB
 %@(버퍼)
 %@ subscribers
@@ -11835,6 +12211,35 @@ Pornhub가 숨겨져 있습니다. Shorties를 보려면 설정 → 제휴 사�
 보안 강화: 접근 코드를 여러 번 잘못 입력하거나 시크릿 보관함 비밀번호를 여러 번 잘못 입력하면 일시적으로 잠깁니다.
 수정: 오프라인 다운로드, 파트너 사이트 피드, 플레이어, 계정 로그아웃 및 파트너 사이트 로그인.
 설치된 버전의 새로운 기능.
+최근 검색어
+최근 검색어 지우기
+시도가 너무 많습니다. %@초 후에 다시 시도하세요.
+다시 시도하기 전에 1초 기다리세요.
+%@초 후에 다시 시도하세요
+비밀번호가 올바르지 않습니다.
+로그인 확인
+로그인됨
+%@의 쿠키를 가져왔습니다. 사이트에 로그인되어 있으면 «로그인됨»을 눌러 세션을 저장하세요. 그렇지 않으면 로그인을 계속하세요.
+비공개 브라우징 · 흔적 없음
+비공개 브라우징
+기록, 즐겨찾기, 계정 연결 해제됨
+나만을 위한 · 무한 스크롤
+가장 많이 본 동영상
+최신 콘텐츠
+지금은 사용할 수 있는 추천이 없습니다.
+로그인할 수 없음
+네트워크를 확인한 후 다시 시도하세요.
+기록 삭제
+사이트에서 로그인
+로그인이 감지되지 않음
+사이트에서 계속
+지금 다시 시도
+재생 화질
+잠금 해제
+비밀번호(최소 6자)
+아직 설정된 금고가 없습니다.
+비밀번호는 6자 이상이어야 합니다.
+암호화된 동영상 · AES-256-GCM · 비밀번호 필요
 """#,
         "zh-Hant": #"""
 \n%@ 可在 iPhone 上使用
@@ -11850,8 +12255,6 @@ Pornhub가 숨겨져 있습니다. Shorties를 보려면 설정 → 제휴 사�
 %@ MB/秒
 %@ 次觀看
 %@ M 次觀看
-%@ MB
-%@ MB/秒
 %@去
 %@（緩衝區）
 %@ 個訂閱者
@@ -11912,20 +12315,20 @@ Pornhub가 숨겨져 있습니다. Shorties를 보려면 설정 → 제휴 사�
 顯示或隱藏密碼
 無法新增
 新增被伺服器拒絕。
-
+將目前影片的畫面加入最終錄影中。
 加入收藏夾
 新增到播放列表
 已加入至收藏夾
-
+已加入已儲存的影片
 添加到“%@”
-
+已加入「稍後觀看」
 解鎖後如果 VPN 斷開則發出警報
-
+VPN 中斷時發出警示
 取消
 取消下載
-
+預覽：顯示
 預覽：隱藏
-
+相機預覽。輕點放大，拖曳移動。
 外貌
 1分鐘後
 5分鐘後
@@ -11937,42 +12340,42 @@ Pornhub가 숨겨져 있습니다. Shorties를 보려면 설정 → 제휴 사�
 無法組裝
 提示：按住影片的左側或右側可切換至 2 倍，然後向下滑動可鎖定。
 Au moins %@ chiffres.
-
+目前沒有可用的 Shorties。
 沒有活動的 VPN
 沒有活動的外部 VPN（Mullvad、NordVPN、Proton...）。您的連線不受保護。
-
-
+在您的帳號中找不到訂閱。
+此區段沒有任何內容。
 無錄音
 沒有錄音。
-
+找不到串流
 未找到設定檔。
 没有视频结果。檢查連接或更改術語。
 未偵測到 VPN 隧道·點擊進行雙重檢查
 没有互联网连接。下載影片以供離線觀看。
 沒有收到數據
-
-
+目前找不到建議。
+目前沒有可用的趨勢。
 沒有視頻
-
+此播放清單中沒有影片。
 沒有離線視頻
 沒有離線視訊。
 最近沒有啟動任何影片。 \n影片僅在您開始播放時才會新增至歷史記錄。
 沒有視頻評級
-
+此錄影沒有標記的影片
 找不到該個人資料的影片。
 Aussi dans cette vidéo · %@ compte%@
 自動（建議 720p）
-
-
+自動（依連線狀況）
+允許 Face ID / Touch ID
 允許在“設定”>“計算器”>“照片”中新增照片。
-
+前進 1 分鐘
 向前移動 10 秒
 前
 「您已離線」橫幅
-
-
+紅條、「繼續」和「繼續觀看」
+iOS 藍色
 找不到此設定檔的訂閱按鈕或令牌。
-
+播放器中的 🎥 按鈕
 圖像快取已清除。
 正在計算剩餘時間...
 相機
@@ -11985,13 +12388,13 @@ Caméra %@ introuvable.
 類別
 分類：%@
 分類：%@
-
+此會員是私人會員，不接受訂閱。
 蜂窩網路
 這段錄音是在沒有辨識影片的情況下錄製的。
 這款 iPhone 目前無法同時使用兩個相機進行拍攝。
 更改主題
 每个 MP4 视频都被分成并行下载的片段。如果服务器拒绝，应用程序将返回到单独的连接，并在服务器饱和时减少数量。適用於將來的下載。
-
+正在載入播放清單…
 正在加載您的播放清單...
 正在加載建議...
 加載趨勢...
@@ -12016,7 +12419,7 @@ Caméra %@ introuvable.
 帳戶
 保密性
 確認碼
-
+確認您目前的密碼以關閉鎖定。
 使用您的帳戶電子郵件地址和密碼登錄，尋找您的收藏夾、播放清單、訂閱和歷史記錄。
 登入以存取此部分。
 在「帳戶」標籤中登入您的帳戶以訂閱 %@。
@@ -12038,7 +12441,7 @@ Caméra %@ introuvable.
 複製
 複製連結
 強調色
-
+開啟播放器時預設靜音
 創作者
 無法創建
 創建（私人）
@@ -12048,7 +12451,7 @@ Caméra %@ introuvable.
 在此影片中 · %@ 帳號%@
 最終渲染：%@
 重新上線
-
+未使用 Wi-Fi 下載前要求確認
 二
 離線可用
 離線可用 ✓
@@ -12119,7 +12522,7 @@ HTTP 錯誤 %@
 找不到下載的文件
 有線
 電影：%@
-
+此 iPhone（iPhone XS / XR 或更新機型）不支援同時使用兩個相機拍攝。
 邊玩邊拍
 播放期間拍攝 — 相機現在只打開
 過濾器
@@ -12134,16 +12537,16 @@ HLS：無流量
 歷史
 離線
 離線·無需連接
-
+離線 · 您下載的影片
 八
-
+播放清單 ID 無效。
 憑證無效。
 畫中畫 (PiP)
 Impossible d'ouvrir la caméra %@.
 無法載入此設定檔。 \n下拉以重試。
 無法載入 Shorties。 \n請檢查您的連線。
 無法建立播放清單。
-
+無法連線至登入伺服器。
 無法檢索視訊串流。 %@
 包括觀看的視頻
 Inclure la vidéo regardée : %@
@@ -12152,19 +12555,19 @@ Inclure la vidéo regardée : %@
 在登入頁面上找不到安全令牌。
 相機無法啟動。
 相機僅在您選擇後才會開啟。
-
-
+「已儲存」清單已經是空的。
+驗證要求失敗。
 当前播放的视频会实时添加到您的录音中（所有内容都保留在应用程序中）。適用於下一次錄音。
 無法新增影片。
 無法準備影片。
-
-
+影片將複製到 iPhone 的照片圖庫：它將不再受 calcul'ette 鎖定保護。
+影片太短或相機被中斷。
 靜音播放視頻
 找不到該影片的檔案。
 文件被分成同时上传的块（如 Prism/IDM）。當伺服器限制每個連線時速度更快。
 找不到該文件。
 低連線模式（設定）強制 480p。
-
+伺服器拒絕此操作。
 服務生拒絕了最喜歡的。
 伺服器拒絕分段下載
 自動播放
@@ -12188,7 +12591,7 @@ Inclure la vidéo regardée : %@
 釋放 RAM 內存和磁碟緩存
 連結已複製
 此設定檔的訂閱連結不可用。
-
+播放清單連結無法使用。
 連結已過期（HTTP %@）
 鏈接已過期，請求新鏈接
 讀
@@ -12204,7 +12607,7 @@ Inclure la vidéo regardée : %@
 我的錄音
 我的影片離線
 暫停
-
+麥克風被拒絕：錄影將沒有聲音。
 最受好評
 推薦縮圖·無限滾動
 弱連結模式
@@ -12399,7 +12802,7 @@ VPN 設定
 排序方式
 三
 提前下載影片的其餘部分 - 非常適合弱連接
-
+此裝置無法下載 HLS。
 下載已取消
 下載已正在進行中
 下載中斷 — 點選即可恢復。
@@ -12419,8 +12822,8 @@ VPN 設定
 一個
 播放期間一次只下載一項，優先順序低。
 只需一個連接...
-
-
+預設僅顯示 HD 影片
+請使用您帳號的電子郵件地址（而非使用者名稱）登入。
 連接VPN
 連接 VPN ✓
 VPN 切斷
@@ -12434,8 +12837,8 @@ VPN已斷開·可離線觀看視頻
 代碼鎖定已停用。
 立即鎖定
 請給播放清單一個標題。
-
-
+請輸入與您帳號關聯的電子郵件地址（而非使用者名稱）。
+請輸入您收到的驗證碼。
 請輸入您的電子郵件地址和密碼。
 清空“已儲存”列表
 清除圖像快取
@@ -12443,7 +12846,7 @@ VPN已斷開·可離線觀看視頻
 影片
 影片已新增至播放列表
 原創影片
-
+大畫面影片 + 相機小窗
 拉取視頻
 離線影片
 影片不可用
@@ -12453,7 +12856,7 @@ VPN已斷開·可離線觀看視頻
 簡介影片
 離線影片
 離線影片已刪除。
-
+離線影片、錄影、縮圖和快取皆以 AES-256 加密，金鑰儲存在此 iPhone 的鑰匙圈中。檔案名稱中性：翻找應用程式的檔案也無法讀取任何內容。
 本地影片已刪除。
 影片、明星、模特兒、頻道…
 紫色的
@@ -12468,7 +12871,7 @@ VPN已斷開·可離線觀看視頻
 Voir les vidéos d'origine (%@)
 離線觀看我的視頻
 您儲存的影片將顯示在此。 \n登入以尋找您帳戶中最喜愛的影片。
-
+您在本機儲存的影片和密碼將會保留。
 您本地保存的影片將被保留。
 您的外部 VPN 剛剛斷開連線。您的連線不再受到保護。
 您的連線再次透過 VPN。
@@ -12584,6 +12987,35 @@ Pornhub 已隱藏。請在設定 → 合作網站中重新啟用它，以查看 
 安全強化：多次輸入錯誤的存取碼，或多次輸入錯誤的隱身保險箱密碼後，將暫時鎖定。
 修正：離線下載、合作網站動態、播放器、登出帳戶及登入合作網站。
 已安裝版本的新功能。
+最近的搜尋
+清除最近的搜尋
+嘗試次數過多。請在 %@ 秒後重試。
+請等待 1 秒後再試。
+請在 %@ 秒後重試
+密碼錯誤。
+確認登入
+我已經登入
+已取得 %@ 的 Cookie。若您已在網站上登入，請點一下「我已經登入」以儲存工作階段。否則請繼續登入。
+私密瀏覽 · 不留痕跡
+私密瀏覽
+歷史記錄、收藏與帳號已中斷
+專屬於你 · 無限捲動
+觀看次數最多的影片
+最新內容
+目前沒有可用的建議。
+無法登入
+檢查網路後再試一次。
+刪除歷史記錄
+在網站上登入
+未偵測到登入
+在網站上繼續
+立即重試
+播放品質
+解鎖
+密碼（至少 6 個字元）
+尚未設定保險箱。
+密碼必須包含至少 6 個字元。
+加密影片 · AES-256-GCM · 需要密碼
 """#,
         "pt-PT": #"""
 \n%@ disponível no iPhone
@@ -12599,8 +13031,6 @@ Pornhub 已隱藏。請在設定 → 合作網站中重新啟用它，以查看 
 %@MB/s
 %@ mil visualizações
 %@ milhões de visualizações
-%@MB
-%@MB/s
 %@ Vá
 %@ (buffer)
 %@ inscritos
@@ -13333,6 +13763,35 @@ Ecrã Novidades: após cada atualização, as novidades aparecem automaticamente
 Segurança reforçada: bloqueio temporário após vários códigos de acesso errados e após várias tentativas erradas com a palavra-passe do cofre incógnito.
 Correções: transferências offline, feeds dos sites parceiros, leitor, fim de sessão da conta e início de sessão nos sites parceiros.
 As novidades da versão instalada.
+Pesquisas recentes
+Limpar pesquisas recentes
+Demasiadas tentativas. Tente novamente dentro de %@ s.
+Aguarde 1 s antes de tentar novamente.
+Tente novamente dentro de %@ s
+Palavra-passe incorreta.
+Confirmar início de sessão
+Tenho sessão iniciada
+Os seus cookies de %@ foram obtidos. Se tiver sessão iniciada no site, toque em «Tenho sessão iniciada» para guardar a sessão. Caso contrário, continue o início de sessão.
+Navegação privada · sem rasto
+Navegação privada
+Histórico, favoritos e conta desligados
+Só para si · deslocamento infinito
+Os vídeos mais vistos
+Últimas novidades
+Não há sugestões disponíveis de momento.
+Início de sessão indisponível
+Verifique a rede e tente novamente.
+Eliminar histórico
+Início de sessão no site
+Início de sessão não detetado
+Continuar no site
+Tentar novamente agora
+Qualidade de reprodução
+Desbloquear
+Palavra-passe (mínimo 6 caracteres)
+Ainda não há nenhum cofre configurado.
+A palavra-passe deve ter pelo menos 6 caracteres.
+Vídeos cifrados · AES-256-GCM · palavra-passe necessária
 """#,
         "ca": #"""
 \n%@ disponible a l'iPhone
@@ -13348,8 +13807,6 @@ As novidades da versão instalada.
 %@ MB/s
 %@ k visualitzacions
 %@ M visualitzacions
-%@ MB
-%@ MB/s
 %@ Vés
 %@ (búfer)
 %@ subscriptors
@@ -14082,6 +14539,35 @@ Pantalla Novetats: després de cada actualització, les novetats apareixen autom
 Seguretat reforçada: bloqueig temporal després de diversos codis d'accés incorrectes i de diverses contrasenyes incorrectes de la caixa forta incògnit.
 Correccions: baixades sense connexió, fonts dels llocs associats, reproductor, tancament de sessió del compte i inici de sessió als llocs associats.
 Les novetats de la versió instal·lada.
+Cerques recents
+Esborra els cerques recents
+Massa intents. Torna-ho a provar d'aquí a %@ s.
+Espera 1 s abans de tornar-ho a provar.
+Torna-ho a provar d'aquí a %@ s
+Contrasenya incorrecta.
+Confirma l'inici de sessió
+He iniciat sessió
+S'han recuperat les galetes de %@. Si has iniciat sessió al lloc, toca «He iniciat sessió» per desar la sessió. Si no, continua iniciant sessió.
+Navegació privada · sense rastre
+Navegació privada
+Historial, preferits i compte desconnectats
+Només per a tu · desplaçament infinit
+Els vídeos més vistos
+Últimes novetats
+No hi ha suggeriments disponibles ara mateix.
+Inici de sessió no disponible
+Comprova la xarxa i torna-ho a provar.
+Esborra l'historial
+Inici de sessió al lloc
+Inici de sessió no detectat
+Continua al lloc
+Torna-ho a provar ara
+Qualitat de reproducció
+Desbloqueja
+Contrasenya (mínim 6 caràcters)
+Encara no hi ha cap caixa forta configurada.
+La contrasenya ha de tenir com a mínim 6 caràcters.
+Vídeos xifrats · AES-256-GCM · cal una contrasenya
 """#,
         "sv": #"""
 \n%@ tillgängligt på iPhone
@@ -14097,8 +14583,6 @@ Les novetats de la versió instal·lada.
 %@ MB/s
 %@ k visningar
 %@ miljoner visningar
-%@ MB
-%@ MB/s
 %@ Gå
 %@ (buffert)
 %@ prenumeranter
@@ -14831,6 +15315,35 @@ Nyheter-skärmen: efter varje uppdatering visas nyheterna automatiskt; du kan se
 Starkare säkerhet: tillfällig låsning efter flera felaktiga åtkomstkoder och efter flera felaktiga lösenord för inkognitolådan.
 Rättningar: nedladdningar offline, partnersidors flöden, spelaren, utloggning från kontot och inloggning på partnersidor.
 Nyheterna i den installerade versionen.
+Senaste sökningarna
+Rensa senaste sökningarna
+För många försök. Försök igen om %@ s.
+Vänta 1 s innan du försöker igen.
+Försök igen om %@ s
+Fel lösenord.
+Bekräfta inloggning
+Jag är inloggad
+Dina cookies för %@ har hämtats. Om du är inloggad på webbplatsen trycker du på ”Jag är inloggad” för att spara sessionen. Annars fortsätter du inloggningen.
+Privat surfning · inga spår
+Privat surfning
+Historik, favoriter och konto frånkopplade
+Bara för dig · oändlig rullning
+Mest sedda videor
+Senaste nyheterna
+Inga förslag tillgängliga just nu.
+Inloggning är inte tillgänglig
+Kontrollera nätverket och försök igen.
+Radera historik
+Inloggning på webbplatsen
+Inloggning upptäcktes inte
+Fortsätt på webbplatsen
+Försök igen nu
+Uppspelningskvalitet
+Lås upp
+Lösenord (minst 6 tecken)
+Ingen säkerhetsbox är inställd än.
+Lösenordet måste innehålla minst 6 tecken.
+Krypterade videor · AES-256-GCM · lösenord krävs
 """#,
         "da": #"""
 \n%@ tilgængelig på iPhone
@@ -14846,8 +15359,6 @@ Nyheterna i den installerade versionen.
 %@ MB/s
 %@ k visninger
 %@ M visninger
-%@ MB
-%@ MB/s
 %@ Gå
 %@ (buffer)
 %@ abonnenter
@@ -15580,6 +16091,35 @@ Nyheder-skærmen: efter hver opdatering vises nyhederne automatisk; du kan se de
 Stærkere sikkerhed: midlertidig låsning efter flere forkerte adgangskoder – både til appen og til inkognitoboksen.
 Rettelser: offline-downloads, partnersiders feeds, afspilleren, log ud af kontoen og log ind på partnersider.
 Nyhederne i den installerede version.
+Seneste søgninger
+Ryd seneste søgninger
+For mange forsøg. Prøv igen om %@ s.
+Vent 1 s, før du prøver igen.
+Prøv igen om %@ s
+Forkert adgangskode.
+Bekræft logon
+Jeg er logget ind
+Dine cookies til %@ er hentet. Hvis du er logget ind på siden, skal du trykke på »Jeg er logget ind« for at gemme sessionen. Ellers skal du fortsætte logon.
+Privat browsing · ingen spor
+Privat browsing
+Historik, favoritter og konto afbrudt
+Kun for dig · uendelig rulning
+Mest sete videoer
+Nyeste nyheder
+Ingen forslag tilgængelige lige nu.
+Logon ikke tilgængelig
+Tjek netværket, og prøv igen.
+Slet historik
+Logon på siden
+Logon ikke fundet
+Fortsæt på siden
+Prøv igen nu
+Afspilningskvalitet
+Lås op
+Adgangskode (mindst 6 tegn)
+Der er endnu ikke opsat nogen boks.
+Adgangskoden skal indeholde mindst 6 tegn.
+Krypterede videoer · AES-256-GCM · adgangskode påkrævet
 """#,
         "nb": #"""
 \n%@ tilgjengelig på iPhone
@@ -15595,8 +16135,6 @@ Nyhederne i den installerede version.
 %@ MB/s
 %@ k visninger
 %@ millioner visninger
-%@ MB
-%@ MB/s
 %@ Gå
 %@ (buffer)
 %@ abonnenter
@@ -16329,6 +16867,35 @@ Nyheter-skjermen: etter hver oppdatering vises nyhetene automatisk; du kan se de
 Sterkere sikkerhet: midlertidig lås etter flere feil tilgangskoder og etter flere feil passord til inkognito-hvelvet.
 Rettelser: nedlastinger uten nett, feeds fra partnersider, spilleren, utlogging av kontoen og innlogging på partnersider.
 Nyhetene i den installerte versjonen.
+Nylige søk
+Tøm nylige søk
+For mange forsøk. Prøv igjen om %@ s.
+Vent 1 s før du prøver igjen.
+Prøv igjen om %@ s
+Feil passord.
+Bekreft pålogging
+Jeg er pålogget
+Informasjonskapslene dine for %@ er hentet. Hvis du er pålogget på nettstedet, trykker du på «Jeg er pålogget» for å lagre økten. Ellers fortsetter du påloggingen.
+Privat nettlesing · ingen spor
+Privat nettlesing
+Historikk, favoritter og konto er koblet fra
+Bare for deg · uendelig rulling
+Mest sette videoer
+Nyeste nyheter
+Ingen forslag tilgjengelig akkurat nå.
+Pålogging er ikke tilgjengelig
+Sjekk nettverket og prøv igjen.
+Slett historikk
+Pålogging på nettstedet
+Pålogging ikke oppdaget
+Fortsett på nettstedet
+Prøv igjen nå
+Avspillingskvalitet
+Lås opp
+Passord (minst 6 tegn)
+Det er ikke satt opp noe hvelv ennå.
+Passordet må inneholde minst 6 tegn.
+Krypterte videoer · AES-256-GCM · passord kreves
 """#,
         "fi": #"""
 \n%@ saatavilla iPhonessa
@@ -16344,8 +16911,6 @@ Nyhetene i den installerte versjonen.
 %@ Mt/s
 %@ k näyttökertaa
 %@ M katselukertaa
-%@ Mt
-%@ Mt/s
 %@ Mene
 %@ (puskuri)
 %@ tilaajaa
@@ -17078,6 +17643,35 @@ Uutta-näyttö: päivityksen jälkeen uudet ominaisuudet näkyvät automaattises
 Vahvempi suojaus: tilapäinen lukitus useiden väärän käyttökoodin ja useiden väärän inkognitoholvin salasanan jälkeen.
 Korjauksia: offline-lataukset, kumppanisivustojen syötteet, soitin, tilistä kirjautuminen ja kumppanisivustoille kirjautuminen.
 Asennetun version uudet ominaisuudet.
+Viimeisimmät haut
+Tyhjennä viimeisimmät haut
+Liian monta yritystä. Yritä uudelleen %@ s kuluttua.
+Odota 1 s ennen kuin yrität uudelleen.
+Yritä uudelleen %@ s kuluttua
+Väärä salasana.
+Vahvista kirjautuminen
+Olen kirjautunut sisään
+%@-evästeet haettiin. Jos olet kirjautuneena sivustolle, napauta ”Olen kirjautunut sisään” tallentaaksesi istunnon. Muussa tapauksessa jatka kirjautumista.
+Yksityinen selailu · ei jälkiä
+Yksityinen selailu
+Historia, suosikit ja tili irrotettu
+Vain sinulle · loputon vieritys
+Katsotuimmat videot
+Uusimmat julkaisut
+Ehdotuksia ei ole juuri nyt saatavilla.
+Kirjautuminen ei ole käytettävissä
+Tarkista verkko ja yritä uudelleen.
+Poista historia
+Kirjaudu sivustolla
+Kirjautumista ei havaittu
+Jatka sivustolla
+Yritä nyt uudelleen
+Toistolaatu
+Avaa lukitus
+Salasana (vähintään 6 merkkiä)
+Holvia ei ole vielä määritetty.
+Salasanassa on oltava vähintään 6 merkkiä.
+Salatut videot · AES-256-GCM · salasana vaaditaan
 """#,
         "cs": #"""
 \n%@ k dispozici pro iPhone
@@ -17093,8 +17687,6 @@ Asennetun version uudet ominaisuudet.
 %@ MB/s
 %@ k zobrazení
 %@ M zobrazení
-%@ MB
-%@ MB/s
 %@ Přejít
 %@ (vyrovnávací paměť)
 Počet odběratelů: %@
@@ -17827,6 +18419,35 @@ Obrazovka Co je nového: po každé aktualizaci se novinky zobrazí automaticky;
 Výraznější zabezpečení: dočasné zablokování po několika nesprávných přístupových kódech a po několika nesprávných heslech trezoru inkognita.
 Opravy: stahování offline, kanály partnerských webů, přehrávač, odhlášení z účtu a přihlášení k partnerským webům.
 Novinky v nainstalované verzi.
+Poslední hledání
+Vymazat poslední hledání
+Příliš mnoho pokusů. Zkuste to znovu za %@ s.
+Před dalším pokusem počkejte 1 s.
+Zkuste to znovu za %@ s
+Nesprávné heslo.
+Potvrdit přihlášení
+Jsem přihlášen
+Soubory cookie pro %@ byly načteny. Pokud jste na webu přihlášeni, klepněte na „Jsem přihlášen“ pro uložení relace. Jinak pokračujte v přihlášení.
+Soukromé prohlížení · bez stop
+Soukromé prohlížení
+Historie, oblíbené a účet odpojeny
+Jen pro vás · nekonečné posouvání
+Nejsledovanější videa
+Nejnovější novinky
+Momentálně nejsou k dispozici žádná doporučení.
+Přihlášení není k dispozici
+Zkontrolujte síť a zkuste to znovu.
+Smazat historii
+Přihlášení na webu
+Přihlášení nebylo rozpoznáno
+Pokračovat na webu
+Zkusit znovu nyní
+Kvalita přehrávání
+Odemknout
+Heslo (minimálně 6 znaků)
+Zatím není nastavena žádná trezorová schránka.
+Heslo musí obsahovat alespoň 6 znaků.
+Šifrovaná videa · AES-256-GCM · vyžaduje se heslo
 """#,
         "sk": #"""
 \n%@ k dispozícii pre iPhone
@@ -17842,8 +18463,6 @@ Novinky v nainstalované verzi.
 %@ MB/s
 %@ k zobrazení
 %@ M zobrazení
-%@ MB
-%@ MB/s
 %@ Choďte
 %@ (vyrovnávacia pamäť)
 Počet odberateľov: %@
@@ -18576,6 +19195,35 @@ Obrazovka Čo je nové: po každom update sa novinky zobrazia automaticky; znova
 Výraznejšie zabezpečenie: dočasné zablokovanie po niekoľkých nesprávnych prístupových kódoch a po niekoľkých nesprávnych heslách trezoru inkognita.
 Opravy: sťahovanie offline, kanály partnerských webov, prehrávač, odhlásenie z účtu a prihlásenie na partnerské weby.
 Novinky v nainštalovanej verzii.
+Posledné hľadania
+Vymazať posledné hľadania
+Príliš veľa pokusov. Skúste to znova o %@ s.
+Pred ďalším pokusom počkajte 1 s.
+Skúste to znova o %@ s
+Nesprávne heslo.
+Potvrdiť prihlásenie
+Som prihlásený
+Súbory cookie pre %@ boli načítané. Ak ste na webe prihlásený, ťuknite na „Som prihlásený“ na uloženie relácie. Inak pokračujte v prihlásení.
+Súkromné prehliadanie · bez stôp
+Súkromné prehliadanie
+História, obľúbené a účet odpojené
+Len pre vás · nekonečné posúvanie
+Najsledovanejšie videá
+Najnovšie novinky
+Momentálne nie sú k dispozícii žiadne návrhy.
+Prihlásenie nie je dostupné
+Skontrolujte sieť a skúste to znova.
+Vymazať históriu
+Prihlásenie na webe
+Prihlásenie sa nezistilo
+Pokračovať na webe
+Skúsiť znova teraz
+Kvalita prehrávania
+Odomknúť
+Heslo (minimálne 6 znakov)
+Zatiaľ nie je nastavená žiadna trezorová schránka.
+Heslo musí obsahovať aspoň 6 znakov.
+Šifrované videá · AES-256-GCM · vyžaduje sa heslo
 """#,
         "hr": #"""
 \n%@ dostupno na iPhoneu
@@ -18591,8 +19239,6 @@ Novinky v nainštalovanej verzii.
 %@ MB/s
 %@ k pregleda
 %@ M pregleda
-%@ MB
-%@ MB/s
 %@ Kreni
 %@ (međuspremnik)
 %@ pretplatnika
@@ -19325,6 +19971,35 @@ Zaslon Što je novo: nakon svakog ažuriranja novosti se prikazuju automatski; m
 Pojačana sigurnost: privremeno zaključavanje nakon više pogrešnih pristupnih kodova i nakon više pogrešnih lozinki inkognito sefa.
 Ispravci: preuzimanja izvan mreže, sadržaji partnerskih stranica, player, odjava s računa i prijava na partnerske stranice.
 Novosti u instaliranoj verziji.
+Nedavne pretrage
+Očisti nedavne pretrage
+Previše pokušaja. Pokušajte ponovno za %@ s.
+Pričekajte 1 s prije ponovnog pokušaja.
+Pokušajte ponovno za %@ s
+Pogrešna lozinka.
+Potvrdi prijavu
+Prijavljen sam
+Vaši kolačići za %@ su preuzeti. Ako ste prijavljeni na web-mjestu, dodirnite „Prijavljen sam” za spremanje sesije. Inače nastavite prijavu.
+Privatno pregledavanje · bez traga
+Privatno pregledavanje
+Povijest, favoriti i račun odspojeni
+Samo za vas · beskonačno klizanje
+Najgledaniji videozapisi
+Najnovije novosti
+Trenutačno nema dostupnih prijedloga.
+Prijava nije dostupna
+Provjerite mrežu i pokušajte ponovno.
+Izbriši povijest
+Prijava na web-mjestu
+Prijava nije otkrivena
+Nastavi na web-mjestu
+Pokušaj ponovno sada
+Kvaliteta reprodukcije
+Otključaj
+Lozinka (najmanje 6 znakova)
+Nije još postavljen nijedan sef.
+Lozinka mora sadržavati najmanje 6 znakova.
+Šifrirani videozapisi · AES-256-GCM · potrebna lozinka
 """#,
         "ro": #"""
 \n%@ disponibil pe iPhone
@@ -19340,8 +20015,6 @@ Novosti u instaliranoj verziji.
 %@ MB/s
 %@ k vizualizări
 %@ M vizualizări
-%@ MB
-%@ MB/s
 %@ Du-te
 %@ (tampon)
 %@ abonați
@@ -20074,6 +20747,35 @@ Ecranul Ce e nou: după fiecare actualizare, noutățile apar automat; le poți 
 Securitate consolidată: blocare temporară după mai multe coduri de acces greșite și după mai multe parole greșite ale seifului incognito.
 Corecturi: descărcări offline, fluxuri ale site-urilor partenere, player, deconectarea din cont și conectarea pe site-urile partenere.
 Noutățile versiunii instalate.
+Căutări recente
+Șterge căutările recente
+Prea multe încercări. Reîncearcă în %@ s.
+Așteaptă 1 s înainte de a reîncerca.
+Reîncearcă în %@ s
+Parolă incorectă.
+Confirmă autentificarea
+Sunt autentificat
+Cookie-urile pentru %@ au fost recuperate. Dacă ești autentificat pe site, atinge „Sunt autentificat” pentru a salva sesiunea. Altfel, continuă autentificarea.
+Navigare privată · fără urme
+Navigare privată
+Istoricul, favoritele și contul deconectate
+Doar pentru tine · derulare infinită
+Cele mai vizionate videoclipuri
+Ultimele noutăți
+Nicio sugestie disponibilă momentan.
+Autentificarea nu este disponibilă
+Verifică rețeaua și reîncearcă.
+Șterge istoricul
+Autentificare pe site
+Autentificare nedetectată
+Continuă pe site
+Reîncearcă acum
+Calitatea redării
+Deblochează
+Parolă (minimum 6 caractere)
+Nu este configurat încă niciun seif.
+Parola trebuie să conțină cel puțin 6 caractere.
+Videoclipuri criptate · AES-256-GCM · este necesară parola
 """#,
         "hu": #"""
 \n%@ elérhető az iPhone-on
@@ -20089,8 +20791,6 @@ Noutățile versiunii instalate.
 %@ MB/s
 %@ k megtekintés
 %@ M megtekintés
-%@ MB
-%@ MB/s
 %@ Menjen
 %@ (puffer)
 %@ feliratkozó
@@ -20823,6 +21523,35 @@ Fedezze fel itt minden frissítés újdonságait, a választott nyelven.
 Fokozott biztonság: ideiglenes zárolás több hibás hozzáférési kód, illetve többször hibás inkognitó-széf jelszó után.
 Javítások: offline letöltések, partnersite-ok hírfolyamai, lejátszó, kijelentkezés a fiókból és bejelentkezés a partnersite-okra.
 A telepített verzió újdonságai.
+Legutóbbi keresések
+Legutóbbi keresések törlése
+Túl sok próbálkozás. Próbálja újra %@ mp múlva.
+Várjon 1 mp-et, mielőtt újra próbálja.
+Próbálja újra %@ mp múlva
+Hibás jelszó.
+Bejelentkezés megerősítése
+Be vagyok jelentkezve
+A(z) %@ sütijeit lekérte a rendszer. Ha be van jelentkezve az oldalra, koppintson a „Be vagyok jelentkezve” gombra a munkamenet mentéséhez. Ellenkező esetben folytassa a bejelentkezést.
+Privát böngészés · nyomok nélkül
+Privát böngészés
+Előzmények, kedvencek és fiók leválasztva
+Csak az Ön számára · végtelen görgetés
+Legtöbbet nézett videók
+Legújabb újdonságok
+Jelenleg nincsenek elérhető javaslatok.
+A bejelentkezés nem elérhető
+Ellenőrizze a hálózatot, és próbálja újra.
+Előzmények törlése
+Bejelentkezés az oldalon
+Nem észlelhető bejelentkezés
+Folytatás az oldalon
+Próbálja újra most
+Lejátszási minőség
+Feloldás
+Jelszó (legalább 6 karakter)
+Még nincs beállítva széf.
+A jelszónak legalább 6 karaktert kell tartalmaznia.
+Titkosított videók · AES-256-GCM · jelszó szükséges
 """#,
         "el": #"""
 \n%@ διαθέσιμο στο iPhone
@@ -20838,8 +21567,6 @@ A telepített verzió újdonságai.
 %@ MB/s
 %@ k προβολές
 %@ Μ προβολές
-%@ MB
-%@ MB/s
 %@ Πηγαίνετε
 %@ (buffer)
 %@ συνδρομητές
@@ -21572,6 +22299,35 @@ Refresh Shorties
 Ενισχυμένη ασφάλεια: προσωρινό κλείδωμα μετά από αρκετούς λάθος κωδικούς πρόσβασης και μετά από αρκετούς λάθος κωδικούς του θησαυροφυλακίου ανώνυμης περιήγησης.
 Διορθώσεις: λήψεις εκτός σύνδεσης, ροές συνεργαζόμενων ιστότοπων, πρόγραμμα αναπαραγωγής, αποσύνδεση λογαριασμού και σύνδεση σε συνεργαζόμενους ιστότοπους.
 Τα νέα της εγκατεστημένης έκδοσης.
+Πρόσφατες αναζητήσεις
+Διαγραφή πρόσφατων αναζητήσεων
+Πάρα πολλές προσπάθειες. Δοκιμάστε ξανά σε %@ δ.
+Περιμένετε 1 δ πριν δοκιμάσετε ξανά.
+Δοκιμάστε ξανά σε %@ δ
+Λάθος κωδικός πρόσβασης.
+Επιβεβαίωση σύνδεσης
+Έχω συνδεθεί
+Τα cookies για %@ ανακτήθηκαν. Αν έχετε συνδεθεί στον ιστότοπο, πατήστε «Έχω συνδεθεί» για να αποθηκεύσετε τη συνεδρία. Αλλιώς, συνεχίστε τη σύνδεση.
+Ιδιωτική περιήγηση · χωρίς ίχνη
+Ιδιωτική περιήγηση
+Ιστορικό, αγαπημένα και λογαριασμός αποσυνδέθηκαν
+Μόνο για εσάς · ατελείωτη κύλιση
+Τα βίντεο με τις περισσότερες προβολές
+Τα τελευταία νέα
+Δεν υπάρχουν διαθέσιμες προτάσεις αυτή τη στιγμή.
+Η σύνδεση δεν είναι διαθέσιμη
+Ελέγξτε το δίκτυό σας και δοκιμάστε ξανά.
+Διαγραφή ιστορικού
+Σύνδεση στον ιστότοπο
+Δεν ανιχνεύθηκε σύνδεση
+Συνέχεια στον ιστότοπο
+Δοκιμή ξανά τώρα
+Ποιότητα αναπαραγωγής
+Ξεκλείδωμα
+Κωδικός πρόσβασης (τουλάχιστον 6 χαρακτήρες)
+Δεν έχει ρυθμιστεί ακόμα κανένα θησαυροφυλάκιο.
+Ο κωδικός πρόσβασης πρέπει να έχει τουλάχιστον 6 χαρακτήρες.
+Κρυπτογραφημένα βίντεο · AES-256-GCM · απαιτείται κωδικός
 """#,
         "he": #"""
 \n%@ זמין ב-iPhone
@@ -21587,8 +22343,6 @@ Refresh Shorties
 %@ MB/s
 %@ אלף צפיות
 %@ מיליון צפיות
-%@ MB
-%@ MB/s
 %@ לך
 %@ (מאגר)
 %@ מנויים
@@ -22321,6 +23075,35 @@ Pornhub מוסתר. הפעילו אותו מחדש בהגדרות → אתרים
 אבטחה משופרת: נעילה זמנית אחרי כמה קודי גישה שגויים ואחרי כמה סיסמאות שגויות של כספת הגלישה הפרטית.
 תיקונים: הורדות לא מקוונות, עדכוני אתרים שותפים, הנגן, יציאה מהחשבון והתחברות לאתרים שותפים.
 החידושים של הגרסה המותקנת.
+חיפושים אחרונים
+ניקוי חיפושים אחרונים
+יותר מדי ניסיונות. נסו שוב בעוד %@ שנ׳.
+המתינו 1 שנ׳ לפני ניסיון נוסף.
+נסו שוב בעוד %@ שנ׳
+סיסמה שגויה.
+אישור התחברות
+התחברתי
+קובצי ה-Cookie של %@ אוחזרו. אם אתם מחוברים באתר, הקישו על «התחברתי» כדי לשמור את ההפעלה. אחרת, המשיכו בהתחברות.
+גלישה פרטית · בלי עקבות
+גלישה פרטית
+היסטוריה, מועדפים וחשבון מנותקים
+רק בשבילכם · גלילה אינסופית
+הסרטונים הנצפים ביותר
+החדשות האחרונות
+אין הצעות זמינות כרגע.
+התחברות לא זמינה
+בדקו את הרשת ונסו שוב.
+מחיקת היסטוריה
+התחברות באתר
+לא זוהתה התחברות
+המשך באתר
+נסו שוב עכשיו
+איכות נגינה
+פתיחה
+סיסמה (6 תווים לפחות)
+עדיין לא הוגדר שום כספת.
+הסיסמה חייבת להכיל לפחות 6 תווים.
+סרטונים מוצפנים · AES-256-GCM · נדרשת סיסמה
 """#,
         "hi": #"""
 \n%@ iPhone पर उपलब्ध है
@@ -22336,8 +23119,6 @@ Pornhub מוסתר. הפעילו אותו מחדש בהגדרות → אתרים
 %@ एमबी/एस
 %@ हजार बार देखा गया
 %@ एम बार देखा गया
-%@ एमबी
-%@ एमबी/एस
 %@ जाओ
 %@ (बफर)
 %@ सदस्य
@@ -23070,6 +23851,35 @@ Pornhub छिपा हुआ है। Shorties देखने के लि�
 बेहतर सुरक्षा: कई बार गलत एक्सेस कोड और कई बार गलत इनकॉग्निटो तिजोरी पासवर्ड डालने पर अस्थायी लॉक।
 सुधार: ऑफ़लाइन डाउनलोड, पार्टनर साइटों के फ़ीड, प्लेयर, खाते से साइन आउट और पार्टनर साइटों में साइन इन।
 इंस्टॉल किए गए वर्शन की नई सुविधाएँ।
+हाल की खोजें
+हाल की खोजें मिटाएँ
+बहुत ज़्यादा प्रयास। %@ सेकंड में फिर कोशिश करें।
+दोबारा कोशिश करने से पहले 1 सेकंड रुकें।
+%@ सेकंड में फिर कोशिश करें
+गलत पासवर्ड।
+लॉगिन की पुष्टि करें
+मैं लॉगिन हूँ
+%@ के लिए आपके कुकीज़ मिल गए। अगर आप साइट पर लॉगिन हैं, तो सत्र सहेजने के लिए «मैं लॉगिन हूँ» दबाएँ। वरना लॉगिन जारी रखें।
+निजी ब्राउज़िंग · कोई निशान नहीं
+निजी ब्राउज़िंग
+इतिहास, पसंदीदा और खाता डिसकनेक्ट
+सिर्फ़ आपके लिए · अनंत स्क्रॉल
+सबसे ज़्यादा देखे गए वीडियो
+नई नई चीज़ें
+अभी कोई सुझाव उपलब्ध नहीं है।
+लॉगिन उपलब्ध नहीं है
+नेटवर्क जाँचें और फिर कोशिश करें।
+इतिहास हटाएँ
+साइट पर लॉगिन
+लॉगिन नहीं पहचाना गया
+साइट पर जारी रखें
+अभी फिर कोशिश करें
+प्लेबैक गुणवत्ता
+अनलॉक करें
+पासवर्ड (कम से कम 6 अक्षर)
+अभी तक कोई तिजोरी सेट नहीं है।
+पासवर्ड में कम से कम 6 अक्षर होने चाहिए।
+एन्क्रिप्टेड वीडियो · AES-256-GCM · पासवर्ड आवश्यक
 """#,
         "th": #"""
 \n%@ พร้อมใช้งานบน iPhone
@@ -23085,8 +23895,6 @@ Pornhub छिपा हुआ है। Shorties देखने के लि�
 %@ เมกะไบต์/วินาที
 %@ พันครั้งการดู
 %@ ล้านวิว
-%@ เมกะไบต์
-%@ เมกะไบต์/วินาที
 %@ ไป
 %@ (บัฟเฟอร์)
 สมาชิก %@ ราย
@@ -23819,6 +24627,35 @@ Pornhub ถูกซ่อนอยู่ เปิดใช้งานอี�
 ความปลอดภัยที่แข็งแรงขึ้น: ล็อกชั่วคราวหลังจากใส่รหัสเข้าถึงผิดหลายครั้ง และหลังจากใส่รหัสผ่านห้องนิรภัยโหมดไม่ระบุตัวตนผิดหลายครั้ง
 การแก้ไข: การดาวน์โหลดออฟไลน์ ฟีดของเว็บไซต์พาร์ตเนอร์ เครื่องเล่น การออกจากบัญชี และการเข้าสู่เว็บไซต์พาร์ตเนอร์
 สิ่งที่ใหม่ในเวอร์ชันที่ติดตั้ง
+การค้นหาล่าสุด
+ล้างการค้นหาล่าสุด
+พยายามหลายครั้งเกินไป ลองใหม่ในอีก %@ วินาที
+โปรดรอ 1 วินาทีก่อนลองอีกครั้ง
+ลองใหม่ในอีก %@ วินาที
+รหัสผ่านไม่ถูกต้อง
+ยืนยันการเข้าสู่ระบบ
+ฉันเข้าสู่ระบบแล้ว
+ดึงคุกกี้สำหรับ %@ แล้ว หากคุณเข้าสู่ระบบบนไซต์อยู่ แตะ «ฉันเข้าสู่ระบบแล้ว» เพื่อบันทึกเซสชัน มิฉะนั้นให้ดำเนินการเข้าสู่ระบบต่อ
+การท่องเว็บส่วนตัว · ไม่มีร่องรอย
+การท่องเว็บส่วนตัว
+ประวัติ รายการโปรด และบัญชีถูกตัดการเชื่อมต่อ
+เพื่อคุณเท่านั้น · เลื่อนไม่สิ้นสุด
+วิดีโอที่ดูมากที่สุด
+สิ่งใหม่ล่าสุด
+ยังไม่มีคำแนะนำในขณะนี้
+ไม่สามารถเข้าสู่ระบบได้
+ตรวจสอบเครือข่ายแล้วลองอีกครั้ง
+ลบประวัติ
+เข้าสู่ระบบบนไซต์
+ไม่ตรวจพบการเข้าสู่ระบบ
+ดำเนินการต่อบนไซต์
+ลองอีกครั้งตอนนี้
+คุณภาพการเล่น
+ปลดล็อก
+รหัสผ่าน (อย่างน้อย 6 ตัวอักษร)
+ยังไม่ได้ตั้งค่าตู้เซฟใด ๆ
+รหัสผ่านต้องมีอย่างน้อย 6 ตัวอักษร
+วิดีโอที่เข้ารหัส · AES-256-GCM · ต้องใช้รหัสผ่าน
 """#,
         "vi": #"""
 \n%@ có sẵn trên iPhone
@@ -23834,8 +24671,6 @@ Pornhub ถูกซ่อนอยู่ เปิดใช้งานอี�
 %@ MB/giây
 %@ k lượt xem
 %@ triệu lượt xem
-%@ MB
-%@ MB/giây
 %@ Đi
 %@ (bộ đệm)
 %@ người đăng ký
@@ -24568,6 +25403,35 @@ Màn hình Có gì mới: sau mỗi bản cập nhật, các tính năng mới t
 Bảo mật tăng cường: tạm khóa sau nhiều lần nhập sai mã truy cập và sau nhiều lần nhập sai mật khẩu két ẩn danh.
 Sửa lỗi: tải ngoại tuyến, bảng tin trang đối tác, trình phát, đăng xuất tài khoản và đăng nhập trang đối tác.
 Tính năng mới của phiên bản đã cài.
+Tìm kiếm gần đây
+Xóa tìm kiếm gần đây
+Quá nhiều lần thử. Hãy thử lại sau %@ giây.
+Hãy đợi 1 giây trước khi thử lại.
+Thử lại sau %@ giây
+Sai mật khẩu.
+Xác nhận đăng nhập
+Tôi đã đăng nhập
+Đã lấy cookie cho %@. Nếu bạn đã đăng nhập trên trang, hãy chạm «Tôi đã đăng nhập» để lưu phiên. Nếu không, hãy tiếp tục đăng nhập.
+Duyệt riêng tư · không để lại dấu vết
+Duyệt riêng tư
+Lịch sử, yêu thích và tài khoản đã ngắt kết nối
+Dành riêng cho bạn · cuộn vô hạn
+Video được xem nhiều nhất
+Nội dung mới nhất
+Hiện chưa có gợi ý nào.
+Không thể đăng nhập
+Kiểm tra mạng rồi thử lại.
+Xóa lịch sử
+Đăng nhập trên trang
+Không phát hiện đăng nhập
+Tiếp tục trên trang
+Thử lại ngay
+Chất lượng phát
+Mở khóa
+Mật khẩu (tối thiểu 6 ký tự)
+Chưa thiết lập két nào.
+Mật khẩu phải có ít nhất 6 ký tự.
+Video được mã hóa · AES-256-GCM · cần mật khẩu
 """#,
         "id": #"""
 \n%@ tersedia di iPhone
@@ -24583,8 +25447,6 @@ Tính năng mới của phiên bản đã cài.
 %@ MB/dtk
 %@ ribu penayangan
 %@ juta penayangan
-%@ MB
-%@ MB/dtk
 %@ Pergi
 %@ (penyangga)
 %@ pelanggan
@@ -25317,6 +26179,35 @@ Layar Yang baru: setelah setiap pembaruan, fitur baru tampil otomatis; Anda bisa
 Keamanan diperkuat: kunci sementara setelah beberapa kode akses salah dan setelah beberapa kata sandi brankas penyamaran salah.
 Perbaikan: unduhan offline, feed situs mitra, pemutar, keluar akun, dan masuk ke situs mitra.
 Fitur baru versi yang terpasang.
+Penelusuran terbaru
+Hapus penelusuran terbaru
+Terlalu banyak percobaan. Coba lagi dalam %@ dtk.
+Tunggu 1 dtk sebelum mencoba lagi.
+Coba lagi dalam %@ dtk
+Kata sandi salah.
+Konfirmasi masuk
+Saya sudah masuk
+Cookie untuk %@ telah diambil. Jika Anda sudah masuk di situs, ketuk «Saya sudah masuk» untuk menyimpan sesi. Jika tidak, lanjutkan masuk.
+Penjelajahan privat · tanpa jejak
+Penjelajahan privat
+Riwayat, favorit, dan akun terputus
+Hanya untuk Anda · gulir tanpa akhir
+Video paling banyak ditonton
+Terbaru
+Belum ada saran yang tersedia saat ini.
+Masuk tidak tersedia
+Periksa jaringan lalu coba lagi.
+Hapus riwayat
+Masuk di situs
+Masuk tidak terdeteksi
+Lanjutkan di situs
+Coba lagi sekarang
+Kualitas pemutaran
+Buka kunci
+Kata sandi (minimal 6 karakter)
+Belum ada brankas yang diatur.
+Kata sandi harus berisi setidaknya 6 karakter.
+Video terenkripsi · AES-256-GCM · kata sandi diperlukan
 """#,
         "ms": #"""
 \n%@ tersedia pada iPhone
@@ -25332,8 +26223,6 @@ Fitur baru versi yang terpasang.
 %@ MB/s
 %@ k paparan
 %@ M paparan
-%@ MB
-%@ MB/s
 %@ Pergi
 %@ (penampan)
 %@ pelanggan
@@ -26066,6 +26955,35 @@ Skrin Apa yang baharu: selepas setiap kemas kini, ciri baharu dipaparkan secara 
 Keselamatan diperkukuh: kunci sementara selepas beberapa kod akses yang salah dan selepas beberapa kata laluan peti inkognito yang salah.
 Pembetulan: muat turun luar talian, suapan laman rakan, pemain, log keluar akaun dan log masuk ke laman rakan.
 Ciri baharu versi yang dipasang.
+Carian terbaru
+Kosongkan carian terbaru
+Terlalu banyak cubaan. Cuba lagi dalam %@ saat.
+Tunggu 1 saat sebelum cuba lagi.
+Cuba lagi dalam %@ saat
+Kata laluan salah.
+Sahkan log masuk
+Saya sudah log masuk
+Kuki untuk %@ telah diambil. Jika anda sudah log masuk di laman, ketik «Saya sudah log masuk» untuk menyimpan sesi. Jika tidak, teruskan log masuk.
+Pelayaran peribadi · tanpa jejak
+Pelayaran peribadi
+Sejarah, kegemaran dan akaun diputuskan
+Hanya untuk anda · tatal tanpa henti
+Video paling banyak ditonton
+Terkini
+Tiada cadangan tersedia buat masa ini.
+Log masuk tidak tersedia
+Semak rangkaian kemudian cuba lagi.
+Padam sejarah
+Log masuk di laman
+Log masuk tidak dikesan
+Teruskan di laman
+Cuba lagi sekarang
+Kualiti main balik
+Buka kunci
+Kata laluan (minimum 6 aksara)
+Belum ada peti besi yang disediakan.
+Kata laluan mesti mengandungi sekurang-kurangnya 6 aksara.
+Video disulitkan · AES-256-GCM · kata laluan diperlukan
 """#
     ]
 }

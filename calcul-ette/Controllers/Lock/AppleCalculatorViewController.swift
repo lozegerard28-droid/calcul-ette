@@ -341,6 +341,7 @@ final class AppleCalculatorViewController_V37: UIViewController {
     // MARK: - Calculator Engine + Secret Passcode Detection
 
     private func handleDigit(_ digit: String) {
+        lockoutNoticeToken += 1
         ThemeManager.shared.haptic(.light)
         if hasError {
             resetAllState()
@@ -373,6 +374,7 @@ final class AppleCalculatorViewController_V37: UIViewController {
     }
 
     private func handleDecimal() {
+        lockoutNoticeToken += 1
         ThemeManager.shared.haptic(.light)
         if hasError { resetAllState() }
         rawTypedDigits = ""
@@ -387,6 +389,7 @@ final class AppleCalculatorViewController_V37: UIViewController {
     }
 
     private func handleClear() {
+        lockoutNoticeToken += 1
         ThemeManager.shared.haptic(.light)
         let isAllClear = enteringNewNumber && displayString == "0" && accumulator == nil && pendingOp == nil
         if !enteringNewNumber && displayString != "0" && !isAllClear {
@@ -417,6 +420,7 @@ final class AppleCalculatorViewController_V37: UIViewController {
     }
 
     private func handleToggleSign() {
+        lockoutNoticeToken += 1
         ThemeManager.shared.haptic(.light)
         guard !hasError else { return }
         rawTypedDigits = ""
@@ -432,6 +436,7 @@ final class AppleCalculatorViewController_V37: UIViewController {
     }
 
     private func handlePercent() {
+        lockoutNoticeToken += 1
         ThemeManager.shared.haptic(.light)
         guard !hasError, let val = Double(displayString) else { return }
         rawTypedDigits = ""
@@ -447,6 +452,7 @@ final class AppleCalculatorViewController_V37: UIViewController {
     }
 
     private func handleOperator(_ op: CalcOp) {
+        lockoutNoticeToken += 1
         ThemeManager.shared.haptic(.light)
         if hasError { resetAllState() }
         rawTypedDigits = ""
@@ -476,6 +482,7 @@ final class AppleCalculatorViewController_V37: UIViewController {
     }
 
     private func handleEquals() {
+        lockoutNoticeToken += 1
         // 1. Check Secret Passcode Unlock FIRST (`<vrai code> + =` when not mid-operation)!
         // V5.6.0 : anti-brute-force — un essai de code n'est possible que hors blocage,
         // chaque code faux compte comme un échec, et un succès remet le compteur à zéro.
@@ -558,6 +565,9 @@ final class AppleCalculatorViewController_V37: UIViewController {
         return nil
     }
 
+    /// V5.6.0 : jeton du message d'attente (évite toute comparaison de texte traduit).
+    private var lockoutNoticeToken: Int = 0
+
     /// V5.6.0 : pendant le blocage anti-brute-force, reste dans la calculatrice et
     /// affiche discrètement le temps restant, sans effectuer d'essai.
     private func showLockoutNotice(seconds: Int) {
@@ -572,15 +582,16 @@ final class AppleCalculatorViewController_V37: UIViewController {
         enteringNewNumber = true
         displayString = "0"
         updateOperatorHighlight(active: nil)
+        lockoutNoticeToken += 1
+        let token = lockoutNoticeToken
         expressionLabel.text = "Réessayez dans \(remaining) s"
         refreshDisplay()
         let shown = remaining
         DispatchQueue.main.asyncAfter(deadline: .now() + Double(shown) + 0.05) { [weak self] in
             guard let self = self else { return }
             guard !AppLockManager.shared.isPasscodeLockoutActive else { return }
-            if self.expressionLabel.text == "Réessayez dans \(shown) s" {
-                self.expressionLabel.text = nil
-            }
+            guard self.lockoutNoticeToken == token else { return }
+            self.expressionLabel.text = nil
         }
     }
 
