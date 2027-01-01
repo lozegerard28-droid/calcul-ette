@@ -128,6 +128,33 @@ final class PlatformRegistry {
         enabledPlatforms.filter { PlatformSessionStore.shared.isConnected($0) }
     }
 
+    /// V5.4.0 : sites affichés dans l'Accueil, les Suggestions, la Recherche et les
+    /// Shorties. Un site masqué reste activé pour le compte et l'historique.
+    /// Sans autre site affiché, Pornhub reste affiché (jamais de flux vide).
+    var feedPlatforms: [PlatformID] {
+        let hidden = Set(AppSettings.shared.hiddenFeedPlatforms)
+        let visible = enabledPlatforms.filter { !hidden.contains($0.rawValue) }
+        return visible.isEmpty ? [.pornhub] : visible
+    }
+
+    /// V5.4.0 : vrai si les flux doivent mélanger plusieurs sites (ou un autre site
+    /// que Pornhub). Sinon le flux Pornhub historique suffit.
+    var usesMixedFeeds: Bool {
+        let feeds = feedPlatforms
+        return feeds.count > 1 || feeds.first != .pornhub
+    }
+
+    /// V5.4.0 : seul Pornhub fournit les Shorties ; nil si Pornhub est masqué des flux.
+    var shortiesPlatform: PlatformID? {
+        feedPlatforms.contains(.pornhub) ? .pornhub : nil
+    }
+
+    /// V5.4.0 : vrai si Pornhub peut être masqué (un autre site activé et affiché existe).
+    var canHidePornhubFromFeeds: Bool {
+        let hidden = Set(AppSettings.shared.hiddenFeedPlatforms)
+        return enabledPlatforms.contains { $0 != .pornhub && !hidden.contains($0.rawValue) }
+    }
+
     /// Vrai si au moins un site activé a une connexion active.
     var hasAnyConnection: Bool { !connectedPlatforms.isEmpty }
 
@@ -166,12 +193,17 @@ extension AppSettings {
 
     private static let multiSiteEnabledKey = "v50.multiSiteEnabled"
     private static let enabledPlatformsKey = "v50.enabledPlatforms"
+    private static let hiddenFeedPlatformsKey = "v54.hiddenFeedPlatforms"
 
     /// Option générale « Autres sites » (désactivée par défaut : seule Pornhub est utilisée).
     var multiSiteEnabled: Bool {
         get { UserDefaults.standard.bool(forKey: Self.multiSiteEnabledKey) }
         set {
             UserDefaults.standard.set(newValue, forKey: Self.multiSiteEnabledKey)
+            // V5.4.0 : sans l'option « Autres sites », aucun site n'est masqué des flux.
+            let enabled = newValue ? enabledPlatforms : []
+            let hidden = normalizedHiddenFeedPlatforms(hiddenFeedPlatforms, enabled: enabled)
+            UserDefaults.standard.set(hidden, forKey: Self.hiddenFeedPlatformsKey)
             notifyPlatformSettingsChanged()
         }
     }
@@ -181,6 +213,16 @@ extension AppSettings {
         get { UserDefaults.standard.stringArray(forKey: Self.enabledPlatformsKey) ?? [] }
         set {
             UserDefaults.standard.set(newValue, forKey: Self.enabledPlatformsKey)
+            notifyPlatformSettingsChanged()
+        }
+    }
+
+    /// V5.4.0 : sites masqués des flux (Accueil, Suggestions, Recherche, Shorties).
+    /// Un site masqué reste activé pour le compte, l'historique et les favoris.
+    var hiddenFeedPlatforms: [String] {
+        get { UserDefaults.standard.stringArray(forKey: Self.hiddenFeedPlatformsKey) ?? [] }
+        set {
+            UserDefaults.standard.set(newValue, forKey: Self.hiddenFeedPlatformsKey)
             notifyPlatformSettingsChanged()
         }
     }
@@ -198,7 +240,49 @@ extension AppSettings {
         } else {
             list.removeAll { $0 == platform.rawValue }
         }
-        enabledPlatforms = list
+        UserDefaults.standard.set(list, forKey: Self.enabledPlatformsKey)
+        var hidden = hiddenFeedPlatforms
+        hidden.removeAll { $0 == platform.rawValue }
+        hidden = normalizedHiddenFeedPlatforms(hidden, enabled: multiSiteEnabled ? list : [])
+        UserDefaults.standard.set(hidden, forKey: Self.hiddenFeedPlatformsKey)
+        notifyPlatformSettingsChanged()
+    }
+
+    /// V5.4.0 : affiche ou masque un site dans l'Accueil, les Suggestions, la Recherche
+    /// et les Shorties (Pornhub uniquement, seul site qui en propose). Le site masqué
+    /// reste activé : connexion, historique, favoris et playlists sont conservés.
+    func setPlatform(_ platform: PlatformID, visibleInFeeds: Bool) {
+        let enabled = enabledPlatforms
+        guard platform == .pornhub || enabled.contains(platform.rawValue) else { return }
+        var hidden = hiddenFeedPlatforms
+        if visibleInFeeds {
+            hidden.removeAll { $0 == platform.rawValue }
+        } else {
+            if platform == .pornhub {
+                guard PlatformRegistry.shared.canHidePornhubFromFeeds else { return }
+            }
+            if !hidden.contains(platform.rawValue) { hidden.append(platform.rawValue) }
+        }
+        hidden = normalizedHiddenFeedPlatforms(hidden, enabled: multiSiteEnabled ? enabled : [])
+        UserDefaults.standard.set(hidden, forKey: Self.hiddenFeedPlatformsKey)
+        notifyPlatformSettingsChanged()
+    }
+
+    /// V5.4.0 : garde la liste des sites masqués cohérente : seuls des sites activés
+    /// peuvent être masqués, et Pornhub ne reste masqué que si un autre site affiché existe.
+    private func normalizedHiddenFeedPlatforms(_ hidden: [String], enabled: [String]) -> [String] {
+        var out = hidden.filter { id in
+            id == PlatformID.pornhub.rawValue || enabled.contains(id)
+        }
+        let hasOtherVisible = enabled.contains { !out.contains($0) }
+        if !hasOtherVisible {
+            out.removeAll { $0 == PlatformID.pornhub.rawValue }
+        }
+        return out
+    }
+
+    func isPlatformVisibleInFeeds(_ platform: PlatformID) -> Bool {
+        PlatformRegistry.shared.feedPlatforms.contains(platform)
     }
 
     private func notifyPlatformSettingsChanged() {

@@ -474,6 +474,8 @@ final class ShortiesViewController: UIViewController, UIGestureRecognizerDelegat
     private let statusLabel = UILabel()
     private let retryButton = UIButton(type: .system)
     private var pendingIncognitoReset = false
+    /// V5.4.0 : sites affichés / masqués changés pendant un chargement.
+    private var pendingSourceReset = false
 
     private var items: [ModernAPIService.ShortieItem] = []
     private var seenVkeys = Set<String>()
@@ -806,6 +808,7 @@ final class ShortiesViewController: UIViewController, UIGestureRecognizerDelegat
         nc.addObserver(self, selector: #selector(onAppLocked), name: .didEngageAppLock, object: nil)
         nc.addObserver(self, selector: #selector(onAppLocked), name: UIApplication.willResignActiveNotification, object: nil)
         nc.addObserver(self, selector: #selector(onSettingsChanged), name: .didUpdateAppSettings, object: nil)
+        nc.addObserver(self, selector: #selector(onPlatformSettingsChanged), name: .platformSettingsDidChange, object: nil)
         nc.addObserver(self, selector: #selector(onIncognitoChanged), name: IncognitoManager.didChange, object: nil)
 
         timeObserverToken = player.addPeriodicTimeObserver(
@@ -836,8 +839,29 @@ final class ShortiesViewController: UIViewController, UIGestureRecognizerDelegat
 
     // MARK: - Data & Infinite Scroll
 
+    /// V5.4.0 : Pornhub est le seul site qui fournit des Shorties. S'il est masqué des
+    /// flux dans Réglages → Sites partenaires, l'onglet affiche un message clair.
+    private func showShortiesHiddenState() {
+        player.pause()
+        activeVkey = nil
+        currentIndex = 0
+        items.removeAll()
+        seenVkeys.removeAll()
+        collectionView?.reloadData()
+        skeletonLoading.setSkeletonAnimating(false)
+        skeletonLoading.isHidden = true
+        let message: String = Localizer.shared.translate("Pornhub est masqué. Réactivez-le dans Réglages → Sites partenaires pour voir les Shorties.")
+        statusLabel.text = message
+        statusLabel.isHidden = false
+        retryButton.isHidden = true
+    }
+
     private func fetchBatch(reset: Bool) {
         guard !isFetchingBatch else { return }
+        if PlatformRegistry.shared.shortiesPlatform == nil {
+            showShortiesHiddenState()
+            return
+        }
         isFetchingBatch = true
 
         if reset {
@@ -863,8 +887,10 @@ final class ShortiesViewController: UIViewController, UIGestureRecognizerDelegat
                     self.skeletonLoading.isHidden = true
                     // V4.6.25 : bascule de mode pendant le chargement → on jette ce lot
                     // (ancien mode) et on repart d'une nouvelle session.
-                    if self.pendingIncognitoReset {
+                    // V5.4.0 : sites affichés changés ou Pornhub masqué → même chose.
+                    if self.pendingIncognitoReset || self.pendingSourceReset || PlatformRegistry.shared.shortiesPlatform == nil {
                         self.pendingIncognitoReset = false
+                        self.pendingSourceReset = false
                         self.fetchBatch(reset: true)
                         return
                     }
@@ -907,8 +933,9 @@ final class ShortiesViewController: UIViewController, UIGestureRecognizerDelegat
                     self.isFetchingBatch = false
                     self.skeletonLoading.setSkeletonAnimating(false)
                     self.skeletonLoading.isHidden = true
-                    if self.pendingIncognitoReset {
+                    if self.pendingIncognitoReset || self.pendingSourceReset || PlatformRegistry.shared.shortiesPlatform == nil {
                         self.pendingIncognitoReset = false
+                        self.pendingSourceReset = false
                         self.fetchBatch(reset: true)
                         return
                     }
@@ -1619,6 +1646,24 @@ final class ShortiesViewController: UIViewController, UIGestureRecognizerDelegat
 
     @objc private func onSettingsChanged() {
         quickLockButton.isHidden = !AppSettings.shared.hasPasscode
+    }
+
+    /// V5.4.0 : sites affichés / masqués (Réglages → Sites partenaires).
+    @objc private func onPlatformSettingsChanged() {
+        guard isViewLoaded else { return }
+        if view.window != nil {
+            pendingSourceReset = true
+            if !isFetchingBatch {
+                pendingSourceReset = false
+                fetchBatch(reset: true)
+            }
+        } else {
+            // Rechargé à l'affichage de l'onglet Shorties.
+            items.removeAll()
+            seenVkeys.removeAll()
+            activeVkey = nil
+            currentIndex = 0
+        }
     }
 
     /// V4.6.22 : recharge les cellules visibles et marque l'en-tête en incognito.

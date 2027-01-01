@@ -66,6 +66,12 @@ final class SuggestionsViewController: UIViewController {
         )
         NotificationCenter.default.addObserver(
             self,
+            selector: #selector(onPlatformSettingsChanged),
+            name: .platformSettingsDidChange,
+            object: nil
+        )
+        NotificationCenter.default.addObserver(
+            self,
             selector: #selector(onAccentChanged),
             name: .didChangeAccentColor,
             object: nil
@@ -527,9 +533,9 @@ final class SuggestionsViewController: UIViewController {
 
         Task { [weak self] in
             do {
-                // V5.0.0 : en multi-sites, chaque flux est un mix équitable de tous les
-                // sites activés (Pornhub + sites cochés). Sinon comportement historique.
-                let multiActive = AppSettings.shared.multiSiteEnabled && !PlatformRegistry.shared.extraPlatforms.isEmpty
+                // V5.4.0 : chaque flux est un mix équitable des sites affichés
+                // (Réglages → Sites partenaires). Sinon comportement historique.
+                let multiActive = PlatformRegistry.shared.usesMixedFeeds
                 let fetched: [Video]
                 var serverHasMore: Bool? = nil
                 if multiActive {
@@ -630,6 +636,13 @@ final class SuggestionsViewController: UIViewController {
     @objc private func onSettingsChanged() {
         quickLockButton.isHidden = !AppSettings.shared.hasPasscode
         applyTheme()
+    }
+
+    /// V5.4.0 : sites affichés / masqués → le flux Suggestions / Tendances repart
+    /// avec les seuls sites affichés.
+    @objc private func onPlatformSettingsChanged() {
+        guard isViewLoaded else { return }
+        loadNextPage(reset: true)
     }
 
     /// V4.6.26 : entrée / sortie de l'incognito → l'onglet Suggestions devient

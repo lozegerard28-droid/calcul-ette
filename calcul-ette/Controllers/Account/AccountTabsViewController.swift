@@ -676,49 +676,40 @@ final class AccountTabsViewController: UIViewController {
         }
     }
 
-    /// V5.0.0 : historique local trié par date de lecture la plus récente.
-    private func sortedLocalHistory(_ videos: [Video]) -> [Video] {
+    /// V5.4.0 : ordre fiable de l'historique local.
+    /// 1) Vidéos datées (lues depuis la V5.0.0), de la plus récente à la plus ancienne.
+    /// 2) Vidéos sans date (anciennes versions de l'app), dans leur ordre d'enregistrement.
+    /// Une vidéo sans date ne prend JAMAIS la date « maintenant » : sinon elle passait
+    /// au-dessus de la vidéo qui vient d'être lue (et la nouvelle lecture atterrissait
+    /// au milieu de l'historique).
+    private func orderedLocalHistory(_ videos: [Video]) -> [Video] {
         let filtered = UserBookmarks.shared.filterHiddenHistory(videos)
         var seen = Set<String>()
         let unique = filtered.filter { seen.insert($0.globalID).inserted }
-        let fallback = Date()
-        var entries: [(Video, Date)] = []
-        for (i, v) in unique.enumerated() {
-            let d = UserBookmarks.shared.watchedDate(for: v.globalID) ?? fallback.addingTimeInterval(-Double(i) * 0.001)
-            entries.append((v, d))
+        var dated: [(video: Video, date: Date)] = []
+        var undated: [Video] = []
+        for v in unique {
+            if let d = UserBookmarks.shared.watchedDate(for: v.globalID) {
+                dated.append((v, d))
+            } else {
+                undated.append(v)
+            }
         }
-        entries.sort { $0.1 > $1.1 }
-        return entries.map { $0.0 }
+        dated.sort { $0.date > $1.date }
+        return dated.map { $0.video } + undated
     }
 
-    /// V5.0.0 : fusionne l'historique distant et l'historique local (toutes plateformes)
-    /// par date de lecture la plus récente. Les entrées distantes sans date locale
-    /// restent dans l'ordre du serveur, après les lectures locales datées.
+    /// V5.4.0 : fusionne l'historique local et l'historique des comptes.
+    /// Les vidéos lues sur cet appareil (datées) restent en tête, puis les vidéos sans
+    /// date, puis celles présentes uniquement dans l'historique du compte (dans l'ordre
+    /// du serveur). Une vidéo qui vient d'être lue est donc toujours la première.
     private func mergedHistory(remote: [Video], local: [Video]) -> [Video] {
-        let localFiltered = sortedLocalHistory(local)
-        let remoteFiltered = UserBookmarks.shared.filterHiddenHistory(remote)
-        let localIDs = Set(localFiltered.map { $0.globalID })
-        let now = Date()
-        let oldestLocal = localFiltered.compactMap { UserBookmarks.shared.watchedDate(for: $0.globalID) }.min()
-        let base = (oldestLocal ?? now).addingTimeInterval(-1)
-        var entries: [(Video, Date)] = []
-        for (i, v) in localFiltered.enumerated() {
-            let d = UserBookmarks.shared.watchedDate(for: v.globalID) ?? now.addingTimeInterval(-Double(i + 1) * 0.001)
-            entries.append((v, d))
-        }
-        var idx = 0
-        for v in remoteFiltered where !localIDs.contains(v.globalID) {
-            let d = UserBookmarks.shared.watchedDate(for: v.globalID) ?? base.addingTimeInterval(-Double(idx + 1) * 0.001)
-            entries.append((v, d))
-            idx += 1
-        }
-        entries.sort { $0.1 > $1.1 }
+        let localOrdered = orderedLocalHistory(local)
+        let localIDs = Set(localOrdered.map { $0.globalID })
+        let remoteOnly = UserBookmarks.shared.filterHiddenHistory(remote)
+            .filter { !localIDs.contains($0.globalID) }
         var seen = Set<String>()
-        var out: [Video] = []
-        for (v, _) in entries where seen.insert(v.globalID).inserted {
-            out.append(v)
-        }
-        return out
+        return (localOrdered + remoteOnly).filter { seen.insert($0.globalID).inserted }
     }
 
     private func loadSection(reset: Bool) {
@@ -922,7 +913,8 @@ final class AccountTabsViewController: UIViewController {
                         if case ModernAPIError.sessionExpired = err {
                             var cfg = self.loginButton.configuration
                             cfg?.title = "Se reconnecter"
-                            cfg?.baseBackgroundColor = ThemeManager.shared.accentColor
+                            cfg?.baseBackgroundColor = ThemeManager.shared.accentBackgroundColor
+                            cfg?.baseForegroundColor = ThemeManager.shared.accentForegroundColor
                             self.loginButton.configuration = cfg
                             self.loginButton.isHidden = false
                         }
@@ -951,7 +943,8 @@ final class AccountTabsViewController: UIViewController {
                     if case ModernAPIError.sessionExpired = error {
                         var cfg = self.loginButton.configuration
                         cfg?.title = "Se reconnecter"
-                        cfg?.baseBackgroundColor = ThemeManager.shared.accentColor
+                        cfg?.baseBackgroundColor = ThemeManager.shared.accentBackgroundColor
+                        cfg?.baseForegroundColor = ThemeManager.shared.accentForegroundColor
                         self.loginButton.configuration = cfg
                         self.loginButton.isHidden = false
                     } else {
@@ -1141,12 +1134,12 @@ final class AccountTabsViewController: UIViewController {
         }
     }
 
-    /// V5.3.0 : ajoute / met à jour les vidéos regardées localement en tête de
+    /// V5.4.0 : ajoute / met à jour les vidéos regardées localement en tête de
     /// l'historique, uniquement pour les sites connectés et sans doublon.
     private func mergeLocalHistoryInPlace() {
         guard currentSection == 1, hasAnyConnection else { return }
         let connectedSet = Set(connectedPlatforms)
-        let local = sortedLocalHistory(UserBookmarks.shared.getWatchedVideos().filter { connectedSet.contains($0.platform) })
+        let local = orderedLocalHistory(UserBookmarks.shared.getWatchedVideos().filter { connectedSet.contains($0.platform) })
         let existingByID = Dictionary(videos.map { ($0.globalID, $0) }, uniquingKeysWith: { first, _ in first })
         let localVideos = local.map { existingByID[$0.globalID] ?? $0 }
         let localIDs = Set(localVideos.map { $0.globalID })

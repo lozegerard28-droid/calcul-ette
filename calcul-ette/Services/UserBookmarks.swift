@@ -66,7 +66,13 @@ final class UserBookmarks {
         guard !IncognitoManager.shared.isActive else { return }
         // V4.6.19 : revoir une vidéo supprimée de l'historique la fait réapparaître.
         // V5.3.0 : identifiant global uniquement (plus de collision entre plateformes).
-        removeHiddenHistoryIDs([video.globalID])
+        // V5.4.0 : retire aussi l'ancien identifiant brut Pornhub (masquage des versions
+        // précédentes), sinon une vidéo Pornhub supprimée restait masquée après relecture.
+        if video.platform == .pornhub {
+            removeHiddenHistoryIDs([video.globalID, video.videoID])
+        } else {
+            removeHiddenHistoryIDs([video.globalID])
+        }
         // V5.0.0 : date de lecture réelle pour fusionner et trier l'historique multi-sites.
         var dates = watchDates()
         dates[video.globalID] = Date()
@@ -195,25 +201,42 @@ final class UserBookmarks {
     func filterHiddenHistory(_ videos: [Video]) -> [Video] {
         let hidden = hiddenHistoryIDs()
         guard !hidden.isEmpty else { return videos }
-        return videos.filter { !isHistoryHidden(video: $0) }
+        return videos.filter { v in
+            if hidden.contains(v.globalID) { return false }
+            if v.platform == .pornhub && hidden.contains(v.videoID) { return false }
+            return true
+        }
     }
 
     private func hiddenHistoryIDs() -> Set<String> {
-        Set(UserDefaults.standard.stringArray(forKey: hiddenHistoryKey) ?? [])
+        Set(hiddenHistoryIDList())
+    }
+
+    /// V5.4.0 : liste ordonnée (les plus anciens identifiants en premier).
+    private func hiddenHistoryIDList() -> [String] {
+        UserDefaults.standard.stringArray(forKey: hiddenHistoryKey) ?? []
     }
 
     private func addHiddenHistoryIDs(_ ids: [String]) {
-        var set = hiddenHistoryIDs()
-        for id in ids where !id.isEmpty { set.insert(id) }
-        if set.count > 2000 { set = Set(Array(set).suffix(2000)) }
-        UserDefaults.standard.set(Array(set), forKey: hiddenHistoryKey)
+        var list = hiddenHistoryIDList()
+        var set = Set(list)
+        for id in ids where !id.isEmpty && set.insert(id).inserted {
+            list.append(id)
+        }
+        // V5.4.0 : conserve les 2000 derniers identifiants dans l'ordre (avant, un Set
+        // était tronqué dans un ordre aléatoire et pouvait faire réapparaître des entrées).
+        if list.count > 2000 { list = Array(list.suffix(2000)) }
+        UserDefaults.standard.set(list, forKey: hiddenHistoryKey)
     }
 
     private func removeHiddenHistoryIDs(_ ids: [String]) {
-        var set = hiddenHistoryIDs()
-        guard !set.isEmpty else { return }
-        for id in ids { set.remove(id) }
-        UserDefaults.standard.set(Array(set), forKey: hiddenHistoryKey)
+        let current = hiddenHistoryIDList()
+        guard !current.isEmpty else { return }
+        let remove = Set(ids)
+        let kept = current.filter { !remove.contains($0) }
+        if kept.count != current.count {
+            UserDefaults.standard.set(kept, forKey: hiddenHistoryKey)
+        }
     }
 
     // MARK: - Star Bookmarks

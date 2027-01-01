@@ -106,6 +106,7 @@ final class SearchViewController: UIViewController {
         applyPresets()
         NotificationCenter.default.addObserver(self, selector: #selector(onAccentChanged), name: .didChangeAccentColor, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(onAppSettingsChanged), name: .didUpdateAppSettings, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(onPlatformSettingsChanged), name: .platformSettingsDidChange, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(onIncognitoChanged), name: IncognitoManager.didChange, object: nil)
         updateTheme()
     }
@@ -121,14 +122,27 @@ final class SearchViewController: UIViewController {
     }
 
     @objc private func onAppSettingsChanged() {
-        // V5.1.0 : si le site choisi dans les filtres a été désactivé, on revient à « Toutes ».
-        if let selected = filters.platform, !PlatformRegistry.shared.isEnabled(selected) {
+        // V5.4.0 : si le site choisi dans les filtres n'est plus affiché dans les flux, on revient à « Toutes ».
+        if let selected = filters.platform, !PlatformRegistry.shared.feedPlatforms.contains(selected) {
             filters.platform = nil
             rebuildFilterChips()
         }
         updateTheme()
         collectionView?.reloadData()
         suggestionsTable.reloadData()
+    }
+
+    /// V5.4.0 : sites affichés / masqués (Réglages → Sites partenaires) → une recherche
+    /// active est relancée avec les seuls sites affichés.
+    @objc private func onPlatformSettingsChanged() {
+        guard isViewLoaded else { return }
+        if let selected = filters.platform, !PlatformRegistry.shared.feedPlatforms.contains(selected) {
+            filters.platform = nil
+        }
+        rebuildFilterChips()
+        if hasActiveSearch, view.window != nil {
+            performSearch(reset: true)
+        }
     }
 
     /// V4.6.25 : chaque ouverture / fermeture de l'incognito repart d'une recherche vierge
@@ -920,9 +934,9 @@ final class SearchViewController: UIViewController {
         Task { [weak self] in
             guard let self = self else { return }
             do {
-                // V5.0.0 : en multi-sites, la recherche (vidéos et profils) est un mix
-                // équitable de tous les sites activés via MultiSourceService.
-                let multiActive = AppSettings.shared.multiSiteEnabled && !PlatformRegistry.shared.extraPlatforms.isEmpty
+                // V5.4.0 : la recherche (vidéos et profils) est un mix équitable des
+                // sites affichés via MultiSourceService.
+                let multiActive = PlatformRegistry.shared.usesMixedFeeds
                 if searchMode == .videos {
                     let found: [Video]
                     var more: Bool? = nil
@@ -1515,8 +1529,8 @@ final class SearchFiltersViewController: UIViewController, UITableViewDataSource
 
     init(filters: SearchFilters) {
         self.draft = filters
-        // V5.1.0 : uniquement les plateformes activées (Pornhub toujours en tête).
-        self.platforms = PlatformRegistry.shared.enabledPlatforms
+        // V5.4.0 : uniquement les plateformes affichées dans les flux (Pornhub + sites affichés).
+        self.platforms = PlatformRegistry.shared.feedPlatforms
         super.init(nibName: nil, bundle: nil)
     }
 

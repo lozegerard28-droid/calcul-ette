@@ -1339,6 +1339,8 @@ Connectez-vous sur le site, puis revenez ici et touchez « Terminé ».
 Aucune session détectée. Terminez la connexion sur le site puis réessayez.
 Session enregistrée pour %@.
 Les favoris, l'historique, les playlists et les abonnements ne sont pas disponibles en mode incognito.
+Chaque site activé peut être affiché ou masqué dans l'accueil, les suggestions et la recherche avec son interrupteur ci-dessous. Pornhub alimente aussi les shorties, seul site qui en propose.
+Pornhub est masqué. Réactivez-le dans Réglages → Sites partenaires pour voir les Shorties.
 """#
 
     static let values: [String: String] = [
@@ -2082,6 +2084,8 @@ Sign in on the site, then come back here and tap “Done”.
 No session detected. Finish signing in on the site and try again.
 Session saved for %@.
 Favorites, history, playlists and subscriptions are not available in Incognito mode.
+Each enabled site can be shown or hidden in Home, Suggestions and Search with its switch below. Pornhub also feeds Shorties, the only site that offers them.
+Pornhub is hidden. Turn it back on in Settings → Partner sites to see Shorties.
 """#,
         "de": #"""
 \n%@ verfügbar auf dem iPhone
@@ -2823,6 +2827,8 @@ Melde dich auf der Website an, komm dann hierher zurück und tippe auf „Fertig
 Keine Sitzung erkannt. Schließe die Anmeldung auf der Website ab und versuche es erneut.
 Sitzung für %@ gespeichert.
 Favoriten, Verlauf, Playlists und Abonnements sind im Inkognito-Modus nicht verfügbar.
+Jede aktivierte Website kann mit ihrem Schalter unten in Startseite, Vorschläge und Suche ein- oder ausgeblendet werden. Pornhub speist auch die Shorties, die einzige Website, die sie anbietet.
+Pornhub ist ausgeblendet. Aktiviere es wieder unter Einstellungen → Partner-Websites, um die Shorties zu sehen.
 """#,
         "es": #"""
 \n%@ disponible en el iPhone
@@ -3564,6 +3570,8 @@ Inicia sesión en el sitio, vuelve aquí y toca «Listo».
 No se detectó ninguna sesión. Termina el inicio de sesión en el sitio e inténtalo de nuevo.
 Sesión guardada para %@.
 Favoritos, historial, listas de reproducción y suscripciones no están disponibles en modo incógnito.
+Cada sitio activado se puede mostrar u ocultar en Inicio, Sugerencias y Buscar con su interruptor de abajo. Pornhub también alimenta los Shorties, el único sitio que los ofrece.
+Pornhub está oculto. Vuelve a activarlo en Configuración → Sitios asociados para ver los Shorties.
 """#,
         "it": #"""
 \n%@ disponibile su iPhone
@@ -4305,6 +4313,8 @@ Accedi sul sito, poi torna qui e tocca «Fine».
 Nessuna sessione rilevata. Completa l'accesso sul sito e riprova.
 Sessione salvata per %@.
 Preferiti, cronologia, playlist e abbonamenti non sono disponibili in modalità incognito.
+Ogni sito attivato può essere mostrato o nascosto in Home, Suggerimenti e Cerca con il suo interruttore qui sotto. Pornhub alimenta anche gli Shorties, l'unico sito che li offre.
+Pornhub è nascosto. Riattivalo in Impostazioni → Siti partner per vedere gli Shorties.
 """#,
         "pt": #"""
 \n%@ disponível no iPhone
@@ -5046,6 +5056,8 @@ Inicia sessão no site, volta aqui e toca em «Concluído».
 Nenhuma sessão detectada. Termina o início de sessão no site e tenta novamente.
 Sessão guardada para %@.
 Favoritos, histórico, playlists e inscrições não estão disponíveis no modo anônimo.
+Cada site ativado pode ser exibido ou ocultado no Início, nas Sugestões e na Pesquisar com o seu interruptor abaixo. O Pornhub também alimenta os Shorties, o único site que os oferece.
+O Pornhub está oculto. Reative-o em Configurações → Sites parceiros para ver os Shorties.
 """#,
         "nl": #"""
 \n%@ beschikbaar op de iPhone
@@ -5787,6 +5799,8 @@ Log in op de site, kom dan hier terug en tik op ‘Klaar’.
 Geen sessie gevonden. Rond het inloggen op de site af en probeer het opnieuw.
 Sessie opgeslagen voor %@.
 Favorieten, geschiedenis, afspeellijsten en abonnementen zijn niet beschikbaar in incognitomodus.
+Elke ingeschakelde site kan met de schakelaar hieronder worden getoond of verborgen in Start, Suggesties en Zoeken. Pornhub voedt ook de Shorties, de enige site die ze aanbiedt.
+Pornhub is verborgen. Schakel het weer in via Instellingen → Partnersites om de Shorties te zien.
 """#,
         "pl": #"""
 \n%@ dostępny na iPhonie
@@ -6528,6 +6542,8 @@ Zaloguj się na stronie, wróć tutaj i dotknij „Gotowe”.
 Nie wykryto sesji. Dokończ logowanie na stronie i spróbuj ponownie.
 Zapisano sesję dla %@.
 Ulubione, historia, playlisty i subskrypcje nie są dostępne w trybie incognito.
+Każdą włączoną stronę można pokazać lub ukryć na stronie głównej, w Sugestiach i w Szukaj za pomocą jej przełącznika poniżej. Pornhub zasila też Shorties, jedyną stronę, która je oferuje.
+Pornhub jest ukryty. Włącz go ponownie w Ustawienia → Strony partnerskie, aby zobaczyć Shorties.
 """#,
         "ru": #"""
 \n%@ доступен на iPhone
@@ -7269,6 +7285,8 @@ Pornhub остаётся основным сайтом и всегда акти�
 Сеанс не обнаружен. Завершите вход на сайте и повторите попытку.
 Сеанс сохранён для %@.
 Избранное, история, плейлисты и подписки недоступны в режиме инкогнито.
+Каждый включённый сайт можно показать или скрыть на Главной, в Предложениях и Поиске с помощью его переключателя ниже. Pornhub также питает Shorties — единственный сайт, который их предлагает.
+Pornhub скрыт. Снова включите его в Настройки → Партнёрские сайты, чтобы видеть Shorties.
 """#,
         "uk": #"""
 \n%@ доступний на iPhone
@@ -8010,6 +8028,8 @@ Pornhub залишається головним сайтом і завжди а�
 Сеанс не виявлено. Завершіть вхід на сайті та повторіть спробу.
 Сеанс збережено для %@.
 Обране, історія, плейлисти та підписки недоступні в режимі інкогніто.
+Кожен увімкнений сайт можна показати або приховати на Головній, у Пропозиціях і Пошуку за допомогою його перемикача нижче. Pornhub також живить Shorties — єдиний сайт, який їх пропонує.
+Pornhub приховано. Увімкніть його знову в Налаштування → Партнерські сайти, щоб бачити Shorties.
 """#,
         "tr": #"""
 \n%@ iPhone'da mevcut
@@ -8751,6 +8771,8 @@ Sitede giriş yapın, ardından buraya dönüp «Tamam» düğmesine dokunun.
 Oturum algılanmadı. Sitedeki girişi tamamlayıp yeniden deneyin.
 %@ için oturum kaydedildi.
 Favoriler, geçmiş, oynatma listeleri ve abonelikler gizli modda kullanılamaz.
+Etkinleştirilen her site, aşağıdaki anahtarıyla Ana sayfa, Öneriler ve Ara bölümünde gösterilebilir veya gizlenebilir. Pornhub ayrıca Shorties bölümünü besler; bunları sunan tek site odur.
+Pornhub gizli. Shorties görmek için Ayarlar → İş ortağı siteler bölümünden yeniden açın.
 """#,
         "ar": #"""
 \n%@ متاح على iPhone
@@ -9492,6 +9514,8 @@ Shortie
 لم يتم اكتشاف جلسة. أكمل تسجيل الدخول على الموقع ثم أعد المحاولة.
 تم حفظ الجلسة لـ %@.
 المفضلة والسجل وقوائم التشغيل والاشتراكات غير متاحة في وضع التصفح المتخفي.
+يمكن إظهار كل موقع مفعّل أو إخفاؤه في الرئيسية والاقتراحات والبحث باستخدام مفتاحه أدناه. Pornhub يغذّي أيضًا Shorties، الموقع الوحيد الذي يقدّمها.
+Pornhub مخفي. أعد تفعيله من الإعدادات → المواقع الشريكة لرؤية Shorties.
 """#,
         "zh": #"""
 \n%@ 在 iPhone 上可用
@@ -10233,6 +10257,8 @@ Pornhub 仍是主站并始终启用。启用其他网站后，其视频会在首
 未检测到会话。请在网站上完成登录后重试。
 已保存 %@ 的会话。
 收藏、历史记录、播放列表和订阅在无痕模式下不可用。
+每个已启用的网站都可以用下方的开关在首页、建议和搜索中显示或隐藏。Pornhub 还会提供 Shorties，它是唯一提供 Shorties 的网站。
+Pornhub 已隐藏。请在设置 → 合作网站中重新启用它，以查看 Shorties。
 """#,
         "ja": #"""
 \n%@ は iPhone で利用可能です
@@ -10974,6 +11000,8 @@ Pornhub はメインサイトとして常に有効です。他のサイトを有
 セッションが見つかりません。サイトでログインを完了して再試行してください。
 %@ のセッションを保存しました。
 お気に入り、履歴、プレイリスト、登録はシークレットモードでは利用できません。
+有効な各サイトは、下のスイッチでホーム、提案、検索への表示・非表示を切り替えられます。Pornhub は Shorties も表示します（Shorties を提供する唯一のサイトです）。
+Pornhub は非表示です。Shorties を見るには設定 → パートナーサイトで再度有効にしてください。
 """#,
         "ko": #"""
 \niPhone에서 %@ 사용 가능
@@ -11715,6 +11743,8 @@ Pornhub는 기본 사이트이며 항상 활성화됩니다. 다른 사이트를
 세션을 찾지 못했습니다. 사이트에서 로그인을 마치고 다시 시도하세요.
 %@ 세션을 저장했습니다.
 즐겨찾기, 기록, 재생목록 및 구독은 시크릿 모드에서 사용할 수 없습니다.
+활성화된 각 사이트는 아래 스위치로 홈, 제안, 검색에서 표시하거나 숨길 수 있습니다. Pornhub는 Shorties도 표시합니다(Shorties를 제공하는 유일한 사이트).
+Pornhub가 숨겨져 있습니다. Shorties를 보려면 설정 → 제휴 사이트에서 다시 활성화하세요.
 """#,
         "zh-Hant": #"""
 \n%@ 可在 iPhone 上使用
@@ -12456,6 +12486,8 @@ Pornhub 仍是主站並始終啟用。啟用其他網站後，其影片會在首
 未偵測到工作階段。請在網站上完成登入後重試。
 已儲存 %@ 的工作階段。
 收藏、歷史記錄、播放清單和訂閱在無痕模式下不可用。
+每個已啟用的網站都可以用下方的開關在首頁、建議和搜尋中顯示或隱藏。Pornhub 還會提供 Shorties，它是唯一提供 Shorties 的網站。
+Pornhub 已隱藏。請在設定 → 合作網站中重新啟用它，以查看 Shorties。
 """#,
         "pt-PT": #"""
 \n%@ disponível no iPhone
@@ -13197,6 +13229,8 @@ Inicia sessão no site, volta aqui e toca em «Concluído».
 Nenhuma sessão detetada. Termina o início de sessão no site e tenta novamente.
 Sessão guardada para %@.
 Favoritos, histórico, listas de reprodução e subscrições não estão disponíveis no modo anónimo.
+Cada site ativado pode ser apresentado ou ocultado na Página inicial, nas Sugestões e na Pesquisa com o seu interruptor abaixo. O Pornhub também alimenta os Shorties, o único site que os oferece.
+O Pornhub está oculto. Reative-o em Configurações → Sites parceiros para ver os Shorties.
 """#,
         "ca": #"""
 \n%@ disponible a l'iPhone
@@ -13938,6 +13972,8 @@ Inicia sessió al lloc, torna aquí i toca «Fet».
 No s'ha detectat cap sessió. Acaba l'inici de sessió al lloc i torna-ho a provar.
 Sessió desada per a %@.
 Els preferits, l'historial, les llistes de reproducció i les subscripcions no estan disponibles en mode incògnit.
+Cada lloc activat es pot mostrar o amagar a l'Inici, els Suggeriments i la Cerca amb el seu interruptor de sota. Pornhub també alimenta els Shorties, l'únic lloc que els ofereix.
+Pornhub està amagat. Torna'l a activar a Configuració → Llocs associats per veure els Shorties.
 """#,
         "sv": #"""
 \n%@ tillgängligt på iPhone
@@ -14679,6 +14715,8 @@ Logga in på sajten, kom tillbaka hit och tryck på ”Klart”.
 Ingen session hittades. Slutför inloggningen på sajten och försök igen.
 Sessionen har sparats för %@.
 Favoriter, historik, spellistor och prenumerationer är inte tillgängliga i inkognitoläge.
+Varje aktiverad sida kan visas eller döljas på Startsidan, i Förslag och Sök med sin strömbrytare nedan. Pornhub matar även Shorties, den enda sidan som erbjuder dem.
+Pornhub är dold. Aktivera det igen i Inställningar → Partnersajter för att se Shorties.
 """#,
         "da": #"""
 \n%@ tilgængelig på iPhone
@@ -15420,6 +15458,8 @@ Log ind på siden, kom tilbage hertil og tryk på »Færdig«.
 Ingen session fundet. Fuldfør login på siden, og prøv igen.
 Session gemt for %@.
 Favoritter, historik, playlister og abonnementer er ikke tilgængelige i inkognitotilstand.
+Hver aktiveret side kan vises eller skjules på Forsiden, i Forslag og Søgning med dens kontakt nedenfor. Pornhub fodrer også Shorties, det eneste sted, der tilbyder dem.
+Pornhub er skjult. Aktivér det igen i Indstillinger → Partnersider for at se Shorties.
 """#,
         "nb": #"""
 \n%@ tilgjengelig på iPhone
@@ -16161,6 +16201,8 @@ Logg inn på siden, kom tilbake hit og trykk på «Ferdig».
 Fant ingen økt. Fullfør innloggingen på siden og prøv igjen.
 Økten er lagret for %@.
 Favoritter, historikk, spillelister og abonnementer er ikke tilgjengelige i inkognitomodus.
+Hver aktivert side kan vises eller skjules på Hjem, i Forslag og Søk med bryteren nedenfor. Pornhub fôrer også Shorties, det eneste nettstedet som tilbyr dem.
+Pornhub er skjult. Aktiver det igjen i Innstillinger → Partnersider for å se Shorties.
 """#,
         "fi": #"""
 \n%@ saatavilla iPhonessa
@@ -16902,6 +16944,8 @@ Kirjaudu sivustolla, palaa tänne ja napauta ”Valmis”.
 Istuntoa ei havaittu. Viimeistele kirjautuminen sivustolla ja yritä uudelleen.
 Istunto tallennettu: %@.
 Suosikit, historia, soittolistat ja tilaukset eivät ole saatavilla incognito-tilassa.
+Jokainen käytössä oleva sivusto voidaan näyttää tai piilottaa Koti-, Ehdotukset- ja Haku-näkymissä alla olevalla kytkimellä. Pornhub syöttää myös Shortsit, ainoa sivusto, joka tarjoaa niitä.
+Pornhub on piilotettu. Ota se uudelleen käyttöön kohdassa Asetukset → Kumppanisivustot nähdäksesi Shortsit.
 """#,
         "cs": #"""
 \n%@ k dispozici pro iPhone
@@ -17643,6 +17687,8 @@ Přihlaste se na stránce, vraťte se sem a klepněte na „Hotovo“.
 Nebyla zjištěna žádná relace. Dokončete přihlášení na stránce a zkuste to znovu.
 Relace uložena pro %@.
 Oblíbené, historie, seznamy skladeb a odběry nejsou v režimu inkognito k dispozici.
+Každý zapnutý web lze zobrazit nebo skrýt na Domů, v Návrzích a Hledání pomocí jeho přepínače níže. Pornhub napájí také Shorties, jediný web, který je nabízí.
+Pornhub je skrytý. Znovu ho zapněte v Nastavení → Partnerské stránky, abyste viděli Shorties.
 """#,
         "sk": #"""
 \n%@ k dispozícii pre iPhone
@@ -18384,6 +18430,8 @@ Prihláste sa na stránke, vráťte sa sem a ťuknite na „Hotovo“.
 Nebola zistená žiadna relácia. Dokončite prihlásenie na stránke a skúste to znova.
 Relácia uložená pre %@.
 Obľúbené, história, zoznamy skladieb a odbery nie sú v režime inkognito dostupné.
+Každú zapnutú stránku možno zobraziť alebo skryť na Domov, v Návrhoch a Hľadaní pomocou jej prepínača nižšie. Pornhub napája aj Shorties, jedinú stránku, ktorá ich ponúka.
+Pornhub je skrytý. Znova ho zapnite v Nastavenia → Partnerské stránky, aby ste videli Shorties.
 """#,
         "hr": #"""
 \n%@ dostupno na iPhoneu
@@ -19125,6 +19173,8 @@ Prijavite se na stranici, vratite se ovamo i dodirnite „Gotovo”.
 Sesija nije otkrivena. Dovršite prijavu na stranici i pokušajte ponovno.
 Sesija je spremljena za %@.
 Favoriti, povijest, popisi za reprodukciju i pretplate nisu dostupni u inkognito načinu.
+Svaka omogućena stranica može se prikazati ili sakriti na Početnoj, u Prijedlozima i Pretrazi pomoću njezina prekidača ispod. Pornhub hrani i Shorties, jedinu stranicu koja ih nudi.
+Pornhub je skriven. Ponovno ga uključite u Postavke → Partnerske stranice da biste vidjeli Shorties.
 """#,
         "ro": #"""
 \n%@ disponibil pe iPhone
@@ -19866,6 +19916,8 @@ Autentifică-te pe site, întoarce-te aici și atinge „Gata”.
 Nu s-a detectat nicio sesiune. Finalizează autentificarea pe site și încearcă din nou.
 Sesiune salvată pentru %@.
 Favoritele, istoricul, listele de redare și abonamentele nu sunt disponibile în modul incognito.
+Fiecare site activat poate fi afișat sau ascuns în Acasă, Sugestii și Căutare cu întrerupătorul său de mai jos. Pornhub alimentează și Shorties, singurul site care le oferă.
+Pornhub este ascuns. Reactivează-l în Setări → Site-uri partenere pentru a vedea Shorties.
 """#,
         "hu": #"""
 \n%@ elérhető az iPhone-on
@@ -20607,6 +20659,8 @@ Jelentkezz be az oldalon, gyere vissza ide, és koppints a „Kész” gombra.
 Nem található munkamenet. Fejezd be a bejelentkezést az oldalon, és próbáld újra.
 Munkamenet mentve: %@.
 A kedvencek, az előzmények, a lejátszási listák és az előfizetések inkognitó módban nem érhetők el.
+Minden engedélyezett oldal az alábbi kapcsolóval jeleníthető meg vagy rejthető el a Kezdőoldalon, a Javaslatokban és a Keresésben. A Pornhub a Shorties-t is táplálja, ez az egyetlen oldal, amely kínálja őket.
+A Pornhub rejtve van. Kapcsold vissza a Beállítások → Partners oldalak menüben a Shorties megtekintéséhez.
 """#,
         "el": #"""
 \n%@ διαθέσιμο στο iPhone
@@ -21348,6 +21402,8 @@ Refresh Shorties
 Δεν εντοπίστηκε συνεδρία. Ολοκληρώστε τη σύνδεση στον ιστότοπο και δοκιμάστε ξανά.
 Η συνεδρία αποθηκεύτηκε για %@.
 Τα αγαπημένα, το ιστορικό, οι λίστες αναπαραγωγής και οι συνδρομές δεν είναι διαθέσιμα στη λειτουργία ανώνυμης περιήγησης.
+Κάθε ενεργοποιημένος ιστότοπος μπορεί να εμφανιστεί ή να κρυφτεί στην Αρχική, στις Προτάσεις και στην Αναζήτηση με τον διακόπτη του παρακάτω. Το Pornhub τροφοδοτεί επίσης τα Shorties, τον μόνο ιστότοπο που τα προσφέρει.
+Το Pornhub είναι κρυφό. Ενεργοποιήστε το ξανά στις Ρυθμίσεις → Συνεργαζόμενοι ιστότοποι για να δείτε τα Shorties.
 """#,
         "he": #"""
 \n%@ זמין ב-iPhone
@@ -22089,6 +22145,8 @@ Pornhub נשאר האתר הראשי ותמיד פעיל. הפעל אתרים נ
 לא זוהתה הפעלה. השלם את ההתחברות באתר ונסה שוב.
 ההפעלה נשמרה עבור %@.
 מועדפים, היסטוריה, רשימות השמעה ומנויים אינם זמינים במצב גלישה פרטית.
+כל אתר פעיל ניתן להציג או להסתיר בבית, בהצעות ובחיפוש באמצעות המתג שלו למטה. Pornhub מזין גם את Shorties, האתר היחיד שמציע אותם.
+Pornhub מוסתר. הפעילו אותו מחדש בהגדרות → אתרים שותפים כדי לראות Shorties.
 """#,
         "hi": #"""
 \n%@ iPhone पर उपलब्ध है
@@ -22830,6 +22888,8 @@ Pornhub मुख्य साइट रहती है और हमेशा 
 कोई सत्र नहीं मिला। साइट पर साइन-इन पूरा करें और फिर प्रयास करें।
 %@ के लिए सत्र सहेजा गया।
 इनकॉग्निटो मोड में पसंदीदा, इतिहास, प्लेलिस्ट और सदस्यताएँ उपलब्ध नहीं हैं।
+हर सक्रिय साइट को नीचे दिए उसके स्विच से होम, सुझाव और खोज में दिखाया या छिपाया जा सकता है। Pornhub Shorties को भी फ़ीड करता है, यही एकमात्र साइट है जो इन्हें देती है।
+Pornhub छिपा हुआ है। Shorties देखने के लिए इसे सेटिंग्स → साझेदार साइटें में फिर से चालू करें।
 """#,
         "th": #"""
 \n%@ พร้อมใช้งานบน iPhone
@@ -23571,6 +23631,8 @@ Pornhub ยังคงเป็นเว็บไซต์หลักและ
 ไม่พบเซสชัน ลงชื่อเข้าใช้บนเว็บไซต์ให้เสร็จแล้วลองอีกครั้ง
 บันทึกเซสชันสำหรับ %@ แล้ว
 รายการโปรด ประวัติ เพลย์ลิสต์ และการสมัครสมาชิกไม่พร้อมใช้งานในโหมดไม่ระบุตัวตน
+ทุกเว็บไซต์ที่เปิดใช้งานสามารถแสดงหรือซ่อนในหน้าแรก ข้อเสนอแนะ และการค้นหาได้ด้วยสวิตช์ด้านล่าง Pornhub ยังป้อน Shorties ด้วย ซึ่งเป็นเว็บไซต์เดียวที่ให้บริการนี้
+Pornhub ถูกซ่อนอยู่ เปิดใช้งานอีกครั้งในการตั้งค่า → เว็บไซต์พันธมิตรเพื่อดู Shorties
 """#,
         "vi": #"""
 \n%@ có sẵn trên iPhone
@@ -24312,6 +24374,8 @@ Xong
 Không phát hiện phiên. Hoàn tất đăng nhập trên trang rồi thử lại.
 Đã lưu phiên cho %@.
 Mục yêu thích, lịch sử, danh sách phát và đăng ký không khả dụng ở chế độ ẩn danh.
+Mỗi trang web đã bật có thể được hiển thị hoặc ẩn trong Trang chủ, Đề xuất và Tìm kiếm bằng công tắc bên dưới. Pornhub cũng cung cấp Shorties, trang web duy nhất có tính năng này.
+Pornhub đang bị ẩn. Hãy bật lại trong Cài đặt → Trang đối tác để xem Shorties.
 """#,
         "id": #"""
 \n%@ tersedia di iPhone
@@ -25053,6 +25117,8 @@ Masuk di situs, kembali ke sini, lalu ketuk «Selesai».
 Tidak ada sesi terdeteksi. Selesaikan login di situs lalu coba lagi.
 Sesi disimpan untuk %@.
 Favorit, riwayat, daftar putar, dan langganan tidak tersedia dalam mode incognito.
+Setiap situs yang diaktifkan dapat ditampilkan atau disembunyikan di Beranda, Saran, dan Pencarian dengan sakelarnya di bawah. Pornhub juga mengisi Shorties, satu-satunya situs yang menyediakannya.
+Pornhub disembunyikan. Aktifkan kembali di Pengaturan → Situs mitra untuk melihat Shorties.
 """#,
         "ms": #"""
 \n%@ tersedia pada iPhone
@@ -25794,6 +25860,8 @@ Log masuk di laman, kembali ke sini dan ketik «Selesai».
 Tiada sesi dikesan. Selesaikan log masuk di laman dan cuba lagi.
 Sesi disimpan untuk %@.
 Kegemaran, sejarah, senarai main dan langganan tidak tersedia dalam mod inkognito.
+Setiap laman yang diaktifkan boleh dipaparkan atau disembunyikan dalam Utama, Cadangan dan Carian dengan suisnya di bawah. Pornhub juga mengisi Shorties, satu-satunya laman yang menyediakannya.
+Pornhub disembunyikan. Aktifkan semula dalam Tetapan → Laman rakan untuk melihat Shorties.
 """#
     ]
 }

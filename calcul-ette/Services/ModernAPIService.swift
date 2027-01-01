@@ -700,8 +700,10 @@ final class ModernAPIService {
     func resolveStream(id: String, recordView: Bool = true) async -> StreamResolution {
         AccountSession.shared.ensureFreshCookies()
 
+        // V5.4.0 : la page est toujours lue sans envoyer la vue ; le ping d'historique
+        // n'est émis qu'une fois un flux réellement disponible (voir plus bas).
         // V41 : `recordView = false` pour les téléchargements hors ligne (aucune vue / aucun historique).
-        let page = await videoPage(id: id, recordView: recordView)
+        let page = await videoPage(id: id)
         guard let html = page.html else {
             return StreamResolution(candidates: [], source: "none", detail: "Page vidéo : \(page.detail).")
         }
@@ -797,10 +799,40 @@ final class ModernAPIService {
         AccountSession.shared.captureCurrentHTTPCookies()
 
         if let first = candidates.first {
+            // V5.4.0 : la vue ne compte dans l'historique du compte que si un flux est
+            // vraiment disponible (avant, une extraction en échec ajoutait quand même la
+            // vidéo à l'historique du compte, sans lecture réelle).
+            if recordView, let html = page.html {
+                triggerWatchHistoryPing(html: html, finalURL: page.finalURL)
+            }
             return StreamResolution(candidates: candidates, source: first.source, detail: first.detail)
         }
         problems.append("HLS: aucun flux")
         return StreamResolution(candidates: [], source: "none", detail: problems.joined(separator: " · "))
+    }
+
+    /// V5.4.0 : envoie le ping `vcServerUrl` (vue + historique du compte Pornhub).
+    /// Jamais en incognito ni sans compte connecté.
+    private func triggerWatchHistoryPing(html: String, finalURL: URL?) {
+        guard AccountSession.shared.isLoggedIn, !IncognitoManager.shared.isActive else { return }
+        if let vcRaw = firstCapture(pattern: "\"vcServerUrl\"\\s*:\\s*\"([^\"]+)\"", in: html) {
+            let vcPath = vcRaw.replacingOccurrences(of: "\\/", with: "/").replacingOccurrences(of: "&amp;", with: "&")
+            let originURL = finalURL ?? URL(string: base)!
+            if let pingURL = URL(string: vcPath, relativeTo: originURL)?.absoluteURL,
+               var pingReq = request(absoluteURL: pingURL.absoluteString) {
+                pingReq.setValue(originURL.absoluteString, forHTTPHeaderField: "Referer")
+                Task.detached { [weak self] in
+                    _ = try? await self?.dataWithResponse(with: pingReq)
+                    await MainActor.run {
+                        NotificationCenter.default.post(name: .didUpdateWatchHistory, object: nil)
+                    }
+                }
+            }
+        } else {
+            DispatchQueue.main.async {
+                NotificationCenter.default.post(name: .didUpdateWatchHistory, object: nil)
+            }
+        }
     }
 
     private func wb_ok(_ height: Int) -> Bool { height > 0 }
@@ -813,7 +845,7 @@ final class ModernAPIService {
         return 0
     }
 
-    private func videoPage(id: String, recordView: Bool = true) async -> (html: String?, finalURL: URL?, detail: String) {
+    private func videoPage(id: String) async -> (html: String?, finalURL: URL?, detail: String) {
         AccountSession.shared.ensureFreshCookies()
         guard var req = request(path: "/view_video.php", query: ["viewkey": id]) else {
             return (nil, nil, "URL invalide")
@@ -838,30 +870,8 @@ final class ModernAPIService {
             let (payload, http) = try await dataWithResponse(with: req)
             let html = String(data: payload, encoding: .utf8) ?? String(data: payload, encoding: .isoLatin1)
             AccountSession.shared.captureCurrentHTTPCookies()
-
-            // Trigger Pornhub's view-count/watch-history ping ONLY here when stream is actually launched
-            // V4.6.17 : jamais en mode incognito (double garde-fou).
-            if let html = html, recordView, AccountSession.shared.isLoggedIn, !IncognitoManager.shared.isActive {
-                if let vcRaw = firstCapture(pattern: "\"vcServerUrl\"\\s*:\\s*\"([^\"]+)\"", in: html) {
-                    let vcPath = vcRaw.replacingOccurrences(of: "\\/", with: "/").replacingOccurrences(of: "&amp;", with: "&")
-                    let originURL = http?.url ?? URL(string: base)!
-                    if let pingURL = URL(string: vcPath, relativeTo: originURL)?.absoluteURL,
-                       var pingReq = request(absoluteURL: pingURL.absoluteString) {
-                        pingReq.setValue(originURL.absoluteString, forHTTPHeaderField: "Referer")
-                        Task.detached { [weak self] in
-                            _ = try? await self?.dataWithResponse(with: pingReq)
-                            await MainActor.run {
-                                NotificationCenter.default.post(name: .didUpdateWatchHistory, object: nil)
-                            }
-                        }
-                    }
-                } else {
-                    DispatchQueue.main.async {
-                        NotificationCenter.default.post(name: .didUpdateWatchHistory, object: nil)
-                    }
-                }
-            }
-
+            // V5.4.0 : le ping d'historique est émis dans `resolveStream`, uniquement
+            // quand un flux est disponible (jamais sur une extraction en échec).
             return (html, http?.url, "HTTP 200")
         } catch {
             return (nil, nil, Self.shortError(error))

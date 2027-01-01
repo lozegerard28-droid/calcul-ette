@@ -179,6 +179,7 @@ final class HomeViewController: UIViewController {
         loadTrending()
         NotificationCenter.default.addObserver(self, selector: #selector(onAccentChanged), name: .didChangeAccentColor, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(onAppSettingsChanged), name: .didUpdateAppSettings, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(onPlatformSettingsChanged), name: .platformSettingsDidChange, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(onIncognitoStateChanged), name: IncognitoManager.didChange, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(onLocalDataChanged), name: .didUpdatePlaybackPositions, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(onLocalDataChanged), name: .didUpdateWatchHistory, object: nil)
@@ -273,6 +274,23 @@ final class HomeViewController: UIViewController {
     @objc private func onAppSettingsChanged() {
         updateColors()
         onIncognitoStateChanged()
+    }
+
+    /// V5.4.0 : sites affichés / masqués (Réglages → Sites partenaires) → l'Accueil
+    /// repart d'un flux neuf avec les seuls sites affichés. Une requête en cours est
+    /// ignorée (époque incrémentée).
+    @objc private func onPlatformSettingsChanged() {
+        guard isViewLoaded else { return }
+        loadEpoch += 1
+        isLoading = false
+        trendingSections = []
+        skeletonHome.setSkeletonAnimating(false)
+        skeletonHome.isHidden = true
+        if view.window != nil {
+            loadTrending()
+        } else {
+            collectionView?.reloadData()
+        }
     }
 
     @objc private func onAccentChanged() {
@@ -751,10 +769,10 @@ final class HomeViewController: UIViewController {
         Task { [weak self] in
             guard let self = self else { return }
             do {
-                // V5.0.0 : en multi-sites, l'accueil est un mix équitable de tous les
-                // sites activés (Pornhub + sites cochés). Sinon comportement historique.
+                // V5.4.0 : l'accueil est un mix équitable des sites affichés (Pornhub +
+                // sites cochés, sauf sites masqués dans les Réglages). Sinon comportement historique.
                 let sections: [TrendingSection]
-                if AppSettings.shared.multiSiteEnabled && !PlatformRegistry.shared.extraPlatforms.isEmpty {
+                if PlatformRegistry.shared.usesMixedFeeds {
                     sections = await self.mixedTrendingSections()
                 } else {
                     sections = try await ModernAPIService.shared.trendingSections()

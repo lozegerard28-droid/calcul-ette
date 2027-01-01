@@ -11,8 +11,15 @@ Ou via GitHub Actions : onglet **Actions → Build calcul'ette IPA → Run workf
 
 ## Version courante
 
-- Marketing : **5.3.0**
-- Build : **93**
+- Marketing : **5.4.0**
+- Build : **94**
+
+## Nouveautés 5.4.0
+
+- **Historique réparé** : une vidéo qui vient d'être lue reste toujours en tête de la liste. Les anciennes entrées sans date (versions précédentes) ne prennent plus la date du jour et ne passent plus devant la nouvelle lecture (cause du classement « au milieu »). Fusion local/compte stable, revoir une vidéo supprimée de l'historique la fait réapparaître (y compris ancien identifiant Pornhub), identifiants masqués conservés dans l'ordre.
+- **Historique du compte** : la vue n'est envoyée à Pornhub que lorsqu'un flux est réellement disponible ; une extraction en échec n'ajoute plus la vidéo à l'historique du compte.
+- **Sites partenaires** : un interrupteur devant chaque site connecté permet de l'afficher ou non dans l'Accueil, les Suggestions, la Recherche et les Shorties (Pornhub est le seul site à proposer des Shorties). Un site masqué reste activé pour le compte, l'historique et les favoris ; Pornhub peut être masqué dès qu'un autre site est affiché. L'Accueil, les Suggestions, la Recherche et les Shorties se rechargent immédiatement au changement.
+- **Correctifs** : flux de l'Accueil, des Suggestions et de la Recherche mis à jour dès qu'un site est activé ou masqué ; bouton « Se reconnecter » de l'historique aux couleurs d'accent ; traductions des nouveaux textes dans les 33 langues.
 
 ## Nouveautés 5.3.0
 

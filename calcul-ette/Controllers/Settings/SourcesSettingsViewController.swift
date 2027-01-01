@@ -85,12 +85,13 @@ final class SourcesSettingsViewController: UIViewController, UITableViewDataSour
             rows: [.masterToggle]
         )
 
-        // 2. Sites inclus
+        // 2. Sites affichés dans les flux (V5.4.0 : un interrupteur devant chaque site)
         var siteRows: [Row] = []
         for platform in PlatformRegistry.shared.allPlatforms {
             siteRows.append(.platformToggle(platform))
         }
-        let sitesSection = SectionModel(header: "Sites inclus", footer: nil, rows: siteRows)
+        let sitesFooter: String = Localizer.shared.translate("Chaque site affiché alimente l'accueil, les suggestions et la recherche. Pornhub alimente aussi les shorties, seul site qui en propose.")
+        let sitesSection = SectionModel(header: "Sites inclus", footer: sitesFooter, rows: siteRows)
 
         // 3. Connexions (uniquement les sites actifs : Pornhub + sites cochés)
         var built: [SectionModel] = [master, sitesSection]
@@ -196,9 +197,19 @@ final class SourcesSettingsViewController: UIViewController, UITableViewDataSour
         case .status(let platform):
             let cell = tableView.dequeueReusableCell(withIdentifier: SourceStatusCell.reuseID, for: indexPath) as! SourceStatusCell
             let restricted: Bool = platform == .pornhub && AccountSession.shared.isTemporarilyRestricted
+            // V5.4.0 : interrupteur devant chaque site pour l'afficher ou non dans l'Accueil,
+            // les Suggestions, la Recherche et les Shorties (Pornhub uniquement).
+            let visible = PlatformRegistry.shared.feedPlatforms.contains(platform)
+            let canToggle = platform == .pornhub ? PlatformRegistry.shared.canHidePornhubFromFeeds : true
             cell.configure(platform: platform,
                            status: Localizer.shared.translate(statusText(for: platform)),
-                           isWarning: restricted)
+                           isWarning: restricted,
+                           isVisibleInFeeds: visible,
+                           canToggleFeeds: canToggle) { [weak self] on in
+                AppSettings.shared.setPlatform(platform, visibleInFeeds: on)
+                ThemeManager.shared.haptic()
+                self?.reload()
+            }
             cell.selectionStyle = .none
             return cell
 
@@ -421,6 +432,9 @@ private final class SourceStatusCell: UITableViewCell {
     private let statusLabel = UILabel()
     private let textStack = UIStackView()
     private let rowStack = UIStackView()
+    /// V5.4.0 : affichage du site dans les flux (Accueil, Suggestions, Recherche, Shorties).
+    private let toggle = UISwitch()
+    private var onToggleFeeds: ((Bool) -> Void)?
 
     override init(style: UITableViewCell.CellStyle, reuseIdentifier: String?) {
         super.init(style: style, reuseIdentifier: reuseIdentifier)
@@ -448,6 +462,9 @@ private final class SourceStatusCell: UITableViewCell {
         rowStack.alignment = .center
         rowStack.addArrangedSubview(badgeView)
         rowStack.addArrangedSubview(textStack)
+        toggle.addTarget(self, action: #selector(toggleChanged), for: .valueChanged)
+        toggle.isHidden = true
+        rowStack.addArrangedSubview(toggle)
         contentView.addSubview(rowStack)
 
         NSLayoutConstraint.activate([
@@ -462,10 +479,34 @@ private final class SourceStatusCell: UITableViewCell {
 
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
-    func configure(platform: PlatformID, status: String, isWarning: Bool) {
+    override func prepareForReuse() {
+        super.prepareForReuse()
+        onToggleFeeds = nil
+    }
+
+    func configure(platform: PlatformID,
+                   status: String,
+                   isWarning: Bool,
+                   isVisibleInFeeds: Bool? = nil,
+                   canToggleFeeds: Bool = false,
+                   onToggleFeeds: ((Bool) -> Void)? = nil) {
         badgeView.configure(platform: platform)
         nameLabel.text = platform.displayName
         statusLabel.text = status
         statusLabel.textColor = isWarning ? .systemOrange : .secondaryLabel
+        if let visible = isVisibleInFeeds {
+            toggle.isHidden = false
+            toggle.isOn = visible
+            toggle.isEnabled = canToggleFeeds
+            toggle.onTintColor = ThemeManager.shared.accentColor
+            self.onToggleFeeds = onToggleFeeds
+        } else {
+            toggle.isHidden = true
+            self.onToggleFeeds = nil
+        }
+    }
+
+    @objc private func toggleChanged() {
+        onToggleFeeds?(toggle.isOn)
     }
 }

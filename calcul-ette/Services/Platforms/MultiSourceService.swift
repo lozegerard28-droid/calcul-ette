@@ -66,7 +66,8 @@ actor MultiSourceService {
     // MARK: - Recherche vidéos (mix de tous les sites activés)
 
     func searchVideos(query: String, filters: SearchFilters, page: Int) async -> MultiSourcePage<Video> {
-        let enabled = PlatformRegistry.shared.enabledPlatforms
+        // V5.4.0 : uniquement les sites affichés dans les flux (Réglages → Sites partenaires).
+        let enabled = PlatformRegistry.shared.feedPlatforms
         // V5.1.0 : filtre par plateforme — uniquement un site activé (sinon tous).
         let platforms: [PlatformID]
         if let chosen = filters.platform, enabled.contains(chosen) {
@@ -81,7 +82,8 @@ actor MultiSourceService {
     // MARK: - Recommandations (Accueil / Suggestions / Tendances)
 
     func recommendations(mode: ModernAPIService.RecommendationFeedMode, page: Int) async -> MultiSourcePage<Video> {
-        let platforms = PlatformRegistry.shared.enabledPlatforms
+        // V5.4.0 : uniquement les sites affichés dans les flux.
+        let platforms = PlatformRegistry.shared.feedPlatforms
         let key = "rec|\(mode.rawValue)"
         return await produceVideoPage(key: key, platforms: platforms, page: page, query: "", filters: SearchFilters(), mode: mode)
     }
@@ -150,13 +152,15 @@ actor MultiSourceService {
     // MARK: - Profils (mix de tous les sites qui gèrent les profils)
 
     func searchProfiles(query: String, kind: ProfileKind, page: Int) async -> MultiSourcePage<ProfileResult> {
-        let platforms = PlatformRegistry.shared.enabledPlatforms
+        // V5.4.0 : uniquement les sites affichés dans les flux.
+        let platforms = PlatformRegistry.shared.feedPlatforms
         let key = "profiles|\(query)|\(kind.rawValue)"
         return await produceProfilePage(key: key, platforms: platforms, page: page, query: query, kind: kind, popular: false)
     }
 
     func popularProfiles(kind: ProfileKind, page: Int) async -> MultiSourcePage<ProfileResult> {
-        let platforms = PlatformRegistry.shared.enabledPlatforms
+        // V5.4.0 : uniquement les sites affichés dans les flux.
+        let platforms = PlatformRegistry.shared.feedPlatforms
         let key = "popular|\(kind.rawValue)"
         return await produceProfilePage(key: key, platforms: platforms, page: page, query: "", kind: kind, popular: true)
     }
