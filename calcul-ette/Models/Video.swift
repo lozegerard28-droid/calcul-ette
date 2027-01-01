@@ -26,16 +26,36 @@ struct Video: Codable, Identifiable {
     /// V5.0.0 : plateforme d'origine. Pornhub par défaut (rétrocompatible avec les
     /// historiques, favoris et caches existants qui ne contiennent pas la clé).
     var platform: PlatformID
+    /// V5.2.0 : page du compte qui a publié la vidéo (site partenaire), si connue.
+    var uploaderPath: String?
 
     var id: String { video_id }
     var videoID: String { video_id }
     /// Identifiant unique global : deux sites peuvent avoir le même identifiant local.
     var globalID: String { "\(platform.rawValue):\(video_id)" }
+    /// V5.2.0 : nom du compte qui a publié la vidéo (stocké dans `pornstars` pour les sites partenaires).
+    var uploaderName: String? {
+        guard let n = pornstars?.first?.pornstar_name, !n.isEmpty else { return nil }
+        return n
+    }
+    /// V5.2.0 : lien public de la vidéo (utilisé par Partager et le coffre incognito).
+    var shareLink: String {
+        if let u = url, !u.isEmpty { return u }
+        switch platform {
+        case .pornhub: return "https://www.pornhub.com/view_video.php?viewkey=\(video_id)"
+        case .thisvid: return "https://thisvid.com/videos/\(video_id)/"
+        case .xvideos: return "https://www.xvideos.com/video.\(video_id)/"
+        case .xhamster: return "https://xhamster.com/videos/\(video_id)"
+        case .redtube: return "https://www.redtube.com/\(video_id)"
+        case .spankbang: return "https://spankbang.com/\(video_id)/video/"
+        case .eporner: return "https://www.eporner.com/video-\(video_id)/"
+        }
+    }
 
     init(video_id: String, title: String?, duration: String?, views: Int?, rating: Double?, ratings: Int?,
          publish_date: String?, thumb: String?, default_thumb: String?, thumbs: [Thumb]?, tags: [Tag]?,
          pornstars: [Pornstar]?, categories: [Category]?, url: String?, segment: String?,
-         platform: PlatformID = .pornhub) {
+         platform: PlatformID = .pornhub, uploaderPath: String? = nil) {
         self.video_id = video_id
         self.title = title
         self.duration = duration
@@ -52,11 +72,12 @@ struct Video: Codable, Identifiable {
         self.url = url
         self.segment = segment
         self.platform = platform
+        self.uploaderPath = uploaderPath
     }
 
     private enum CodingKeys: String, CodingKey {
         case video_id, title, duration, views, rating, ratings, publish_date
-        case thumb, default_thumb, thumbs, tags, pornstars, categories, url, segment, platform
+        case thumb, default_thumb, thumbs, tags, pornstars, categories, url, segment, platform, uploaderPath
     }
 
     init(from decoder: Decoder) throws {
@@ -81,6 +102,7 @@ struct Video: Codable, Identifiable {
         } catch {
             platform = .pornhub
         }
+        uploaderPath = try? c.decodeIfPresent(String.self, forKey: .uploaderPath)
     }
 
     func encode(to encoder: Encoder) throws {
@@ -101,6 +123,7 @@ struct Video: Codable, Identifiable {
         try c.encodeIfPresent(url, forKey: .url)
         try c.encodeIfPresent(segment, forKey: .segment)
         try c.encode(platform, forKey: .platform)
+        try c.encodeIfPresent(uploaderPath, forKey: .uploaderPath)
     }
 }
 
@@ -314,7 +337,8 @@ extension Video {
                               rating: Double? = nil,
                               thumb: String? = nil,
                               pageURL: String?,
-                              uploader: String? = nil) -> Video {
+                              uploader: String? = nil,
+                              uploaderPath: String? = nil) -> Video {
         let stars: [Pornstar]? = {
             guard let u = uploader, !u.isEmpty else { return nil }
             return [Pornstar(pornstar_name: u)]
@@ -322,6 +346,7 @@ extension Video {
         let thumbItems: [Thumb]? = thumb.map { [Thumb(size: "480x270", width: "480", height: "270", src: $0)] }
         return Video(video_id: id, title: title, duration: duration, views: views, rating: rating, ratings: nil,
                      publish_date: nil, thumb: thumb, default_thumb: thumb, thumbs: thumbItems, tags: nil,
-                     pornstars: stars, categories: nil, url: pageURL, segment: "straight", platform: platform)
+                     pornstars: stars, categories: nil, url: pageURL, segment: "straight", platform: platform,
+                     uploaderPath: uploaderPath)
     }
 }

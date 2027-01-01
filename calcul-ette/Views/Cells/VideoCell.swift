@@ -369,9 +369,10 @@ final class VideoCell: UICollectionViewCell {
         // V4.6.25 : le pastille noire « Hors ligne » (haut gauche de la miniature) n'est
         // jamais affichée en incognito : elle faisait un carré noir transparent par-dessus
         // les miniatures des résultats de recherche, alors que les téléchargements y sont privés.
-        offlineBadge.isHidden = IncognitoManager.shared.isActive || !OfflineDownloadManager.shared.isDownloaded(video.videoID)
+        let offlineKey = OfflineDownloadManager.shared.videoKey(for: video)
+        offlineBadge.isHidden = IncognitoManager.shared.isActive || !OfflineDownloadManager.shared.isDownloaded(offlineKey)
         if !offlineBadge.isHidden {
-            if let local = OfflineDownloadManager.shared.localThumbnail(for: video.videoID), urls.isEmpty {
+            if let local = OfflineDownloadManager.shared.localThumbnail(for: offlineKey), urls.isEmpty {
                 thumbnailView.image = local
                 thumbnailView.contentMode = .scaleAspectFill
             }

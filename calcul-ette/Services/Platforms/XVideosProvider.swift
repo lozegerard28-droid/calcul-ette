@@ -37,11 +37,51 @@ final class XVideosProvider: PlatformProvider {
     }
 
     func recommendations(mode: ModernAPIService.RecommendationFeedMode, page: Int) async throws -> PlatformPage<Video> {
-        let url = "\(base)/?p=\(max(1, page))"
-        let html = try await PlatformHTTPClient.shared.html(url, platform: .xvideos, headers: ["Referer": "\(base)/"])
-        let items = parseList(html: html, term: "")
-        let next = items.count >= 20 && page < 100 ? "\(base)/?p=\(page + 1)" : nil
-        return PlatformPage(items: items, hasMore: next != nil, nextURL: next)
+        let targetPage = max(1, page)
+        // V5.2.0 : un flux distinct par catégorie (Tendances ≠ Top du jour).
+        switch mode {
+        case .trending, .topRated:
+            // « Best of » du mois : pas de pagination côté XVideos.
+            if targetPage > 1 { return PlatformPage(items: [], hasMore: false, nextURL: nil) }
+            let html = try await PlatformHTTPClient.shared.html("\(base)/best", platform: .xvideos, headers: ["Referer": "\(base)/"])
+            let items = parseList(html: html, term: "")
+            return PlatformPage(items: items, hasMore: false, nextURL: nil)
+        case .recent:
+            let url = "\(base)/new/\(targetPage)"
+            let html = try await PlatformHTTPClient.shared.html(url, platform: .xvideos, headers: ["Referer": "\(base)/"])
+            let items = parseList(html: html, term: "")
+            let next: String? = items.isEmpty ? nil : "\(base)/new/\(targetPage + 1)"
+            return PlatformPage(items: items, hasMore: next != nil && targetPage < 100, nextURL: next)
+        default:
+            // Accueil (Pour toi / Top du jour / Populaires), paginé.
+            let url = "\(base)/?p=\(targetPage)"
+            let html = try await PlatformHTTPClient.shared.html(url, platform: .xvideos, headers: ["Referer": "\(base)/"])
+            let items = parseList(html: html, term: "")
+            let next: String? = items.count >= 20 && targetPage < 100 ? "\(base)/?p=\(targetPage + 1)" : nil
+            return PlatformPage(items: items, hasMore: next != nil, nextURL: next)
+        }
+    }
+
+    func videoDetail(id: String, platformURL: String?) async throws -> Video? {
+        let pageURL = platformURL ?? "\(base)/video.\(id)/"
+        let html = try await PlatformHTTPClient.shared.html(pageURL, platform: .xvideos, headers: ["Referer": "\(base)/"])
+        let uploaderRaw = PlatformHTML.firstCapture("\"uploader\"\\s*:\\s*\"((?:[^\"\\\\]|\\\\.)*)\"", in: html)
+        let uploader = uploaderRaw.map { PlatformHTML.decodeJSONString($0) }
+        let titleRaw = PlatformHTML.firstCapture("\"video_title\"\\s*:\\s*\"((?:[^\"\\\\]|\\\\.)*)\"", in: html)
+        let title = titleRaw.map { PlatformHTML.decodeJSONString($0) }
+        let uploaderURLRaw = PlatformHTML.firstCapture("\"uploader_url\"\\s*:\\s*\"((?:[^\"\\\\]|\\\\.)*)\"", in: html)
+            .map { PlatformHTML.decodeJSONString($0) }
+        let uploaderPath = uploaderURLRaw.map { raw -> String in
+            if raw.hasPrefix("http") { return raw }
+            return base + (raw.hasPrefix("/") ? raw : "/" + raw)
+        }
+        guard uploader != nil || title != nil else { return nil }
+        return Video.platformVideo(platform: .xvideos,
+                                   id: id,
+                                   title: title ?? "Vidéo",
+                                   pageURL: pageURL,
+                                   uploader: uploader,
+                                   uploaderPath: uploaderPath)
     }
 
     func fetchStreams(video: Video) async throws -> [StreamOption] {
@@ -108,13 +148,16 @@ final class XVideosProvider: PlatformProvider {
             let duration = PlatformHTML.normalizeDuration(durationRaw.map { PlatformHTML.stripTags($0) })
             let viewsRaw = PlatformHTML.firstCapture("<span[^>]*class=\"[^\"]*green[^\"]*\"[^>]*>([^<]+)</span>", in: window)
             let views = PlatformHTML.parseViews(viewsRaw.map { PlatformHTML.stripTags($0) })
+            let uploader = PlatformHTML.firstCapture("class=\"[^\"]*uploader-tag[^\"]*\"[^>]*>([\\s\\S]{0,160}?)</a>", in: window)
+                .map { PlatformHTML.stripTags($0) }
             out.append(Video.platformVideo(platform: .xvideos,
                                            id: vid,
                                            title: title.isEmpty ? "Vidéo" : title,
                                            duration: duration,
                                            views: views,
                                            thumb: thumbURL,
-                                           pageURL: base + path))
+                                           pageURL: base + path,
+                                           uploader: uploader))
         }
         return out
     }

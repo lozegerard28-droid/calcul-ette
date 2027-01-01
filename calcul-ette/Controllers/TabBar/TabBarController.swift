@@ -31,6 +31,8 @@ final class TabBarController: UITabBarController, UITabBarControllerDelegate {
     private var shortiesNav: UINavigationController?
     private var searchNav: UINavigationController?
     private var accountNav: UINavigationController?
+    /// V5.2.0 : onglet « Coffre » (liens chiffrés), présent uniquement en incognito.
+    private var vaultNav: UINavigationController?
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -220,6 +222,15 @@ final class TabBarController: UITabBarController, UITabBarControllerDelegate {
         self.searchNav = UINavigationController(rootViewController: search)
         self.searchNav!.navigationBar.prefersLargeTitles = false
 
+        // V5.2.0 : Coffre incognito (chiffré par mot de passe) — ajouté uniquement en incognito.
+        let vault = IncognitoVaultViewController()
+        vault.tabBarItem = UITabBarItem(title: "Coffre",
+                                        image: UIImage(systemName: "lock.shield"),
+                                        selectedImage: UIImage(systemName: "lock.shield.fill"))
+        self.vaultNav = UINavigationController(rootViewController: vault)
+        self.vaultNav!.navigationBar.prefersLargeTitles = false
+        self.vaultNav!.navigationBar.isHidden = true
+
         // 4. Compte (+ ⚙︎ Paramètres dans la barre de navigation)
         let account = AccountTabsViewController()
         account.screenTitle = "Compte"
@@ -268,6 +279,9 @@ final class TabBarController: UITabBarController, UITabBarControllerDelegate {
         }
         if let sh = shortiesNav { controllers.append(sh) }
         if let se = searchNav { controllers.append(se) }
+        // V5.2.0 : nouvel onglet Coffre, visible uniquement en mode incognito.
+        // (Avec le Compte masqué par défaut en incognito, on reste à 5 onglets maximum.)
+        if incognito, let v = vaultNav { controllers.append(v) }
         if !IncognitoManager.shared.shouldHideAccountTab, let a = accountNav {
             controllers.append(a)
         }
@@ -381,6 +395,8 @@ final class TabBarController: UITabBarController, UITabBarControllerDelegate {
                 search.scrollToTopIfPossible()
             } else if let account = root as? AccountTabsViewController {
                 account.scrollToTopIfPossible()
+            } else if let vault = root as? IncognitoVaultViewController {
+                vault.scrollToTopIfPossible()
             } else if let tableVC = root as? UITableViewController, tableVC.isViewLoaded {
                 let topY = -tableVC.tableView.adjustedContentInset.top
                 if tableVC.tableView.contentOffset.y > topY {

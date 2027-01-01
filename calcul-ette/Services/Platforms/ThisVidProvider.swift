@@ -51,17 +51,61 @@ final class ThisVidProvider: PlatformProvider {
     }
 
     func recommendations(mode: ModernAPIService.RecommendationFeedMode, page: Int) async throws -> PlatformPage<Video> {
+        let targetPage = max(1, page)
+        // V5.2.0 : flux distincts par catégorie (ThisVid : popularité, top noté, nouveautés).
         let path: String
         switch mode {
-        case .topRated: path = "top-rated"
-        case .recent, .forYou: path = "latest-updates"
-        default: path = "most-popular"
+        case .trending: path = "most-popular"
+        case .topDay, .topRated: path = "top-rated"
+        case .recent: path = "latest-updates"
+        case .forYou, .mostViewed: path = "most-popular"
         }
-        var url = "\(base)/\(path)/"
-        if page > 1 { url += "?page=\(page)" }
+        let url = kvsURL(path: path, page: targetPage)
         let html = try await PlatformHTTPClient.shared.html(url, platform: .thisvid, headers: ["Referer": "\(base)/"])
         let items = parseList(html: html)
-        return PlatformPage(items: items, hasMore: items.count >= 20 && page < 10, nextURL: nil)
+        let next: String? = items.isEmpty ? nil : kvsURL(path: path, page: targetPage + 1)
+        return PlatformPage(items: items, hasMore: next != nil && targetPage < 100, nextURL: next)
+    }
+
+    private func kvsURL(path: String, page: Int) -> String {
+        "\(base)/\(path)/" + (page > 1 ? "\(page)/" : "")
+    }
+
+    func videoDetail(id: String, platformURL: String?) async throws -> Video? {
+        let pageURL = platformURL ?? "\(base)/videos/\(id)/"
+        let html = try await PlatformHTTPClient.shared.html(pageURL, platform: .thisvid, headers: ["Referer": "\(base)/"])
+        var uploader: String? = nil
+        var uploaderPath: String? = nil
+        let added = PlatformHTML.matchRanges("Added\\s+by[\\s\\S]{0,400}?href=\"([^\"]*members/[^\"]+)\"[^>]*>([^<]+)</a>", in: html)
+        if let first = added.first, first.groups.count > 2 {
+            uploader = PlatformHTML.stripTags(first.groups[2])
+            uploaderPath = PlatformHTML.absoluteURL(first.groups[1], base: base)
+        }
+        if uploader == nil, let m = PlatformHTML.matchRanges("href=\"([^\"]*/members/[0-9]+/?)\"[^>]*>([^<]+)</a>", in: html).first, m.groups.count > 2 {
+            uploader = PlatformHTML.stripTags(m.groups[2])
+            uploaderPath = PlatformHTML.absoluteURL(m.groups[1], base: base)
+        }
+        let rawTitle = PlatformHTML.firstCapture("<meta[^>]+property=\"og:title\"[^>]+content=\"([^\"]+)\"", in: html)
+            ?? PlatformHTML.firstCapture("<h1[^>]*>([\\s\\S]{0,200}?)</h1>", in: html)
+        var title = rawTitle.map { PlatformHTML.stripTags($0) } ?? "Vidéo"
+        if title.hasSuffix("- ThisVid.com") { title = String(title.dropLast("- ThisVid.com".count)).trimmingCharacters(in: .whitespaces) }
+        guard uploader != nil || title != "Vidéo" else { return nil }
+        return Video.platformVideo(platform: .thisvid,
+                                   id: id,
+                                   title: title.isEmpty ? "Vidéo" : title,
+                                   pageURL: pageURL,
+                                   uploader: uploader,
+                                   uploaderPath: uploaderPath)
+    }
+
+    func profileVideos(profile: ProfileResult, page: Int) async throws -> PlatformPage<Video> {
+        let targetPage = max(1, page)
+        let basePath = profile.path.isEmpty ? "\(base)/members/\(platformQueryEncode(profile.name))" : profile.path
+        var url = basePath
+        if targetPage > 1 { url += (url.contains("?") ? "&" : "?") + "page=\(targetPage)" }
+        let html = try await PlatformHTTPClient.shared.html(url, platform: .thisvid, headers: ["Referer": "\(base)/"])
+        let items = parseList(html: html)
+        return PlatformPage(items: items, hasMore: items.count >= 20 && targetPage < 100, nextURL: nil)
     }
 
     func fetchStreams(video: Video) async throws -> [StreamOption] {

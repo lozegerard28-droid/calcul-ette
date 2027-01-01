@@ -629,6 +629,13 @@ final class OfflineDownloadManager: NSObject {
         case refused
     }
 
+    /// V5.2.0 : clé de stockage d'une vidéo. Pornhub garde son identifiant historique
+    /// (viewkey) pour retrouver les téléchargements existants ; les sites partenaires
+    /// sont préfixés par leur plateforme (`xvideos:123`) pour éviter toute collision.
+    func videoKey(for video: Video) -> String {
+        video.platform == .pornhub ? video.videoID : video.globalID
+    }
+
     /// Lance le téléchargement d'une vidéo. `streamURLs` permet de fournir directement des flux
     /// (ex. Shorties) ; sinon la page vidéo est résolue sans compter de vue ni d'historique.
     @discardableResult
@@ -636,7 +643,7 @@ final class OfflineDownloadManager: NSObject {
         // V4.6.18 : téléchargements refusés en incognito si activé dans les Réglages.
         if IncognitoManager.shared.isFeatureDisabled(.downloads) { return .refused }
         start()
-        let id = video.videoID
+        let id = videoKey(for: video)
         guard !id.isEmpty else { return .alreadyRunning }
         if let existing = entry(for: id) {
             if existing.state == .completed, isDownloaded(id) { return .alreadyDownloaded }
@@ -780,6 +787,18 @@ final class OfflineDownloadManager: NSObject {
             for u in provided {
                 let isHLS = u.path.lowercased().contains(".m3u8")
                 options.append((u, isHLS ? "hls" : "mp4", StreamQualityHint.height(from: u), "https://fr.pornhub.com/"))
+            }
+        } else if video.platform != .pornhub {
+            // V5.2.0 : téléchargement des vidéos des sites partenaires via leur provider
+            // (mp4 direct ou HLS, avec les en-têtes Referer/Origin requis).
+            let streams = await MultiSourceService.shared.fetchStreams(video: video)
+            let defaultReferer = video.url ?? (video.platform.baseURL + "/")
+            for s in streams {
+                var h = StreamQualityHint.height(fromDetail: s.quality)
+                if h == 0 { h = StreamQualityHint.height(from: s.url) }
+                var referer = s.headers["Referer"] ?? s.headers["referer"] ?? defaultReferer
+                if referer.isEmpty { referer = video.platform.baseURL + "/" }
+                options.append((s.url, s.kind == .hls ? "hls" : "mp4", h, referer))
             }
         } else {
             let res = await ModernAPIService.shared.resolveStream(id: video.videoID, recordView: false)
@@ -1146,15 +1165,19 @@ final class OfflineDownloadManager: NSObject {
     }
 
     private func saveThumbnail(for video: Video) {
-        let dest = thumbnailURL(for: video.videoID)
+        let key = videoKey(for: video)
+        let dest = thumbnailURL(for: key)
         guard !FileManager.default.fileExists(atPath: dest.path),
               let url = VideoCell.rankedThumbnailURLs(for: video).first else { return }
         var req = URLRequest(url: url)
         req.setValue(NativeMediaResourceLoader.defaultUserAgent, forHTTPHeaderField: "User-Agent")
+        if video.platform != .pornhub {
+            req.setValue(video.platform.baseURL + "/", forHTTPHeaderField: "Referer")
+        }
         URLSession.shared.dataTask(with: req) { data, _, _ in
             guard let data = data, UIImage(data: data) != nil else { return }
             MediaVault.writeSmallFile(data, to: dest)
-            DispatchQueue.main.async { [weak self] in self?.notify(video.videoID) }
+            DispatchQueue.main.async { [weak self] in self?.notify(key) }
         }.resume()
     }
 

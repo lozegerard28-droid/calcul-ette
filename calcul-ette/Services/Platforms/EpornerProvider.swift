@@ -75,7 +75,7 @@ final class EpornerProvider: PlatformProvider {
         case .mostViewed: order = "top-monthly"
         case .topRated: order = "top-rated"
         case .recent: order = "latest"
-        case .forYou: order = "top-weekly"
+        case .forYou: order = "most-popular"
         }
         var comps = URLComponents(string: apiBase)
         comps?.queryItems = [
@@ -123,6 +123,89 @@ final class EpornerProvider: PlatformProvider {
         }
         if options.isEmpty { throw PlatformError.noData }
         return options
+    }
+
+    func videoDetail(id: String, platformURL: String?) async throws -> Video? {
+        let pageURL = platformURL ?? "\(base)/video-\(id)/"
+        let html = try await PlatformHTTPClient.shared.html(pageURL, platform: .eporner, headers: ["Referer": "\(base)/"])
+        var uploader: String? = nil
+        var uploaderPath: String? = nil
+        var matches = PlatformHTML.matchRanges("class=\"mb-uploader[^\"]*\"[\\s\\S]{0,240}?href=\"([^\"]+)\"[^>]*>([^<]+)</a>", in: html)
+        if matches.isEmpty {
+            matches = PlatformHTML.matchRanges("href=\"(/channel/[^\"]+)\"[^>]*title=\"Uploader\"[^>]*>([^<]+)</a>", in: html)
+        }
+        if let m = matches.first, m.groups.count > 2 {
+            uploader = PlatformHTML.stripTags(m.groups[2])
+            uploaderPath = PlatformHTML.absoluteURL(m.groups[1], base: base)
+        }
+        let rawTitle = PlatformHTML.firstCapture("<meta[^>]+property=\"og:title\"[^>]+content=\"([^\"]+)\"", in: html)
+            ?? PlatformHTML.firstCapture("<h1[^>]*>([\\s\\S]{0,240}?)</h1>", in: html)
+        var title = rawTitle.map { PlatformHTML.stripTags($0) } ?? "Vidéo"
+        if let r = title.range(of: " - Eporner") { title = String(title[..<r.lowerBound]).trimmingCharacters(in: .whitespaces) }
+        guard uploader != nil || title != "Vidéo" else { return nil }
+        return Video.platformVideo(platform: .eporner,
+                                   id: id,
+                                   title: title.isEmpty ? "Vidéo" : title,
+                                   pageURL: pageURL,
+                                   uploader: uploader,
+                                   uploaderPath: uploaderPath)
+    }
+
+    func profileVideos(profile: ProfileResult, page: Int) async throws -> PlatformPage<Video> {
+        let targetPage = max(1, page)
+        var basePath = profile.path.isEmpty ? "\(base)/channel/\(platformQueryEncode(profile.name.lowercased()))/" : profile.path
+        if basePath.hasPrefix("/") { basePath = base + basePath }
+        while basePath.hasSuffix("/") { basePath.removeLast() }
+        let url = basePath + "/" + (targetPage > 1 ? "\(targetPage)/" : "")
+        let html = try await PlatformHTTPClient.shared.html(url, platform: .eporner, headers: ["Referer": "\(base)/"])
+        let items = parseChannelHTML(html: html, uploader: profile.name, uploaderPath: basePath + "/")
+        let next: String? = items.count >= 20 ? basePath + "/\(targetPage + 1)/" : nil
+        return PlatformPage(items: items, hasMore: next != nil && targetPage < 100, nextURL: nil)
+    }
+
+    /// V5.2.0 : cartes HTML des pages chaîne Eporner (`/channel/<nom>/`).
+    private func parseChannelHTML(html: String, uploader: String, uploaderPath: String?) -> [Video] {
+        let matches = PlatformHTML.matchRanges("href=\"(/video-([A-Za-z0-9]+)/[^\"]*)\"", in: html)
+        guard !matches.isEmpty else { return [] }
+        let ns = html as NSString
+        let length = ns.length
+        var seen = Set<String>()
+        var out: [Video] = []
+        for (idx, match) in matches.enumerated() {
+            let start = match.range.location
+            let nextStart = idx + 1 < matches.count ? matches[idx + 1].range.location : length
+            let end = min(min(length, start + 3500), nextStart)
+            guard end > start else { continue }
+            let window = ns.substring(with: NSRange(location: start, length: end - start))
+            let id = match.groups.count > 2 ? match.groups[2] : ""
+            guard !id.isEmpty, seen.insert(id).inserted else { continue }
+            let titleRaw = PlatformHTML.firstCapture("<img[^>]+alt=\"([^\"]+)\"", in: window)
+                ?? PlatformHTML.firstCapture("<p class=\"mbtit\">[\\s\\S]{0,300}?<a[^>]*>([\\s\\S]{0,200}?)</a>", in: window)
+                ?? "Vidéo"
+            let title = PlatformHTML.stripTags(titleRaw)
+            let thumb = PlatformHTML.firstCapture("<img[^>]+(?:data-src|src)=\"(https?://[^\"]+)\"", in: window)
+                .flatMap { PlatformHTML.absoluteURL($0, base: base) }
+            let durationRaw = PlatformHTML.firstCapture("class=\"[^\"]*mbtime[^\"]*\"[^>]*>([^<]+)", in: window)
+            let duration = PlatformHTML.normalizeDuration(durationRaw.map { PlatformHTML.stripTags($0) })
+            let viewsRaw = PlatformHTML.firstCapture("class=\"[^\"]*mbvie[^\"]*\"[^>]*>([^<]+)", in: window)
+            let views = PlatformHTML.parseViews(viewsRaw.map { PlatformHTML.stripTags($0) })
+            var rating: Double? = nil
+            if let r = PlatformHTML.firstCapture("class=\"[^\"]*mbrate[^\"]*\"[^>]*>([0-9.]+)", in: window) {
+                rating = Double(r)
+            }
+            let pageURL = (PlatformHTML.absoluteURL(match.groups.count > 1 ? match.groups[1] : nil, base: base)) ?? "\(base)/video-\(id)/"
+            out.append(Video.platformVideo(platform: .eporner,
+                                           id: id,
+                                           title: title.isEmpty ? "Vidéo" : title,
+                                           duration: duration,
+                                           views: views,
+                                           rating: rating,
+                                           thumb: thumb,
+                                           pageURL: pageURL,
+                                           uploader: uploader,
+                                           uploaderPath: uploaderPath))
+        }
+        return out
     }
 
     func loginNative(identifier: String, password: String) async -> PlatformLoginResult {

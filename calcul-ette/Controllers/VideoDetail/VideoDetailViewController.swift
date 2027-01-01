@@ -67,6 +67,8 @@ final class VideoDetailViewController: UIViewController {
     private let bookmarkButton = UIButton(type: .system)
     private let shareButton = UIButton(type: .system)
     private let downloadButton = UIButton(type: .system)
+    /// V5.2.0 : ajout du lien de la vidéo au coffre incognito chiffré (visible en incognito).
+    private let vaultButton = UIButton(type: .system)
     /// V41 : petit bouton « Reprendre du début » affiché à côté de « Reprendre à … »
     private let restartButton = UIButton(type: .system)
     private let playRow = UIStackView()
@@ -130,6 +132,7 @@ final class VideoDetailViewController: UIViewController {
         view.backgroundColor = ThemeManager.shared.backgroundColor
         applySurfaceColors()
         applyIncognitoGrayStates()
+        updateVaultButton()
         refreshButtons()
         updateUploaderCard()
         rebuildStarChips(with: currentVideo)
@@ -335,6 +338,9 @@ final class VideoDetailViewController: UIViewController {
         configureModeSwitchButton()
         bodyStack.addArrangedSubview(modeSwitchButton)
         bodyStack.setCustomSpacing(10, after: modeSwitchButton)
+        configureVaultButton()
+        bodyStack.addArrangedSubview(vaultButton)
+        bodyStack.setCustomSpacing(10, after: vaultButton)
         bodyStack.addArrangedSubview(actionsStack)
         bodyStack.setCustomSpacing(20, after: actionsStack)
         bodyStack.addArrangedSubview(castHeaderLabel)
@@ -438,6 +444,48 @@ final class VideoDetailViewController: UIViewController {
         modeSwitchButton.heightAnchor.constraint(greaterThanOrEqualToConstant: 46).isActive = true
         modeSwitchButton.addTarget(self, action: #selector(onModeSwitchTap), for: .touchUpInside)
         applyModeSwitchStyle()
+    }
+
+    // MARK: - V5.2.0 : coffre incognito chiffré
+
+    private func configureVaultButton() {
+        vaultButton.translatesAutoresizingMaskIntoConstraints = false
+        vaultButton.heightAnchor.constraint(greaterThanOrEqualToConstant: 46).isActive = true
+        var cfg = UIButton.Configuration.tinted()
+        cfg.title = "Ajouter au coffre incognito"
+        cfg.image = UIImage(systemName: "lock.shield.fill")
+        cfg.imagePadding = 8
+        cfg.cornerStyle = .medium
+        cfg.baseBackgroundColor = ThemeManager.shared.accentColor
+        cfg.baseForegroundColor = ThemeManager.shared.accentColor
+        cfg.titleLineBreakMode = .byTruncatingTail
+        vaultButton.configuration = cfg
+        vaultButton.addTarget(self, action: #selector(onVaultTap), for: .touchUpInside)
+        updateVaultButton()
+    }
+
+    /// Le coffre est une fonction exclusivement incognito : le bouton n'apparaît
+    /// jamais en mode normal.
+    private func updateVaultButton() {
+        let incognito = IncognitoManager.shared.isActive
+        vaultButton.isHidden = !incognito
+        vaultButton.isEnabled = incognito
+        var cfg = vaultButton.configuration
+        let accent = ThemeManager.shared.accentColor
+        cfg?.baseBackgroundColor = accent
+        cfg?.baseForegroundColor = accent
+        vaultButton.configuration = cfg
+    }
+
+    @objc private func onVaultTap() {
+        ThemeManager.shared.haptic()
+        guard IncognitoManager.shared.isActive else { return }
+        let link = currentVideo.shareLink
+        IncognitoVaultPrompt.addLink(link, from: self) { [weak self] added in
+            guard let self = self, added else { return }
+            ThemeManager.shared.notificationHaptic(.success)
+            self.showToast("Lien ajouté au coffre incognito")
+        }
     }
 
     /// Style du bouton de bascule : carte bordée à l'accent (violet en incognito),
@@ -587,7 +635,23 @@ final class VideoDetailViewController: UIViewController {
     // MARK: - Content
 
     private func fill(with v: Video) {
-        TitleTranslator.shared.apply((v.title?.isEmpty == false ? v.title : video.title) ?? "Vidéo", to: titleLabel)
+        // V5.2.0 : le titre du détail ne remplace jamais le titre de la liste par « Vidéo ».
+        let candidateTitle = [detailedVideo?.title, video.title]
+            .compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .first { !$0.isEmpty && $0 != "Vidéo" } ?? "Vidéo"
+        TitleTranslator.shared.apply(candidateTitle, to: titleLabel)
+        // V5.2.0 : compte qui a publié la vidéo sur un site partenaire.
+        if currentVideo.platform != .pornhub, uploaderProfile == nil, let name = currentVideo.uploaderName {
+            uploaderProfile = ProfileResult(id: currentVideo.uploaderPath ?? name,
+                                            name: name,
+                                            kind: .channels,
+                                            avatarURL: nil,
+                                            videoCountText: nil,
+                                            viewsText: "Compte · \(currentVideo.platform.displayName)",
+                                            path: currentVideo.uploaderPath ?? "",
+                                            platform: currentVideo.platform)
+        }
+        updateVaultButton()
         let showPlatform = AppSettings.shared.multiSiteEnabled || currentVideo.platform != .pornhub
         platformRow.isHidden = !showPlatform
         platformBadge.configure(platform: currentVideo.platform)
@@ -957,7 +1021,19 @@ final class VideoDetailViewController: UIViewController {
                 let detail = try? await PlatformRegistry.shared.provider(for: v.platform).videoDetail(id: v.videoID, platformURL: v.url)
                 await MainActor.run { [weak self] in
                     guard let self = self else { return }
-                    if let detail = detail { self.detailedVideo = detail }
+                    if let detail = detail {
+                        self.detailedVideo = detail
+                        if let name = detail.uploaderName, !name.isEmpty {
+                            self.uploaderProfile = ProfileResult(id: detail.uploaderPath ?? name,
+                                                                 name: name,
+                                                                 kind: .channels,
+                                                                 avatarURL: nil,
+                                                                 videoCountText: nil,
+                                                                 viewsText: "Compte · \(v.platform.displayName)",
+                                                                 path: detail.uploaderPath ?? "",
+                                                                 platform: v.platform)
+                        }
+                    }
                     self.fill(with: self.currentVideo)
                 }
             }
@@ -1121,7 +1197,8 @@ final class VideoDetailViewController: UIViewController {
         let v = currentVideo
 
         // V41 : vidéo téléchargée → lecture hors ligne immédiate (aucun réseau)
-        if let local = OfflineDownloadManager.shared.localPlaybackURL(for: v.videoID), v.platform == .pornhub {
+        // V5.2.0 : vaut aussi pour les vidéos des sites partenaires.
+        if let local = OfflineDownloadManager.shared.localPlaybackURL(for: OfflineDownloadManager.shared.videoKey(for: v)) {
             UserBookmarks.shared.recordWatchedVideo(v)
             let controller = NativeVideoPlayerViewController(offlineURL: local)
             controller.videoID = v.globalID
@@ -1329,10 +1406,10 @@ final class VideoDetailViewController: UIViewController {
 
     private func refreshPlayAndDownloadState() {
         let v = currentVideo
-        let id = v.videoID
+        let id = OfflineDownloadManager.shared.videoKey(for: v)
         let accent = ThemeManager.shared.accentColor
         let mgr = OfflineDownloadManager.shared
-        let offline = v.platform == .pornhub && mgr.isDownloaded(id)
+        let offline = mgr.isDownloaded(id)
         let resume = AppSettings.shared.autoResumePlayback ? PlaybackPositionStore.shared.resumePosition(for: v.globalID) : nil
 
         // Bouton Lire
@@ -1440,9 +1517,9 @@ final class VideoDetailViewController: UIViewController {
         downloadButton.configuration = cfg
         downloadButton.menu = menuActions.isEmpty ? nil : UIMenu(children: menuActions)
         downloadButton.showsMenuAsPrimaryAction = false
-        // V5.0.0 : le téléchargement hors ligne est réservé à Pornhub.
-        downloadButton.isHidden = v.platform != .pornhub
-        downloadButton.isEnabled = v.platform == .pornhub
+        // V5.2.0 : téléchargement hors ligne disponible pour tous les sites.
+        downloadButton.isHidden = false
+        downloadButton.isEnabled = true
     }
 
     private func cancelAction(_ id: String) -> UIAction {
@@ -1454,7 +1531,7 @@ final class VideoDetailViewController: UIViewController {
 
     @objc private func onDownloadTap() {
         ThemeManager.shared.haptic()
-        let id = currentVideo.videoID
+        let id = OfflineDownloadManager.shared.videoKey(for: currentVideo)
         let mgr = OfflineDownloadManager.shared
         guard let e = mgr.entry(for: id) else {
             startDownload(quality: nil)
@@ -1515,7 +1592,8 @@ final class VideoDetailViewController: UIViewController {
     }
 
     @objc private func onOfflineChanged(_ note: Notification) {
-        if let id = note.object as? String, id != currentVideo.videoID { return }
+        let key = OfflineDownloadManager.shared.videoKey(for: currentVideo)
+        if let id = note.object as? String, id != currentVideo.videoID, id != key { return }
         refreshPlayAndDownloadState()
     }
 

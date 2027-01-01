@@ -40,16 +40,63 @@ final class XHamsterProvider: PlatformProvider {
 
     func recommendations(mode: ModernAPIService.RecommendationFeedMode, page: Int) async throws -> PlatformPage<Video> {
         let targetPage = max(1, page)
-        let url: String
+        // V5.2.0 : un flux réellement distinct par catégorie (vérifiés : /best/daily,
+        // /best/weekly, /best/monthly, /best, /newest et l'accueil paginé).
+        let sectionPath: String
         switch mode {
-        case .recent, .forYou:
-            url = "\(base)/?page=\(targetPage)"
-        default:
-            url = "\(base)/best?page=\(targetPage)"
+        case .trending: sectionPath = "best/weekly"
+        case .topDay: sectionPath = "best/daily"
+        case .mostViewed: sectionPath = "best/monthly"
+        case .topRated: sectionPath = "best"
+        case .recent: sectionPath = "newest"
+        case .forYou: sectionPath = ""
         }
+        func makeURL(_ p: Int) -> String {
+            sectionPath.isEmpty ? "\(base)/?page=\(p)" : "\(base)/\(sectionPath)?page=\(p)"
+        }
+        let url = makeURL(targetPage)
         let html = try await PlatformHTTPClient.shared.html(url, platform: .xhamster, headers: ["Referer": "\(base)/"])
         let items = parseThumbProps(html: html, page: targetPage, ignorePagingQuery: true)
-        let next = items.isEmpty ? nil : "\(base)/best?page=\(targetPage + 1)"
+        let next: String? = items.isEmpty ? nil : makeURL(targetPage + 1)
+        return PlatformPage(items: items, hasMore: next != nil && targetPage < 100, nextURL: next)
+    }
+
+    func videoDetail(id: String, platformURL: String?) async throws -> Video? {
+        let pageURL = platformURL ?? "\(base)/videos/\(id)"
+        let html = try await PlatformHTTPClient.shared.html(pageURL, platform: .xhamster, headers: ["Referer": "\(base)/"])
+        var uploader: String? = nil
+        var uploaderPath: String? = nil
+        if let block = PlatformHTML.firstCapture("\"author\"\\s*:\\s*(\\{[^{}]*\\})", in: html) {
+            uploader = PlatformHTML.firstCapture("\"name\"\\s*:\\s*\"([^\"]+)\"", in: block).map { PlatformHTML.decodeJSONString($0) }
+            uploaderPath = PlatformHTML.firstCapture("\"pageURL\"\\s*:\\s*\"([^\"]+)\"", in: block).map { PlatformHTML.decodeJSONString($0) }
+        }
+        let ogTitle = PlatformHTML.firstCapture("<meta[^>]+property=\"og:title\"[^>]+content=\"([^\"]+)\"", in: html)
+            ?? PlatformHTML.firstCapture("<h1[^>]*>([\\s\\S]{0,200}?)</h1>", in: html)
+        let title = ogTitle.map { PlatformHTML.stripTags($0) } ?? "Vidéo"
+        guard uploader != nil || title != "Vidéo" else { return nil }
+        return Video.platformVideo(platform: .xhamster,
+                                   id: id,
+                                   title: title.isEmpty ? "Vidéo" : title,
+                                   pageURL: pageURL,
+                                   uploader: uploader,
+                                   uploaderPath: uploaderPath)
+    }
+
+    func profileVideos(profile: ProfileResult, page: Int) async throws -> PlatformPage<Video> {
+        let targetPage = max(1, page)
+        let basePath = profile.path.isEmpty ? "\(base)/creators/\(platformQueryEncode(profile.name))" : profile.path
+        var url = basePath
+        if targetPage > 1 { url += (url.contains("?") ? "&" : "?") + "page=\(targetPage)" }
+        let html = try await PlatformHTTPClient.shared.html(url, platform: .xhamster, headers: ["Referer": "\(base)/"])
+        var items = parseThumbProps(html: html, page: targetPage, ignorePagingQuery: true)
+        if items.isEmpty, targetPage == 1, !basePath.contains("/creators/"), !basePath.contains("/channels/") {
+            let slug = profile.name.lowercased().replacingOccurrences(of: " ", with: "-")
+            let alt = "\(base)/creators/\(platformQueryEncode(slug))"
+            if let altHTML = try? await PlatformHTTPClient.shared.html(alt, platform: .xhamster, headers: ["Referer": "\(base)/"]) {
+                items = parseThumbProps(html: altHTML, page: targetPage, ignorePagingQuery: true)
+            }
+        }
+        let next: String? = items.isEmpty ? nil : (basePath + (basePath.contains("?") ? "&" : "?") + "page=\(targetPage + 1)")
         return PlatformPage(items: items, hasMore: next != nil && targetPage < 100, nextURL: next)
     }
 

@@ -11,10 +11,10 @@ Ou via GitHub Actions : onglet **Actions → Build calcul'ette IPA → Run workf
 
 ## Version courante
 
-- Marketing : **5.1.0**
-- Build : **91**
+- Marketing : **5.2.0**
+- Build : **92**
 
-## Nouveautés 5.1.0
+## Nouveautés 5.2.0
 
 - **Logos réels des sites** : les badges de plateforme affichent le vrai logo de chaque site (Pornhub, ThisVid, xVideos, xHamster, RedTube, SpankBang, Eporner), intégré directement dans l'IPA (aucun chargement réseau).
 - **Accueil** : le bandeau « Les plus vus » (doublon exact de « Top du jour ») est retiré ; l'Accueil affiche Tendances, Top du jour, Les mieux notées et Nouveautés du jour.

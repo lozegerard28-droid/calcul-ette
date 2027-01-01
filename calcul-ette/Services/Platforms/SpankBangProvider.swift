@@ -42,15 +42,55 @@ final class SpankBangProvider: PlatformProvider {
 
     func recommendations(mode: ModernAPIService.RecommendationFeedMode, page: Int) async throws -> PlatformPage<Video> {
         let targetPage = max(1, page)
+        // V5.2.0 : sections distinctes (Tendances ≠ Top du jour) : /trending_videos/,
+        // /popular/, /new_videos/ (toutes vérifiées avec 64 cartes par page).
         let section: String
         switch mode {
-        case .recent, .forYou: section = "new"
-        default: section = "trending_videos"
+        case .trending, .forYou: section = "trending_videos"
+        case .topDay, .topRated, .mostViewed: section = "popular"
+        case .recent: section = "new_videos"
         }
         let url = "\(base)/\(section)/\(targetPage == 1 ? "" : "\(targetPage)/")"
         let html = try await PlatformHTTPClient.shared.html(url, platform: .spankbang, headers: ["Referer": "\(base)/"])
         let items = parseList(html: html)
         let next: String? = items.isEmpty ? nil : "\(base)/\(section)/\(targetPage + 1)/"
+        return PlatformPage(items: items, hasMore: next != nil && targetPage < 100, nextURL: next)
+    }
+
+    func videoDetail(id: String, platformURL: String?) async throws -> Video? {
+        let defURL = "\(base)/\(id)/video/"
+        let pageURL = platformURL ?? defURL
+        let html = try await PlatformHTTPClient.shared.html(pageURL, platform: .spankbang, headers: ["Referer": "\(base)/"])
+        var uploader: String? = nil
+        var uploaderPath: String? = nil
+        if let path = PlatformHTML.firstCapture("href=\"(/profile/[^\"?#]+)\"", in: html) {
+            uploaderPath = PlatformHTML.absoluteURL(path, base: base)
+            let slug = (path as NSString).lastPathComponent
+            let display = PlatformHTML.firstCapture("href=\"\(NSRegularExpression.escapedPattern(for: path))\"[^>]*>\\s*([^<>\\s][^<]{0,40}?)\\s*</a>", in: html)
+                .map { PlatformHTML.stripTags($0) }
+            uploader = (display?.isEmpty == false) ? display : slug
+        }
+        let rawTitle = PlatformHTML.firstCapture("<h1[^>]*>([\\s\\S]{0,240}?)</h1>", in: html)
+            ?? PlatformHTML.firstCapture("<meta[^>]+property=\"og:title\"[^>]+content=\"([^\"]+)\"", in: html)
+        var title = rawTitle.map { PlatformHTML.stripTags($0) } ?? "Vidéo"
+        if let r = title.range(of: " @ SpankBang") { title = String(title[..<r.lowerBound]) }
+        guard uploader != nil || title != "Vidéo" else { return nil }
+        return Video.platformVideo(platform: .spankbang,
+                                   id: id,
+                                   title: title.isEmpty ? "Vidéo" : title,
+                                   pageURL: pageURL,
+                                   uploader: uploader,
+                                   uploaderPath: uploaderPath)
+    }
+
+    func profileVideos(profile: ProfileResult, page: Int) async throws -> PlatformPage<Video> {
+        let targetPage = max(1, page)
+        let basePath = profile.path.isEmpty ? "\(base)/profile/\(platformQueryEncode(profile.name))" : profile.path
+        let pageURL = basePath.hasPrefix("http") ? basePath : base + (basePath.hasPrefix("/") ? basePath : "/" + basePath)
+        let url = pageURL + (pageURL.contains("?") ? "&" : "?") + "page=\(targetPage)"
+        let html = try await PlatformHTTPClient.shared.html(url, platform: .spankbang, headers: ["Referer": "\(base)/"])
+        let items = parseList(html: html)
+        let next: String? = items.isEmpty ? nil : pageURL + (pageURL.contains("?") ? "&" : "?") + "page=\(targetPage + 1)"
         return PlatformPage(items: items, hasMore: next != nil && targetPage < 100, nextURL: next)
     }
 

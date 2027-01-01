@@ -1,0 +1,426 @@
+//
+//  IncognitoVault.swift
+//  calcul'ette
+//
+//  V5.2.0 : coffre incognito chiffré par mot de passe.
+//
+//  Principe :
+//    • Le coffre n'existe qu'en mode incognito et ne contient QUE des liens de vidéos.
+//    • Le mot de passe (6 caractères minimum, n'importe lesquels) n'est JAMAIS stocké.
+//      Une clé AES-256 est dérivée du mot de passe par PBKDF2-HMAC-SHA256
+//      (310 000 tours + sel aléatoire de 32 octets), puis les liens sont chiffrés
+//      en AES-256-GCM (CryptoKit, chiffrement authentifié).
+//    • Sur disque : uniquement un fichier opaque (sel + texte chiffré), exclu des
+//      sauvegardes iCloud, sans aucun titre, miniature ni métadonnée.
+//    • La clé dérivée et la liste en clair ne vivent qu'en mémoire, uniquement
+//      quand le coffre est déverrouillé, et sont effacées au verrouillage
+//      (sortie de l'incognito, mise en arrière-plan, verrouillage de l'app,
+//      nouvelle ouverture de l'app).
+//    • Aucun mélange avec le mode normal : ni UserDefaults, ni favoris, ni
+//      historique, ni compte.
+//
+
+import Foundation
+import UIKit
+import CryptoKit
+import CommonCrypto
+import Security
+
+extension Notification.Name {
+    /// Émis quand le coffre change d'état (configuré, déverrouillé, lien ajouté…).
+    static let incognitoVaultDidChange = Notification.Name("incognitoVaultDidChange_V52")
+}
+
+final class IncognitoVaultManager: NSObject {
+
+    static let shared = IncognitoVaultManager()
+
+    /// Longueur minimale du mot de passe (aucune autre contrainte : chiffres, lettres,
+    /// majuscules, minuscules, caractères spéciaux… peu importe).
+    static let minimumPasswordLength = 6
+
+    private static let defaultIterations = 310_000
+    private static let algorithmLabel = "PBKDF2-HMAC-SHA256+AES-256-GCM"
+
+    enum VaultError: LocalizedError {
+        case passwordTooShort
+        case alreadyConfigured
+        case notConfigured
+        case locked
+        case wrongPassword
+        case cryptoFailure
+        case storageFailure
+
+        var errorDescription: String? {
+            switch self {
+            case .passwordTooShort: return "Le mot de passe doit contenir au moins 6 caractères."
+            case .alreadyConfigured: return "Le coffre existe déjà."
+            case .notConfigured: return "Aucun coffre n'est encore configuré."
+            case .locked: return "Le coffre est verrouillé."
+            case .wrongPassword: return "Mot de passe incorrect."
+            case .cryptoFailure: return "Chiffrement impossible."
+            case .storageFailure: return "Enregistrement chiffré impossible."
+            }
+        }
+    }
+
+    private struct StoredBlob: Codable {
+        let version: Int
+        let algorithm: String
+        let iterations: Int
+        let salt: String
+        let sealed: String
+    }
+
+    private struct Payload: Codable {
+        var links: [String]
+    }
+
+    /// Vrai uniquement quand le coffre a été déverrouillé avec le bon mot de passe
+    /// pendant la session incognito en cours. Jamais persisté.
+    private(set) var isUnlocked = false
+
+    /// Liens en clair : uniquement en mémoire, uniquement coffre déverrouillé.
+    private(set) var links: [String] = []
+
+    private var key: SymmetricKey?
+    private var salt = Data()
+    private var iterations = 0
+
+    private override init() {
+        super.init()
+        let nc = NotificationCenter.default
+        nc.addObserver(self,
+                       selector: #selector(onShouldLock),
+                       name: UIApplication.didEnterBackgroundNotification,
+                       object: nil)
+        nc.addObserver(self,
+                       selector: #selector(onShouldLock),
+                       name: .didEngageAppLock,
+                       object: nil)
+    }
+
+    deinit {
+        NotificationCenter.default.removeObserver(self)
+    }
+
+    // MARK: - État
+
+    /// Un coffre existe sur le disque (quel que soit son état verrouillé/déverrouillé).
+    var isConfigured: Bool {
+        FileManager.default.fileExists(atPath: fileURL.path)
+    }
+
+    // MARK: - Configuration / déverrouillage / verrouillage
+
+    /// Crée le coffre (premier usage) avec le mot de passe choisi et le déverrouille.
+    func configure(password: String) throws {
+        guard !isConfigured else { throw VaultError.alreadyConfigured }
+        guard password.count >= Self.minimumPasswordLength else { throw VaultError.passwordTooShort }
+        let newSalt = Self.randomBytes(32)
+        let rounds = Self.defaultIterations
+        guard let derived = Self.deriveKey(password: password, salt: newSalt, iterations: rounds) else {
+            throw VaultError.cryptoFailure
+        }
+        let sealed = try Self.seal(Payload(links: []), key: derived)
+        let blob = StoredBlob(version: 1,
+                              algorithm: Self.algorithmLabel,
+                              iterations: rounds,
+                              salt: newSalt.base64EncodedString(),
+                              sealed: sealed.base64EncodedString())
+        try save(blob)
+        key = derived
+        salt = newSalt
+        iterations = rounds
+        links = []
+        isUnlocked = true
+        notifyChange()
+    }
+
+    /// Vérifie le mot de passe en déchiffrant le coffre (AES-GCM authentifie le texte).
+    func unlock(password: String) throws {
+        guard isConfigured else { throw VaultError.notConfigured }
+        let blob = try loadBlob()
+        guard let saltData = Data(base64Encoded: blob.salt),
+              let sealedData = Data(base64Encoded: blob.sealed) else {
+            throw VaultError.storageFailure
+        }
+        guard let derived = Self.deriveKey(password: password, salt: saltData, iterations: blob.iterations) else {
+            throw VaultError.cryptoFailure
+        }
+        guard let box = try? AES.GCM.SealedBox(combined: sealedData),
+              let plain = try? AES.GCM.open(box, using: derived),
+              let payload = try? JSONDecoder().decode(Payload.self, from: plain) else {
+            throw VaultError.wrongPassword
+        }
+        key = derived
+        salt = saltData
+        iterations = blob.iterations
+        links = payload.links
+        isUnlocked = true
+        notifyChange()
+    }
+
+    /// Efface clé et liens de la mémoire. Appelé à chaque bascule incognito, à la mise
+    /// en arrière-plan, au verrouillage de l'app et à chaque lancement.
+    func lock() {
+        let wasUnlocked = isUnlocked
+        key = nil
+        salt = Data()
+        iterations = 0
+        links = []
+        isUnlocked = false
+        if wasUnlocked { notifyChange() }
+    }
+
+    @objc private func onShouldLock() {
+        if Thread.isMainThread {
+            lock()
+        } else {
+            DispatchQueue.main.async { [weak self] in self?.lock() }
+        }
+    }
+
+    // MARK: - Liens (coffre déverrouillé uniquement)
+
+    /// Ajoute un lien (sans doublon). Refuse si le coffre est verrouillé.
+    func add(link raw: String) throws {
+        guard isUnlocked, let k = key else { throw VaultError.locked }
+        let link = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !link.isEmpty else { return }
+        guard !links.contains(link) else { return }
+        var updated = links
+        updated.append(link)
+        try persist(links: updated, key: k)
+        links = updated
+        notifyChange()
+    }
+
+    func remove(at index: Int) throws {
+        guard isUnlocked, let k = key else { throw VaultError.locked }
+        guard index >= 0, index < links.count else { return }
+        var updated = links
+        updated.remove(at: index)
+        try persist(links: updated, key: k)
+        links = updated
+        notifyChange()
+    }
+
+    /// Supprime définitivement le coffre (fichier chiffré) et verrouille.
+    func destroy() {
+        try? FileManager.default.removeItem(at: fileURL)
+        key = nil
+        salt = Data()
+        iterations = 0
+        links = []
+        isUnlocked = false
+        notifyChange()
+    }
+
+    // MARK: - Chiffrement
+
+    private func persist(links: [String], key: SymmetricKey) throws {
+        let sealed = try Self.seal(Payload(links: links), key: key)
+        let blob = StoredBlob(version: 1,
+                              algorithm: Self.algorithmLabel,
+                              iterations: iterations,
+                              salt: salt.base64EncodedString(),
+                              sealed: sealed.base64EncodedString())
+        try save(blob)
+    }
+
+    private static func seal(_ payload: Payload, key: SymmetricKey) throws -> Data {
+        guard let plain = try? JSONEncoder().encode(payload),
+              let box = try? AES.GCM.seal(plain, using: key),
+              let combined = box.combined else {
+            throw VaultError.cryptoFailure
+        }
+        return combined
+    }
+
+    private static func randomBytes(_ count: Int) -> Data {
+        var bytes = [UInt8](repeating: 0, count: count)
+        if SecRandomCopyBytes(kSecRandomDefault, count, &bytes) != errSecSuccess {
+            for i in 0..<count { bytes[i] = UInt8.random(in: 0...255) }
+        }
+        return Data(bytes)
+    }
+
+    /// PBKDF2-HMAC-SHA256 (CommonCrypto, accéléré matériellement).
+    private static func deriveKey(password: String, salt: Data, iterations: Int) -> SymmetricKey? {
+        let rounds = UInt32(max(100_000, min(iterations, 5_000_000)))
+        var derived = [UInt8](repeating: 0, count: 32)
+        let status: Int32 = password.withCString { cPassword in
+            salt.withUnsafeBytes { saltBuf in
+                CCKeyDerivationPBKDF(CCPBKDFAlgorithm(kCCPBKDF2),
+                                     cPassword,
+                                     strlen(cPassword),
+                                     saltBuf.bindMemory(to: UInt8.self).baseAddress,
+                                     salt.count,
+                                     CCPseudoRandomAlgorithm(kCCPRFHmacAlgSHA256),
+                                     rounds,
+                                     &derived,
+                                     derived.count)
+            }
+        }
+        guard status == 0 else { return nil }
+        return SymmetricKey(data: Data(derived))
+    }
+
+    // MARK: - Stockage opaque (aucune métadonnée en clair)
+
+    private var directoryURL: URL {
+        let fm = FileManager.default
+        let support = (try? fm.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true))
+            ?? URL(fileURLWithPath: NSTemporaryDirectory())
+        let dir = support.appendingPathComponent("Vault_V52", isDirectory: true)
+        try? fm.createDirectory(at: dir, withIntermediateDirectories: true)
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        try? dir.setResourceValues(values)
+        return dir
+    }
+
+    private var fileURL: URL {
+        directoryURL.appendingPathComponent("v52_9c41f2.vault")
+    }
+
+    private func save(_ blob: StoredBlob) throws {
+        do {
+            let data = try JSONEncoder().encode(blob)
+            try data.write(to: fileURL, options: [.atomic, .completeFileProtection])
+        } catch {
+            throw VaultError.storageFailure
+        }
+    }
+
+    private func loadBlob() throws -> StoredBlob {
+        guard isConfigured else { throw VaultError.notConfigured }
+        guard let data = try? Data(contentsOf: fileURL),
+              let blob = try? JSONDecoder().decode(StoredBlob.self, from: data) else {
+            throw VaultError.storageFailure
+        }
+        return blob
+    }
+
+    private func notifyChange() {
+        let post = { NotificationCenter.default.post(name: .incognitoVaultDidChange, object: nil) }
+        if Thread.isMainThread { post() } else { DispatchQueue.main.async(execute: post) }
+    }
+}
+
+// MARK: - Invite d'ajout depuis une fiche vidéo (alertes natives)
+
+enum IncognitoVaultPrompt {
+
+    /// Ajoute `link` au coffre depuis la fiche vidéo en incognito. Crée le coffre
+    /// (mot de passe + confirmation) au premier usage, sinon demande le mot de passe.
+    static func addLink(_ link: String,
+                        from presenter: UIViewController,
+                        completion: ((Bool) -> Void)? = nil) {
+        guard IncognitoManager.shared.isActive else {
+            completion?(false)
+            return
+        }
+        let manager = IncognitoVaultManager.shared
+        let visible = presenter.view.window != nil ? presenter : IncognitoManager.topPresenter()
+        guard let host = visible, host.presentedViewController == nil else {
+            completion?(false)
+            return
+        }
+        if manager.isUnlocked {
+            do {
+                try manager.add(link: link)
+                completion?(true)
+            } catch {
+                showError(error.localizedDescription, from: host, completion: completion)
+            }
+            return
+        }
+        if manager.isConfigured {
+            promptUnlock(link: link, from: host, completion: completion)
+        } else {
+            promptCreate(link: link, from: host, completion: completion)
+        }
+    }
+
+    private static func promptCreate(link: String, from host: UIViewController, completion: ((Bool) -> Void)?) {
+        let alert = UIAlertController(
+            title: "Créer le coffre incognito",
+            message: "Choisissez un mot de passe de 6 caractères minimum (chiffres, lettres, majuscules, minuscules, caractères spéciaux… peu importe). Il n'est jamais enregistré : sans lui, les liens chiffrés sont illisibles.",
+            preferredStyle: .alert
+        )
+        alert.addTextField { tf in
+            tf.placeholder = "Mot de passe (6 caractères minimum)"
+            tf.isSecureTextEntry = true
+            tf.autocapitalizationType = .none
+            tf.autocorrectionType = .no
+            tf.textContentType = .oneTimeCode
+        }
+        alert.addTextField { tf in
+            tf.placeholder = "Confirmer le mot de passe"
+            tf.isSecureTextEntry = true
+            tf.autocapitalizationType = .none
+            tf.autocorrectionType = .no
+            tf.textContentType = .oneTimeCode
+        }
+        alert.addAction(UIAlertAction(title: "Annuler", style: .cancel) { _ in completion?(false) })
+        alert.addAction(UIAlertAction(title: "Créer et ajouter", style: .default) { [weak host, weak alert] _ in
+            let pw = alert?.textFields?.first?.text ?? ""
+            let confirm = alert?.textFields?.last?.text ?? ""
+            guard let host = host else { completion?(false); return }
+            guard pw.count >= IncognitoVaultManager.minimumPasswordLength else {
+                showError("Le mot de passe doit contenir au moins 6 caractères.", from: host, completion: completion)
+                return
+            }
+            guard pw == confirm else {
+                showError("Les deux mots de passe ne sont pas identiques.", from: host, completion: completion)
+                return
+            }
+            do {
+                try IncognitoVaultManager.shared.configure(password: pw)
+                try IncognitoVaultManager.shared.add(link: link)
+                completion?(true)
+            } catch {
+                showError(error.localizedDescription, from: host, completion: completion)
+            }
+        })
+        host.present(alert, animated: true)
+    }
+
+    private static func promptUnlock(link: String, from host: UIViewController, completion: ((Bool) -> Void)?) {
+        let alert = UIAlertController(
+            title: "Déverrouiller le coffre",
+            message: "Entrez le mot de passe du coffre pour y ajouter ce lien.",
+            preferredStyle: .alert
+        )
+        alert.addTextField { tf in
+            tf.placeholder = "Mot de passe"
+            tf.isSecureTextEntry = true
+            tf.autocapitalizationType = .none
+            tf.autocorrectionType = .no
+            tf.textContentType = .oneTimeCode
+        }
+        alert.addAction(UIAlertAction(title: "Annuler", style: .cancel) { _ in completion?(false) })
+        alert.addAction(UIAlertAction(title: "Déverrouiller", style: .default) { [weak host, weak alert] _ in
+            let pw = alert?.textFields?.first?.text ?? ""
+            guard let host = host else { completion?(false); return }
+            do {
+                try IncognitoVaultManager.shared.unlock(password: pw)
+                try IncognitoVaultManager.shared.add(link: link)
+                completion?(true)
+            } catch IncognitoVaultManager.VaultError.wrongPassword {
+                showError("Mot de passe incorrect.", from: host, completion: completion)
+            } catch {
+                showError(error.localizedDescription, from: host, completion: completion)
+            }
+        })
+        host.present(alert, animated: true)
+    }
+
+    private static func showError(_ message: String, from host: UIViewController, completion: ((Bool) -> Void)?) {
+        let alert = UIAlertController(title: "Coffre incognito", message: message, preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: "OK", style: .default) { _ in completion?(false) })
+        host.present(alert, animated: true)
+    }
+}

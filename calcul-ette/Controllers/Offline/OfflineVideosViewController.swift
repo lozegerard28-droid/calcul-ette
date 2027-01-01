@@ -277,7 +277,7 @@ final class OfflineVideosViewController: UIViewController {
         ThemeManager.shared.haptic(.medium)
         UserBookmarks.shared.recordWatchedVideo(e.video)
         let player = NativeVideoPlayerViewController(offlineURL: url)
-        player.videoID = e.id
+        player.videoID = e.video.globalID
         player.allowResume = !fromBeginning
         player.onFailure = { [weak self] msg in
             self?.showRetry(e, message: "Lecture impossible. \(msg ?? "")")

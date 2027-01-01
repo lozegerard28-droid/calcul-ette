@@ -222,8 +222,8 @@ final class HomeViewController: UIViewController {
         let history = UserBookmarks.shared.getWatchedVideos()
         let byID = Dictionary(history.map { ($0.globalID, $0) }, uniquingKeysWith: { a, _ in a })
         let offline = OfflineDownloadManager.shared.completedEntries
-        // V5.0.0 : les téléchargements locaux sont des vidéos Pornhub (id global « pornhub:… »).
-        let offlineByID = Dictionary(offline.map { ("pornhub:" + $0.id, $0.video) }, uniquingKeysWith: { a, _ in a })
+        // V5.2.0 : téléchargements locaux de tous les sites (clé = identifiant global).
+        let offlineByID = Dictionary(offline.map { ($0.video.globalID, $0.video) }, uniquingKeysWith: { a, _ in a })
         // V4.6.19 : en incognito, aucune rangée issue de l'historique local (discrétion).
         if !IncognitoManager.shared.isActive {
             let continueVideos = PlaybackPositionStore.shared.inProgressIDs()

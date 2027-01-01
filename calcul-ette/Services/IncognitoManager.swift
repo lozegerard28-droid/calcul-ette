@@ -169,6 +169,9 @@ final class IncognitoManager {
         // transition animée façon saut dans le multitâche (sélecteur d'apps).
         let window = Self.keyWindow()
         let oldSnapshot = window?.snapshotView(afterScreenUpdates: false)
+        // V5.2.0 : le coffre chiffré est toujours verrouillé à l'entrée et à la sortie
+        // du mode incognito (clé et liens effacés de la mémoire).
+        IncognitoVaultManager.shared.lock()
         isActive = on
         sessionEpoch += 1
         if on {

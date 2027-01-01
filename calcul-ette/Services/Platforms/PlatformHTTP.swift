@@ -43,6 +43,15 @@ enum PlatformHTML {
         return s
     }
 
+    /// Décode une chaîne JSON échappée (guillemets exclus) : `\/`, `\uXXXX`, guillemets…
+    static func decodeJSONString(_ raw: String) -> String {
+        if let data = ("\"" + raw + "\"").data(using: .utf8),
+           let decoded = try? JSONDecoder().decode(String.self, from: data) {
+            return decoded
+        }
+        return raw.replacingOccurrences(of: "\\/", with: "/")
+    }
+
     static func stripTags(_ raw: String) -> String {
         decodeEntities(raw.replacingOccurrences(of: "<[^>]+>", with: " ", options: .regularExpression))
             .replacingOccurrences(of: "\\s+", with: " ", options: .regularExpression)
