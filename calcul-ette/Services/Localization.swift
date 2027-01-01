@@ -1374,6 +1374,8 @@ Mot de passe (6 caractères minimum)
 Aucun coffre n'est encore configuré.
 Le mot de passe doit contenir au moins 6 caractères.
 Vidéos chiffrées · AES-256-GCM · mot de passe requis
+Code d'accès : un code erroné ouvre toujours la Calculatrice leurre, sans blocage ; dans cette calculatrice, tapez le code puis « = » pour ouvrir l'application.
+Pornhub est de nouveau affiché dans l'Accueil, les Suggestions, la Recherche et les Shorties.
 """#
 
     static let values: [String: String] = [
@@ -2152,6 +2154,8 @@ Password (6 characters minimum)
 No vault is set up yet.
 The password must contain at least 6 characters.
 Encrypted videos · AES-256-GCM · password required
+Access code: a wrong code always opens the decoy calculator, with no lockout; in that calculator, type the code then = to open the app.
+Pornhub is shown again in Home, Suggestions, Search and Shorties.
 """#,
         "de": #"""
 \n%@ verfügbar auf dem iPhone
@@ -2928,6 +2932,8 @@ Passwort (mindestens 6 Zeichen)
 Es ist noch kein Tresor eingerichtet.
 Das Passwort muss mindestens 6 Zeichen enthalten.
 Verschlüsselte Videos · AES-256-GCM · Passwort erforderlich
+Zugangscode: Ein falscher Code öffnet immer den Köder-Rechner, ohne Sperre; tippe in diesem Rechner den Code und dann =, um die App zu öffnen.
+Pornhub wird wieder in Start, Vorschlägen, Suche und Shorties angezeigt.
 """#,
         "es": #"""
 \n%@ disponible en el iPhone
@@ -3704,6 +3710,8 @@ Contraseña (6 caracteres mínimo)
 Aún no hay ninguna caja fuerte configurada.
 La contraseña debe tener al menos 6 caracteres.
 Vídeos cifrados · AES-256-GCM · contraseña requerida
+Código de acceso: un código incorrecto abre siempre la calculadora señuelo, sin bloqueo; en esa calculadora, escribe el código y luego = para abrir la aplicación.
+Pornhub se vuelve a mostrar en Inicio, Sugerencias, Búsqueda y Shorties.
 """#,
         "it": #"""
 \n%@ disponibile su iPhone
@@ -4480,6 +4488,8 @@ Password (minimo 6 caratteri)
 Nessuna cassaforte ancora configurata.
 La password deve contenere almeno 6 caratteri.
 Video cifrati · AES-256-GCM · password richiesta
+Codice di accesso: un codice errato apre sempre la calcolatrice esca, senza blocco; in quella calcolatrice, digita il codice e poi = per aprire l'app.
+Pornhub viene mostrato di nuovo in Home, Suggerimenti, Ricerca e Shorties.
 """#,
         "pt": #"""
 \n%@ disponível no iPhone
@@ -5256,6 +5266,8 @@ Senha (6 caracteres no mínimo)
 Nenhum cofre configurado ainda.
 A senha deve conter pelo menos 6 caracteres.
 Vídeos criptografados · AES-256-GCM · senha necessária
+Código de acesso: um código errado abre sempre a calculadora isca, sem bloqueio; nessa calculadora, digite o código e depois = para abrir o app.
+O Pornhub volta a aparecer em Início, Sugestões, Pesquisa e Shorties.
 """#,
         "nl": #"""
 \n%@ beschikbaar op de iPhone
@@ -6032,6 +6044,8 @@ Wachtwoord (minimaal 6 tekens)
 Er is nog geen kluis ingesteld.
 Het wachtwoord moet minstens 6 tekens bevatten.
 Versleutelde video's · AES-256-GCM · wachtwoord vereist
+Toegangscode: een foute code opent altijd de lokrekenmachine, zonder blokkering; typ in die rekenmachine de code en dan = om de app te openen.
+Pornhub wordt weer getoond in Start, Suggesties, Zoeken en Shorties.
 """#,
         "pl": #"""
 \n%@ dostępny na iPhonie
@@ -6808,6 +6822,8 @@ Hasło (minimum 6 znaków)
 Nie skonfigurowano jeszcze sejfu.
 Hasło musi mieć co najmniej 6 znaków.
 Zaszyfrowane filmy · AES-256-GCM · wymagane hasło
+Kod dostępu: błędny kod zawsze otwiera kalkulator-wabik, bez blokady; w tym kalkulatorze wpisz kod, a potem =, aby otworzyć aplikację.
+Pornhub jest znów wyświetlany na Stronie głównej, w Propozycjach, Wyszukiwaniu i Shorties.
 """#,
         "ru": #"""
 \n%@ доступен на iPhone
@@ -7584,6 +7600,8 @@ Pornhub скрыт. Снова включите его в Настройки →
 Сейф ещё не настроен.
 Пароль должен содержать не менее 6 символов.
 Зашифрованные видео · AES-256-GCM · требуется пароль
+Код доступа: неверный код всегда открывает калькулятор-приманку, без блокировки; в этом калькуляторе введите код и затем =, чтобы открыть приложение.
+Pornhub снова отображается в Главной, Рекомендациях, Поиске и Shorties.
 """#,
         "uk": #"""
 \n%@ доступний на iPhone
@@ -8360,6 +8378,8 @@ Pornhub приховано. Увімкніть його знову в Налаш
 Сейф ще не налаштовано.
 Пароль має містити щонайменше 6 символів.
 Зашифровані відео · AES-256-GCM · потрібен пароль
+Код доступу: неправильний код завжди відкриває калькулятор-приманку, без блокування; у цьому калькуляторі введіть код, а потім =, щоб відкрити застосунок.
+Pornhub знову відображається в Головній, Рекомендаціях, Пошуку та Shorties.
 """#,
         "tr": #"""
 \n%@ iPhone'da mevcut
@@ -9136,6 +9156,8 @@ Kilidi aç
 Henüz bir kasa kurulmadı.
 Şifre en az 6 karakter içermelidir.
 Şifreli videolar · AES-256-GCM · şifre gerekli
+Erişim kodu: yanlış kod her zaman tuzak hesap makinesini açar, kilit yok; bu hesap makinesinde kodu yazıp sonra = ile uygulamayı açın.
+Pornhub Ana Sayfa, Öneriler, Arama ve Shorties bölümlerinde yeniden gösteriliyor.
 """#,
         "ar": #"""
 \n%@ متاح على iPhone
@@ -9912,6 +9934,8 @@ Pornhub مخفي. أعد تفعيله من الإعدادات → المواقع
 لا يوجد خزنة مهيّأة بعد.
 يجب أن تحتوي كلمة المرور على 6 أحرف على الأقل.
 فيديوهات مشفّرة · AES-256-GCM · كلمة المرور مطلوبة
+رمز الدخول: الرمز الخاطئ يفتح دائمًا الآلة الحاسبة الوهمية دون حظر؛ في هذه الآلة الحاسبة اكتب الرمز ثم = لفتح التطبيق.
+يظهر Pornhub مرة أخرى في الرئيسية والاقتراحات والبحث وShorties.
 """#,
         "zh": #"""
 \n%@ 在 iPhone 上可用
@@ -10688,6 +10712,8 @@ Pornhub 已隐藏。请在设置 → 合作网站中重新启用它，以查看 
 尚未设置保险箱。
 密码必须至少包含 6 个字符。
 加密视频 · AES-256-GCM · 需要密码
+访问密码：输入错误密码时始终打开伪装计算器，不会锁定；在该计算器中输入密码然后按 = 即可打开应用。
+Pornhub 重新显示在首页、推荐、搜索和 Shorties 中。
 """#,
         "ja": #"""
 \n%@ は iPhone で利用可能です
@@ -11464,6 +11490,8 @@ Pornhub は非表示です。Shorties を見るには設定 → パートナー�
 保管庫はまだ設定されていません。
 パスワードは 6 文字以上で入力してください。
 暗号化された動画 · AES-256-GCM · パスワードが必要
+アクセスコード：間違ったコードは常に偽の電卓を開き、ロックはありません。その電卓でコードを入力してから = を押すとアプリが開きます。
+Pornhub がホーム、おすすめ、検索、Shorties に再び表示されます。
 """#,
         "ko": #"""
 \niPhone에서 %@ 사용 가능
@@ -12240,6 +12268,8 @@ Pornhub가 숨겨져 있습니다. Shorties를 보려면 설정 → 제휴 사�
 아직 설정된 금고가 없습니다.
 비밀번호는 6자 이상이어야 합니다.
 암호화된 동영상 · AES-256-GCM · 비밀번호 필요
+접근 코드: 잘못된 코드는 항상 위장 계산기를 열며 잠금이 없습니다. 그 계산기에서 코드를 입력한 뒤 = 를 누르면 앱이 열립니다.
+Pornhub가 홈, 추천, 검색, Shorties에 다시 표시됩니다.
 """#,
         "zh-Hant": #"""
 \n%@ 可在 iPhone 上使用
@@ -13016,6 +13046,8 @@ Pornhub 已隱藏。請在設定 → 合作網站中重新啟用它，以查看 
 尚未設定保險箱。
 密碼必須包含至少 6 個字元。
 加密影片 · AES-256-GCM · 需要密碼
+存取密碼：輸入錯誤密碼時一律開啟偽裝計算機，不會鎖定；在該計算機中輸入密碼後按 = 即可開啟應用程式。
+Pornhub 重新顯示於首頁、推薦、搜尋與 Shorties。
 """#,
         "pt-PT": #"""
 \n%@ disponível no iPhone
@@ -13792,6 +13824,8 @@ Palavra-passe (mínimo 6 caracteres)
 Ainda não há nenhum cofre configurado.
 A palavra-passe deve ter pelo menos 6 caracteres.
 Vídeos cifrados · AES-256-GCM · palavra-passe necessária
+Código de acesso: um código errado abre sempre a calculadora isco, sem bloqueio; nessa calculadora, escreva o código e depois = para abrir a aplicação.
+O Pornhub volta a ser apresentado em Início, Sugestões, Pesquisa e Shorties.
 """#,
         "ca": #"""
 \n%@ disponible a l'iPhone
@@ -14568,6 +14602,8 @@ Contrasenya (mínim 6 caràcters)
 Encara no hi ha cap caixa forta configurada.
 La contrasenya ha de tenir com a mínim 6 caràcters.
 Vídeos xifrats · AES-256-GCM · cal una contrasenya
+Codi d'accés: un codi incorrecte obre sempre la calculadora esquer, sense bloqueig; en aquesta calculadora, escriu el codi i després = per obrir l'aplicació.
+Pornhub torna a aparèixer a Inici, Suggeriments, Cerca i Shorties.
 """#,
         "sv": #"""
 \n%@ tillgängligt på iPhone
@@ -15344,6 +15380,8 @@ Lösenord (minst 6 tecken)
 Ingen säkerhetsbox är inställd än.
 Lösenordet måste innehålla minst 6 tecken.
 Krypterade videor · AES-256-GCM · lösenord krävs
+Åtkomstkod: en felaktig kod öppnar alltid lockräknaren, utan låsning; i den räknaren skriver du koden och sedan = för att öppna appen.
+Pornhub visas igen i Hem, Förslag, Sök och Shorties.
 """#,
         "da": #"""
 \n%@ tilgængelig på iPhone
@@ -16120,6 +16158,8 @@ Adgangskode (mindst 6 tegn)
 Der er endnu ikke opsat nogen boks.
 Adgangskoden skal indeholde mindst 6 tegn.
 Krypterede videoer · AES-256-GCM · adgangskode påkrævet
+Adgangskode: en forkert kode åbner altid lokke-lommeregneren, uden låsning; i den lommeregner skal du skrive koden og derefter = for at åbne appen.
+Pornhub vises igen i Hjem, Forslag, Søgning og Shorties.
 """#,
         "nb": #"""
 \n%@ tilgjengelig på iPhone
@@ -16896,6 +16936,8 @@ Passord (minst 6 tegn)
 Det er ikke satt opp noe hvelv ennå.
 Passordet må inneholde minst 6 tegn.
 Krypterte videoer · AES-256-GCM · passord kreves
+Tilgangskode: en feil kode åpner alltid lokke-kalkulatoren, uten låsing; i den kalkulatoren skriver du koden og deretter = for å åpne appen.
+Pornhub vises igjen i Hjem, Forslag, Søk og Shorties.
 """#,
         "fi": #"""
 \n%@ saatavilla iPhonessa
@@ -17672,6 +17714,8 @@ Salasana (vähintään 6 merkkiä)
 Holvia ei ole vielä määritetty.
 Salasanassa on oltava vähintään 6 merkkiä.
 Salatut videot · AES-256-GCM · salasana vaaditaan
+Käyttökoodi: väärä koodi avaa aina harhautuslaskimen, ilman lukitusta; kirjoita kyseisessä laskimessa koodi ja sitten = avataksesi sovelluksen.
+Pornhub näkyy jälleen kohdissa Etusivu, Ehdotukset, Haku ja Shorties.
 """#,
         "cs": #"""
 \n%@ k dispozici pro iPhone
@@ -18448,6 +18492,8 @@ Heslo (minimálně 6 znaků)
 Zatím není nastavena žádná trezorová schránka.
 Heslo musí obsahovat alespoň 6 znaků.
 Šifrovaná videa · AES-256-GCM · vyžaduje se heslo
+Přístupový kód: chybný kód vždy otevře podvodnou kalkulačku, bez zablokování; v této kalkulačce zadejte kód a poté = pro otevření aplikace.
+Pornhub se znovu zobrazuje v Domů, Návrzích, Hledání a Shorties.
 """#,
         "sk": #"""
 \n%@ k dispozícii pre iPhone
@@ -19224,6 +19270,8 @@ Heslo (minimálne 6 znakov)
 Zatiaľ nie je nastavená žiadna trezorová schránka.
 Heslo musí obsahovať aspoň 6 znakov.
 Šifrované videá · AES-256-GCM · vyžaduje sa heslo
+Prístupový kód: nesprávny kód vždy otvorí falošnú kalkulačku, bez zablokovania; v tejto kalkulačke zadajte kód a potom = na otvorenie aplikácie.
+Pornhub sa znova zobrazuje v Domov, Návrhoch, Hľadaní a Shorties.
 """#,
         "hr": #"""
 \n%@ dostupno na iPhoneu
@@ -20000,6 +20048,8 @@ Lozinka (najmanje 6 znakova)
 Nije još postavljen nijedan sef.
 Lozinka mora sadržavati najmanje 6 znakova.
 Šifrirani videozapisi · AES-256-GCM · potrebna lozinka
+Pristupni kod: pogrešan kod uvijek otvara lažni kalkulator, bez blokade; u tom kalkulatoru upišite kod pa = za otvaranje aplikacije.
+Pornhub se ponovno prikazuje u Početna, Prijedlozi, Pretraga i Shorties.
 """#,
         "ro": #"""
 \n%@ disponibil pe iPhone
@@ -20776,6 +20826,8 @@ Parolă (minimum 6 caractere)
 Nu este configurat încă niciun seif.
 Parola trebuie să conțină cel puțin 6 caractere.
 Videoclipuri criptate · AES-256-GCM · este necesară parola
+Cod de acces: un cod greșit deschide întotdeauna calculatorul momeală, fără blocare; în acel calculator, tastați codul și apoi = pentru a deschide aplicația.
+Pornhub apare din nou în Acasă, Sugestii, Căutare și Shorties.
 """#,
         "hu": #"""
 \n%@ elérhető az iPhone-on
@@ -21552,6 +21604,8 @@ Jelszó (legalább 6 karakter)
 Még nincs beállítva széf.
 A jelszónak legalább 6 karaktert kell tartalmaznia.
 Titkosított videók · AES-256-GCM · jelszó szükséges
+Hozzáférési kód: a rossz kód mindig a csaló kalkulátort nyitja meg, blokkolás nélkül; ebben a kalkulátorban írja be a kódot, majd nyomja meg a = jelet az alkalmazás megnyitásához.
+A Pornhub újra megjelenik a Kezdőlap, Javaslatok, Keresés és Shorties részekben.
 """#,
         "el": #"""
 \n%@ διαθέσιμο στο iPhone
@@ -22328,6 +22382,8 @@ Refresh Shorties
 Δεν έχει ρυθμιστεί ακόμα κανένα θησαυροφυλάκιο.
 Ο κωδικός πρόσβασης πρέπει να έχει τουλάχιστον 6 χαρακτήρες.
 Κρυπτογραφημένα βίντεο · AES-256-GCM · απαιτείται κωδικός
+Κωδικός πρόσβασης: ένας λάθος κωδικός ανοίγει πάντα την παραπλανητική αριθμομηχανή, χωρίς κλείδωμα· σε αυτή την αριθμομηχανή, πληκτρολογήστε τον κωδικό και μετά = για να ανοίξετε την εφαρμογή.
+Το Pornhub εμφανίζεται ξανά στην Αρχική, στις Προτάσεις, στην Αναζήτηση και στα Shorties.
 """#,
         "he": #"""
 \n%@ זמין ב-iPhone
@@ -23104,6 +23160,8 @@ Pornhub מוסתר. הפעילו אותו מחדש בהגדרות → אתרים
 עדיין לא הוגדר שום כספת.
 הסיסמה חייבת להכיל לפחות 6 תווים.
 סרטונים מוצפנים · AES-256-GCM · נדרשת סיסמה
+קוד גישה: קוד שגוי תמיד פותח את המחשבון המסווה, בלי נעילה; במחשבון הזה הקלידו את הקוד ואז = כדי לפתוח את האפליקציה.
+Pornhub מופיע שוב בבית, בהצעות, בחיפוש וב-Shorties.
 """#,
         "hi": #"""
 \n%@ iPhone पर उपलब्ध है
@@ -23880,6 +23938,8 @@ Pornhub छिपा हुआ है। Shorties देखने के लि�
 अभी तक कोई तिजोरी सेट नहीं है।
 पासवर्ड में कम से कम 6 अक्षर होने चाहिए।
 एन्क्रिप्टेड वीडियो · AES-256-GCM · पासवर्ड आवश्यक
+एक्सेस कोड: गलत कोड हमेशा छद्म कैलकुलेटर खोलता है, बिना लॉक के; उस कैलकुलेटर में कोड टाइप करें और फिर ऐप खोलने के लिए = दबाएँ।
+Pornhub होम, सुझाव, खोज और Shorties में फिर से दिखाया जाता है।
 """#,
         "th": #"""
 \n%@ พร้อมใช้งานบน iPhone
@@ -24656,6 +24716,8 @@ Pornhub ถูกซ่อนอยู่ เปิดใช้งานอี�
 ยังไม่ได้ตั้งค่าตู้เซฟใด ๆ
 รหัสผ่านต้องมีอย่างน้อย 6 ตัวอักษร
 วิดีโอที่เข้ารหัส · AES-256-GCM · ต้องใช้รหัสผ่าน
+รหัสเข้าใช้งาน: รหัสผิดจะเปิดเครื่องคิดเลขหลอกเสมอโดยไม่มีการล็อก ในเครื่องคิดเลขนั้นให้พิมพ์รหัสแล้วกด = เพื่อเปิดแอป
+Pornhub ถูกแสดงอีกครั้งในหน้าแรก คำแนะนำ การค้นหา และ Shorties
 """#,
         "vi": #"""
 \n%@ có sẵn trên iPhone
@@ -25432,6 +25494,8 @@ Mật khẩu (tối thiểu 6 ký tự)
 Chưa thiết lập két nào.
 Mật khẩu phải có ít nhất 6 ký tự.
 Video được mã hóa · AES-256-GCM · cần mật khẩu
+Mã truy cập: mã sai luôn mở máy tính giả, không bị khóa; trong máy tính đó, nhập mã rồi nhấn = để mở ứng dụng.
+Pornhub được hiển thị lại ở Trang chủ, Gợi ý, Tìm kiếm và Shorties.
 """#,
         "id": #"""
 \n%@ tersedia di iPhone
@@ -26208,6 +26272,8 @@ Kata sandi (minimal 6 karakter)
 Belum ada brankas yang diatur.
 Kata sandi harus berisi setidaknya 6 karakter.
 Video terenkripsi · AES-256-GCM · kata sandi diperlukan
+Kode akses: kode salah selalu membuka kalkulator jebakan, tanpa penguncian; di kalkulator itu, ketik kode lalu = untuk membuka aplikasi.
+Pornhub ditampilkan lagi di Beranda, Saran, Pencarian, dan Shorties.
 """#,
         "ms": #"""
 \n%@ tersedia pada iPhone
@@ -26984,6 +27050,8 @@ Kata laluan (minimum 6 aksara)
 Belum ada peti besi yang disediakan.
 Kata laluan mesti mengandungi sekurang-kurangnya 6 aksara.
 Video disulitkan · AES-256-GCM · kata laluan diperlukan
+Kod akses: kod salah sentiasa membuka kalkulator perangkap, tanpa kunci; dalam kalkulator itu, taip kod kemudian = untuk membuka apl.
+Pornhub dipaparkan semula di Utama, Cadangan, Carian dan Shorties.
 """#
     ]
 }

@@ -35,9 +35,12 @@ struct WhatsNewRelease {
 enum WhatsNew {
     /// Registre des versions, de la plus récente à la plus ancienne.
     static let releases: [WhatsNewRelease] = [
+        WhatsNewRelease(version: "5.6.1", build: 97, highlights: [
+            "Code d'accès : un code erroné ouvre toujours la Calculatrice leurre, sans blocage ; dans cette calculatrice, tapez le code puis « = » pour ouvrir l'application.",
+            "Pornhub est de nouveau affiché dans l'Accueil, les Suggestions, la Recherche et les Shorties."
+        ]),
         WhatsNewRelease(version: "5.6.0", build: 96, highlights: [
             "Écran Quoi de neuf : après chaque mise à jour, les nouveautés s'affichent automatiquement ; vous pouvez les revoir dans Réglages › À propos.",
-            "Sécurité renforcée : blocage temporaire après plusieurs codes d'accès erronés, et après plusieurs mots de passe erronés du coffre incognito.",
             "Corrections : téléchargements hors ligne, flux des sites partenaires, lecteur, déconnexion du compte et connexion aux sites partenaires."
         ])
     ]

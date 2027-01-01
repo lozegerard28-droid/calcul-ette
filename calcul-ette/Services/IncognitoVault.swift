@@ -84,14 +84,6 @@ final class IncognitoVaultManager: NSObject {
     private static let defaultIterations = 310_000
     private static let algorithmLabel = "PBKDF2-HMAC-SHA256+AES-256-GCM"
 
-    // V5.6.0 : anti-brute-force du mot de passe du coffre.
-    private static let failedUnlockKey = "incognitoVaultFailedUnlocks_V56"
-    private static let unlockLockoutUntilKey = "incognitoVaultLockoutUntil_V56"
-    private static let minimumSecondsBetweenAttempts: TimeInterval = 1.0
-
-    /// Dernier essai effectué (en mémoire) pour le délai minimum d'une seconde.
-    private var lastUnlockAttemptAt: Date?
-
     enum VaultError: LocalizedError {
         case passwordTooShort
         case alreadyConfigured
@@ -100,8 +92,6 @@ final class IncognitoVaultManager: NSObject {
         case wrongPassword
         case cryptoFailure
         case storageFailure
-        /// V5.6.0 : trop d'essais ou essai trop rapproché (secondes avant le prochain essai).
-        case tooManyAttempts(seconds: Int)
 
         var errorDescription: String? {
             switch self {
@@ -112,10 +102,6 @@ final class IncognitoVaultManager: NSObject {
             case .wrongPassword: return "Mot de passe incorrect."
             case .cryptoFailure: return "Chiffrement impossible."
             case .storageFailure: return "Enregistrement chiffré impossible."
-            case .tooManyAttempts(let seconds):
-                return seconds > 1
-                    ? "Trop d'essais. Réessayez dans \(seconds) s."
-                    : "Patientez 1 s avant de réessayer."
             }
         }
     }
@@ -170,50 +156,6 @@ final class IncognitoVaultManager: NSObject {
         FileManager.default.fileExists(atPath: fileURL.path)
     }
 
-    // MARK: - Anti-brute-force (V5.6.0)
-
-    /// Nombre d'échecs consécutifs de déverrouillage (persistant).
-    var failedUnlockAttempts: Int {
-        UserDefaults.standard.integer(forKey: Self.failedUnlockKey)
-    }
-
-    /// Temps restant avant le prochain essai autorisé (0 si aucun blocage).
-    var unlockLockoutRemaining: TimeInterval {
-        let until = UserDefaults.standard.double(forKey: Self.unlockLockoutUntilKey)
-        guard until > 0 else { return 0 }
-        return max(0, Date(timeIntervalSince1970: until).timeIntervalSinceNow)
-    }
-
-    var isUnlockLockedOut: Bool {
-        unlockLockoutRemaining > 0
-    }
-
-    /// Secondes restantes (arrondi supérieur), pour l'affichage.
-    func unlockLockoutSecondsRemaining() -> Int {
-        Int(ceil(unlockLockoutRemaining))
-    }
-
-    /// Enregistre un mot de passe faux. À partir du 3e échec :
-    /// 3e → 2 s, 4e → 5 s, 5e → 15 s, 6e et plus → 30 s.
-    @discardableResult
-    private func registerFailedUnlockAttempt() -> TimeInterval {
-        let defaults = UserDefaults.standard
-        let attempts = defaults.integer(forKey: Self.failedUnlockKey) + 1
-        defaults.set(attempts, forKey: Self.failedUnlockKey)
-        guard attempts >= 3 else { return 0 }
-        let steps: [TimeInterval] = [2, 5, 15, 30]
-        let delay = steps[min(attempts - 3, steps.count - 1)]
-        defaults.set(Date().addingTimeInterval(delay).timeIntervalSince1970, forKey: Self.unlockLockoutUntilKey)
-        return delay
-    }
-
-    /// Remet le compteur d'échecs et le blocage à zéro (déverrouillage réussi).
-    private func resetUnlockAttempts() {
-        let defaults = UserDefaults.standard
-        defaults.removeObject(forKey: Self.failedUnlockKey)
-        defaults.removeObject(forKey: Self.unlockLockoutUntilKey)
-    }
-
     // MARK: - Configuration / déverrouillage / verrouillage
 
     /// Crée le coffre (premier usage) avec le mot de passe choisi et le déverrouille.
@@ -237,28 +179,12 @@ final class IncognitoVaultManager: NSObject {
         iterations = rounds
         entries = []
         isUnlocked = true
-        resetUnlockAttempts()
-        lastUnlockAttemptAt = nil
         notifyChange()
     }
 
     /// Vérifie le mot de passe en déchiffrant le coffre (AES-GCM authentifie le texte).
     func unlock(password: String) throws {
         guard isConfigured else { throw VaultError.notConfigured }
-        // Blocage progressif en cours : aucun essai n'est effectué.
-        if isUnlockLockedOut {
-            throw VaultError.tooManyAttempts(seconds: max(1, unlockLockoutSecondsRemaining()))
-        }
-        // Minimum 1 seconde entre deux essais (anti-brute-force).
-        let now = Date()
-        if let last = lastUnlockAttemptAt {
-            let elapsed = now.timeIntervalSince(last)
-            if elapsed < Self.minimumSecondsBetweenAttempts {
-                let wait = max(1, Int(ceil(Self.minimumSecondsBetweenAttempts - elapsed)))
-                throw VaultError.tooManyAttempts(seconds: wait)
-            }
-        }
-        lastUnlockAttemptAt = now
         let blob = try loadBlob()
         guard let saltData = Data(base64Encoded: blob.salt),
               let sealedData = Data(base64Encoded: blob.sealed) else {
@@ -270,11 +196,6 @@ final class IncognitoVaultManager: NSObject {
         guard let box = try? AES.GCM.SealedBox(combined: sealedData),
               let plain = try? AES.GCM.open(box, using: derived),
               let payload = try? JSONDecoder().decode(Payload.self, from: plain) else {
-            // Mauvais mot de passe (ou fichier altéré) : un échec de plus.
-            let delay = registerFailedUnlockAttempt()
-            if delay > 0 {
-                throw VaultError.tooManyAttempts(seconds: max(1, unlockLockoutSecondsRemaining()))
-            }
             throw VaultError.wrongPassword
         }
         key = derived
@@ -287,8 +208,6 @@ final class IncognitoVaultManager: NSObject {
             entries = payload.links.map { Self.makeEntry(link: $0) }
         }
         isUnlocked = true
-        resetUnlockAttempts()
-        lastUnlockAttemptAt = nil
         notifyChange()
     }
 
@@ -301,7 +220,6 @@ final class IncognitoVaultManager: NSObject {
         iterations = 0
         entries = []
         isUnlocked = false
-        lastUnlockAttemptAt = nil
         if wasUnlocked { notifyChange() }
     }
 
@@ -397,8 +315,6 @@ final class IncognitoVaultManager: NSObject {
         iterations = 0
         entries = []
         isUnlocked = false
-        lastUnlockAttemptAt = nil
-        resetUnlockAttempts()
         notifyChange()
     }
 

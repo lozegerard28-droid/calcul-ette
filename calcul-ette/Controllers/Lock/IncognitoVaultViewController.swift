@@ -44,11 +44,6 @@ final class IncognitoVaultViewController: UIViewController {
     /// V5.3.0 : liens dont on a déjà tenté de récupérer la miniature / le titre.
     private var enrichmentAttempted = Set<String>()
 
-    /// V5.6.0 : minuterie du blocage anti-brute-force du coffre.
-    private var lockoutTimer: Timer?
-    private var lastLockoutShownSeconds: Int = -1
-    private var isShowingVaultLockout: Bool = false
-
     override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = ThemeManager.shared.backgroundColor
@@ -72,14 +67,7 @@ final class IncognitoVaultViewController: UIViewController {
         reloadUI()
     }
 
-    override func viewWillDisappear(_ animated: Bool) {
-        super.viewWillDisappear(animated)
-        lockoutTimer?.invalidate()
-        lockoutTimer = nil
-    }
-
     deinit {
-        lockoutTimer?.invalidate()
         NotificationCenter.default.removeObserver(self)
     }
 
@@ -307,11 +295,6 @@ final class IncognitoVaultViewController: UIViewController {
             enrichmentAttempted.removeAll()
         }
         errorLabel.isHidden = true
-        if mode != .unlock {
-            stopVaultLockoutTimer()
-            passwordField.isEnabled = true
-            primaryButton.isEnabled = true
-        }
 
         switch mode {
         case .create:
@@ -348,8 +331,6 @@ final class IncognitoVaultViewController: UIViewController {
             primaryButton.configuration = cfg
             passwordField.text = ""
             confirmField.text = ""
-            // V5.6.0 : si un blocage anti-brute-force est en cours, afficher le temps restant.
-            refreshVaultLockoutUI()
         case .unlocked:
             authBox.isHidden = true
             listBox.isHidden = false
@@ -393,8 +374,6 @@ final class IncognitoVaultViewController: UIViewController {
     // MARK: - Actions
 
     @objc private func fieldChanged() {
-        // V5.6.0 : ne pas masquer le compte à rebours du blocage anti-brute-force.
-        if mode == .unlock && IncognitoVaultManager.shared.isUnlockLockedOut { return }
         errorLabel.isHidden = true
     }
 
@@ -406,11 +385,6 @@ final class IncognitoVaultViewController: UIViewController {
         view.endEditing(true)
         let manager = IncognitoVaultManager.shared
         let password = passwordField.text ?? ""
-        // V5.6.0 : pendant le blocage, aucun essai n'est effectué (temps restant affiché).
-        if mode == .unlock && manager.isUnlockLockedOut {
-            refreshVaultLockoutUI()
-            return
-        }
         do {
             switch mode {
             case .create:
@@ -434,88 +408,16 @@ final class IncognitoVaultViewController: UIViewController {
             }
             reloadUI()
         } catch IncognitoVaultManager.VaultError.wrongPassword {
-            if manager.isUnlockLockedOut {
-                refreshVaultLockoutUI()
-            } else {
-                showError("Mot de passe incorrect.")
-            }
+            showError("Mot de passe incorrect.")
             ThemeManager.shared.notificationHaptic(.error)
-        } catch IncognitoVaultManager.VaultError.tooManyAttempts(let seconds) {
-            ThemeManager.shared.notificationHaptic(.error)
-            passwordField.text = ""
-            showVaultLockout(seconds: seconds)
         } catch {
             showError(error.localizedDescription)
         }
     }
 
     private func showError(_ message: String) {
-        isShowingVaultLockout = false
         errorLabel.text = message
         errorLabel.isHidden = false
-    }
-
-    // MARK: - V5.6.0 : Blocage anti-brute-force (affichage du temps restant)
-
-    /// Met à jour l'écran selon l'état de blocage du coffre (sans essai).
-    private func refreshVaultLockoutUI() {
-        let manager = IncognitoVaultManager.shared
-        guard mode == .unlock else { return }
-        let remaining = manager.unlockLockoutSecondsRemaining()
-        if remaining > 0 {
-            showVaultLockout(seconds: remaining)
-        } else {
-            stopVaultLockoutTimer()
-            passwordField.isEnabled = true
-            primaryButton.isEnabled = true
-            if isShowingVaultLockout {
-                isShowingVaultLockout = false
-                errorLabel.isHidden = true
-            }
-        }
-    }
-
-    private func showVaultLockout(seconds: Int) {
-        let remaining = max(1, seconds)
-        isShowingVaultLockout = true
-        lastLockoutShownSeconds = remaining
-        errorLabel.textColor = .systemRed
-        errorLabel.text = "Trop d'essais. Réessayez dans \(remaining) s."
-        errorLabel.isHidden = false
-        passwordField.isEnabled = false
-        primaryButton.isEnabled = false
-        startVaultLockoutTimerIfNeeded()
-    }
-
-    private func startVaultLockoutTimerIfNeeded() {
-        guard lockoutTimer == nil else { return }
-        let timer = Timer(timeInterval: 0.5, repeats: true) { [weak self] _ in
-            self?.tickVaultLockout()
-        }
-        RunLoop.main.add(timer, forMode: .common)
-        lockoutTimer = timer
-    }
-
-    private func tickVaultLockout() {
-        let remaining = IncognitoVaultManager.shared.unlockLockoutSecondsRemaining()
-        if remaining <= 0 {
-            stopVaultLockoutTimer()
-            isShowingVaultLockout = false
-            passwordField.isEnabled = true
-            primaryButton.isEnabled = true
-            errorLabel.isHidden = true
-            passwordField.text = ""
-            return
-        }
-        guard remaining != lastLockoutShownSeconds else { return }
-        lastLockoutShownSeconds = remaining
-        errorLabel.text = "Trop d'essais. Réessayez dans \(remaining) s."
-    }
-
-    private func stopVaultLockoutTimer() {
-        lockoutTimer?.invalidate()
-        lockoutTimer = nil
-        lastLockoutShownSeconds = -1
     }
 
     @objc private func lockTapped() {

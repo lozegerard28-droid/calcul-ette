@@ -226,6 +226,7 @@ extension AppSettings {
     private static let hiddenSearchPlatformsKey = "v55.hiddenSearchPlatforms"
     private static let hiddenShortiesPlatformsKey = "v55.hiddenShortiesPlatforms"
     private static let hiddenSectionsMigratedKey = "v55.hiddenFeedSectionsMigrated"
+    private static let pornhubRestoredInFeedsKey = "v561.pornhubRestoredInFeeds"
 
     /// Option générale « Autres sites » (désactivée par défaut : seule Pornhub est utilisée).
     var multiSiteEnabled: Bool {
@@ -263,7 +264,9 @@ extension AppSettings {
         let defaults = UserDefaults.standard
         guard !defaults.bool(forKey: Self.hiddenSectionsMigratedKey) else { return }
         defaults.set(true, forKey: Self.hiddenSectionsMigratedKey)
-        let legacy = defaults.stringArray(forKey: Self.legacyHiddenFeedPlatformsKey) ?? []
+        // V5.6.1 : ne plus reprendre un masquage de Pornhub (il disparaissait partout).
+        let legacy = (defaults.stringArray(forKey: Self.legacyHiddenFeedPlatformsKey) ?? [])
+            .filter { $0 != PlatformID.pornhub.rawValue }
         guard !legacy.isEmpty else { return }
         for section in FeedSection.allCases {
             let key = Self.hiddenKey(for: section)
@@ -273,9 +276,27 @@ extension AppSettings {
         }
     }
 
+    /// V5.6.1 : répare les masquages hérités de la V5.4.0/V5.5.0. La migration
+    /// recopiait la liste unique « v54.hiddenFeedPlatforms » dans les quatre
+    /// parties ; si Pornhub y figurait, il disparaissait partout (Accueil,
+    /// Suggestions, Recherche, Shorties). Une seule fois, Pornhub est retiré des
+    /// quatre listes de sites masqués ; les autres sites masqués sont conservés.
+    private func restorePornhubInFeedsIfNeeded() {
+        let defaults = UserDefaults.standard
+        guard !defaults.bool(forKey: Self.pornhubRestoredInFeedsKey) else { return }
+        defaults.set(true, forKey: Self.pornhubRestoredInFeedsKey)
+        let pornhub = PlatformID.pornhub.rawValue
+        for section in FeedSection.allCases {
+            let key = Self.hiddenKey(for: section)
+            guard let hidden = defaults.stringArray(forKey: key), hidden.contains(pornhub) else { continue }
+            defaults.set(hidden.filter { $0 != pornhub }, forKey: key)
+        }
+    }
+
     /// V5.5.0 : sites masqués d'une partie (Accueil, Suggestions, Recherche, Shorties).
     func hiddenPlatforms(for section: FeedSection) -> [String] {
         migrateHiddenSectionsIfNeeded()
+        restorePornhubInFeedsIfNeeded()
         return UserDefaults.standard.stringArray(forKey: Self.hiddenKey(for: section)) ?? []
     }
 
@@ -353,6 +374,7 @@ extension AppSettings {
 
     private func normalizeAllHiddenPlatforms(enabled: [String]) {
         migrateHiddenSectionsIfNeeded()
+        restorePornhubInFeedsIfNeeded()
         for section in FeedSection.allCases {
             let current = UserDefaults.standard.stringArray(forKey: Self.hiddenKey(for: section)) ?? []
             let normalized = normalizedHiddenPlatforms(current, enabled: enabled, section: section)

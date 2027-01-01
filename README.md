@@ -11,13 +11,18 @@ Ou via GitHub Actions : onglet **Actions → Build calcul'ette IPA → Run workf
 
 ## Version courante
 
-- Marketing : **5.6.0**
-- Build : **96**
+- Marketing : **5.6.1**
+- Build : **97**
+
+## Nouveautés 5.6.1
+
+- **Code d'accès** : suppression complète du blocage anti-brute-force (application, calculatrice leurre et coffre incognito). Un code erroné ouvre toujours la Calculatrice leurre ; celle-ci reste une calculette normale où taper le code d'accès puis « = » ouvre l'application.
+- **Pornhub réparé** : Pornhub réapparaît dans l'Accueil, les Suggestions, la Recherche et les Shorties. Un masquage de Pornhub hérité des versions 5.4.0/5.5.0 (liste unique recopiée dans les quatre parties) est retiré une seule fois ; les autres sites masqués restent inchangés.
 
 ## Nouveautés 5.6.0
 
 - **Quoi de neuf** : après chaque mise à jour, un écran présente les nouveautés de la version installée dans la langue choisie (33 langues). Il se marque comme vu à la fermeture et reste accessible dans Réglages › À propos › Quoi de neuf. Pour une future version : ajouter une entrée dans `Services/WhatsNew.swift` et ses traductions dans `Services/Localization.swift`.
-- **Sécurité renforcée** : blocage temporaire après plusieurs codes d'accès erronés (30 s à 15 min, aussi dans la calculatrice leurre) et après plusieurs mots de passe erronés du coffre incognito (2 s à 30 s). Aucune écriture en clair si le chiffrement échoue (liste des téléchargements, index des enregistrements).
+- **Sauvegardes chiffrées** : aucune écriture en clair si le chiffrement échoue (liste des téléchargements, index des enregistrements).
 - **Téléchargements et lecture** : téléchargements restaurés après le déverrouillage, fichiers partiels supprimés si annulation pendant l'assemblage, pré-tamponnage HLS avec le bon site partenaire, vitesse de lecture localisée, miniatures AVIF sans blocage.
 - **Flux et sites partenaires** : Shorties sans boucle infinie si le jeton manque, pagination réparée (xHamster, Eporner, XVideos), filtres « straight » et « HD uniquement » fiabilisés, flux de compte chargés en parallèle, onglet « Tous » des profils trié par pertinence, cookies des sites partenaires conservés à la déconnexion de Pornhub.
 - **Interface et divers** : plus de fuite de données de compte en incognito, badge « Hors ligne » des sites partenaires dans Suggestions, changement d'icône incognito sans réinitialiser Recherche/Shorties/Suggestions, playlists fiabilisées, vérification des mises à jour fiabilisée (source invalide, réponse HTTP, fichier IPA), traductions.
