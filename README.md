@@ -11,8 +11,14 @@ Ou via GitHub Actions : onglet **Actions → Build calcul'ette IPA → Run workf
 
 ## Version courante
 
-- Marketing : **5.4.0**
-- Build : **94**
+- Marketing : **5.5.0**
+- Build : **95**
+
+## Nouveautés 5.5.0
+
+- **Réglages → Sites partenaires** : sous chaque site actif, un interrupteur par partie choisit s'il s'affiche dans l'**Accueil**, les **Suggestions**, la **Recherche** et, pour Pornhub uniquement, les **Shorties**. Un site masqué reste activé pour le compte, l'historique et les favoris. Au moins un site reste affiché dans l'Accueil, les Suggestions et la Recherche ; si Pornhub est masqué des Shorties, l'onglet affiche un message clair. Les masquages enregistrés en 5.4.0 sont repris automatiquement.
+- **Résultats fusionnés par pertinence** : plus d'alternance ni d'égalité entre sites. L'Accueil, les Suggestions et la Recherche (vidéos et profils) mélangent tous les sites affichés et trient les résultats selon leur pertinence (correspondance du titre pour une recherche, rang dans le site, note, vues). Avec un seul site affiché, son ordre d'origine est conservé.
+- **Correctif** : les textes des Réglages (explications « Autres sites » et « Sites inclus ») sont traduits dans les 33 langues.
 
 ## Nouveautés 5.4.0
 

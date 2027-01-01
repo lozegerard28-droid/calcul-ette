@@ -122,8 +122,8 @@ final class SearchViewController: UIViewController {
     }
 
     @objc private func onAppSettingsChanged() {
-        // V5.4.0 : si le site choisi dans les filtres n'est plus affiché dans les flux, on revient à « Toutes ».
-        if let selected = filters.platform, !PlatformRegistry.shared.feedPlatforms.contains(selected) {
+        // V5.5.0 : si le site choisi dans les filtres n'est plus affiché dans la Recherche, on revient à « Toutes ».
+        if let selected = filters.platform, !PlatformRegistry.shared.platforms(for: .search).contains(selected) {
             filters.platform = nil
             rebuildFilterChips()
         }
@@ -132,11 +132,11 @@ final class SearchViewController: UIViewController {
         suggestionsTable.reloadData()
     }
 
-    /// V5.4.0 : sites affichés / masqués (Réglages → Sites partenaires) → une recherche
-    /// active est relancée avec les seuls sites affichés.
+    /// V5.5.0 : sites affichés / masqués dans la Recherche (Réglages → Sites partenaires)
+    /// → une recherche active est relancée avec les seuls sites affichés.
     @objc private func onPlatformSettingsChanged() {
         guard isViewLoaded else { return }
-        if let selected = filters.platform, !PlatformRegistry.shared.feedPlatforms.contains(selected) {
+        if let selected = filters.platform, !PlatformRegistry.shared.platforms(for: .search).contains(selected) {
             filters.platform = nil
         }
         rebuildFilterChips()
@@ -934,9 +934,9 @@ final class SearchViewController: UIViewController {
         Task { [weak self] in
             guard let self = self else { return }
             do {
-                // V5.4.0 : la recherche (vidéos et profils) est un mix équitable des
-                // sites affichés via MultiSourceService.
-                let multiActive = PlatformRegistry.shared.usesMixedFeeds
+                // V5.5.0 : la recherche (vidéos et profils) fusionne les sites affichés
+                // dans la Recherche, triés par pertinence, via MultiSourceService.
+                let multiActive = PlatformRegistry.shared.usesMixedFeeds(for: .search)
                 if searchMode == .videos {
                     let found: [Video]
                     var more: Bool? = nil
@@ -1529,8 +1529,8 @@ final class SearchFiltersViewController: UIViewController, UITableViewDataSource
 
     init(filters: SearchFilters) {
         self.draft = filters
-        // V5.4.0 : uniquement les plateformes affichées dans les flux (Pornhub + sites affichés).
-        self.platforms = PlatformRegistry.shared.feedPlatforms
+        // V5.5.0 : uniquement les plateformes affichées dans la Recherche.
+        self.platforms = PlatformRegistry.shared.platforms(for: .search)
         super.init(nibName: nil, bundle: nil)
     }
 

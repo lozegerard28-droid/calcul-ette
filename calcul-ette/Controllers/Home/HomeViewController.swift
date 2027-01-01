@@ -734,7 +734,7 @@ final class HomeViewController: UIViewController {
         collectionView?.reloadData()
     }
 
-    /// V5.0.0 : sections d'accueil mixtes (round-robin de tous les sites activés).
+    /// V5.5.0 : sections d'accueil fusionnant les sites affichés, triées par pertinence.
     private func mixedTrendingSections() async -> [TrendingSection] {
         let specs: [(String, ModernAPIService.RecommendationFeedMode, TrendingSection.Kind)] = [
             ("Tendances", .trending, .hot),
@@ -744,7 +744,7 @@ final class HomeViewController: UIViewController {
         ]
         var out: [TrendingSection] = []
         for spec in specs {
-            let page = await MultiSourceService.shared.recommendations(mode: spec.1, page: 1)
+            let page = await MultiSourceService.shared.recommendations(mode: spec.1, section: .home, page: 1)
             if !page.items.isEmpty {
                 out.append(TrendingSection(title: spec.0, videos: Array(page.items.prefix(24)), kind: spec.2))
             }
@@ -769,10 +769,10 @@ final class HomeViewController: UIViewController {
         Task { [weak self] in
             guard let self = self else { return }
             do {
-                // V5.4.0 : l'accueil est un mix équitable des sites affichés (Pornhub +
-                // sites cochés, sauf sites masqués dans les Réglages). Sinon comportement historique.
+                // V5.5.0 : l'accueil fusionne les sites affichés dans l'Accueil
+                // (Réglages → Sites partenaires), triés par pertinence. Sinon comportement historique.
                 let sections: [TrendingSection]
-                if PlatformRegistry.shared.usesMixedFeeds {
+                if PlatformRegistry.shared.usesMixedFeeds(for: .home) {
                     sections = await self.mixedTrendingSections()
                 } else {
                     sections = try await ModernAPIService.shared.trendingSections()

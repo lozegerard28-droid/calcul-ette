@@ -1322,7 +1322,7 @@ Ce profil va s'ouvrir en mode normal, avec l'historique de votre compte. La sess
 Sites partenaires
 Sites inclus
 Autres sites
-Pornhub reste le site principal et toujours actif. Activez d'autres sites pour mélanger équitablement leurs vidéos avec celles de Pornhub dans l'accueil, les suggestions et la recherche.
+Pornhub reste le site principal et toujours actif. Activez d'autres sites pour que leurs vidéos apparaissent avec celles de Pornhub dans l'accueil, les suggestions et la recherche, selon leur pertinence.
 Site principal
 Connexions
 Temporairement limité (%@ min)
@@ -1339,7 +1339,7 @@ Connectez-vous sur le site, puis revenez ici et touchez « Terminé ».
 Aucune session détectée. Terminez la connexion sur le site puis réessayez.
 Session enregistrée pour %@.
 Les favoris, l'historique, les playlists et les abonnements ne sont pas disponibles en mode incognito.
-Chaque site activé peut être affiché ou masqué dans l'accueil, les suggestions et la recherche avec son interrupteur ci-dessous. Pornhub alimente aussi les shorties, seul site qui en propose.
+Sous chaque site, des interrupteurs choisissent où il s'affiche : Accueil, Suggestions, Recherche et, pour Pornhub seulement, Shorties. Un site masqué reste activé pour le compte, l'historique et les favoris ; au moins un site reste affiché dans l'accueil, les suggestions et la recherche. Les résultats de tous les sites affichés sont mélangés selon leur pertinence.
 Pornhub est masqué. Réactivez-le dans Réglages → Sites partenaires pour voir les Shorties.
 """#
 
@@ -2067,7 +2067,7 @@ This profile will open in normal mode, with your account history. The current In
 Partner sites
 Included sites
 Other sites
-Pornhub stays the main site and is always active. Enable other sites to mix their videos fairly with Pornhub in Home, Suggestions and Search.
+Pornhub stays the main site and is always active. Enable other sites so their videos appear with Pornhub's in Home, Suggestions and Search, ranked by relevance.
 Main site
 Connections
 Temporarily limited (%@ min)
@@ -2084,7 +2084,7 @@ Sign in on the site, then come back here and tap “Done”.
 No session detected. Finish signing in on the site and try again.
 Session saved for %@.
 Favorites, history, playlists and subscriptions are not available in Incognito mode.
-Each enabled site can be shown or hidden in Home, Suggestions and Search with its switch below. Pornhub also feeds Shorties, the only site that offers them.
+Under each site, switches choose where it appears: Home, Suggestions, Search and, for Pornhub only, Shorties. A hidden site stays enabled for the account, history and favourites; at least one site stays visible in Home, Suggestions and Search. Results from all shown sites are mixed by relevance.
 Pornhub is hidden. Turn it back on in Settings → Partner sites to see Shorties.
 """#,
         "de": #"""
@@ -2810,7 +2810,7 @@ Dieses Profil wird im normalen Modus mit dem Verlauf deines Kontos geöffnet. Di
 Partner-Websites
 Enthaltene Websites
 Weitere Websites
-Pornhub bleibt die Hauptseite und ist immer aktiv. Aktiviere weitere Websites, um ihre Videos fair mit Pornhub in Startseite, Vorschlägen und Suche zu mischen.
+Pornhub bleibt die Hauptseite und ist immer aktiv. Aktivieren Sie andere Seiten, damit ihre Videos zusammen mit denen von Pornhub in Startseite, Vorschläge und Suche erscheinen – nach Relevanz sortiert.
 Hauptseite
 Verbindungen
 Vorübergehend eingeschränkt (%@ Min.)
@@ -2827,7 +2827,7 @@ Melde dich auf der Website an, komm dann hierher zurück und tippe auf „Fertig
 Keine Sitzung erkannt. Schließe die Anmeldung auf der Website ab und versuche es erneut.
 Sitzung für %@ gespeichert.
 Favoriten, Verlauf, Playlists und Abonnements sind im Inkognito-Modus nicht verfügbar.
-Jede aktivierte Website kann mit ihrem Schalter unten in Startseite, Vorschläge und Suche ein- oder ausgeblendet werden. Pornhub speist auch die Shorties, die einzige Website, die sie anbietet.
+Unter jeder Seite wählen Schalter, wo sie erscheint: Startseite, Vorschläge, Suche und – nur bei Pornhub – Shorties. Eine ausgeblendete Seite bleibt für Konto, Verlauf und Favoriten aktiv; in Startseite, Vorschläge und Suche bleibt mindestens eine Seite sichtbar. Die Ergebnisse aller angezeigten Seiten werden nach Relevanz gemischt.
 Pornhub ist ausgeblendet. Aktiviere es wieder unter Einstellungen → Partner-Websites, um die Shorties zu sehen.
 """#,
         "es": #"""
@@ -3553,7 +3553,7 @@ Este perfil se abrirá en modo normal, con el historial de tu cuenta. La sesión
 Sitios asociados
 Sitios incluidos
 Otros sitios
-Pornhub sigue siendo el sitio principal y siempre está activo. Activa otros sitios para mezclar equitativamente sus vídeos con Pornhub en Inicio, Sugerencias y Búsqueda.
+Pornhub sigue siendo el sitio principal y siempre está activo. Activa otros sitios para que sus vídeos aparezcan con los de Pornhub en Inicio, Sugerencias y Buscar, según su relevancia.
 Sitio principal
 Conexiones
 Limitado temporalmente (%@ min)
@@ -3570,7 +3570,7 @@ Inicia sesión en el sitio, vuelve aquí y toca «Listo».
 No se detectó ninguna sesión. Termina el inicio de sesión en el sitio e inténtalo de nuevo.
 Sesión guardada para %@.
 Favoritos, historial, listas de reproducción y suscripciones no están disponibles en modo incógnito.
-Cada sitio activado se puede mostrar u ocultar en Inicio, Sugerencias y Buscar con su interruptor de abajo. Pornhub también alimenta los Shorties, el único sitio que los ofrece.
+En cada sitio, unos interruptores eligen dónde aparece: Inicio, Sugerencias, Buscar y, solo para Pornhub, Shorties. Un sitio oculto sigue activo para la cuenta, el historial y los favoritos; al menos un sitio permanece visible en Inicio, Sugerencias y Buscar. Los resultados de todos los sitios mostrados se mezclan según su relevancia.
 Pornhub está oculto. Vuelve a activarlo en Configuración → Sitios asociados para ver los Shorties.
 """#,
         "it": #"""
@@ -4296,7 +4296,7 @@ Questo profilo si aprirà in modalità normale, con la cronologia del tuo accoun
 Siti partner
 Siti inclusi
 Altri siti
-Pornhub resta il sito principale ed è sempre attivo. Attiva altri siti per mescolare equamente i loro video con Pornhub in Home, Suggerimenti e Ricerca.
+Pornhub resta il sito principale ed è sempre attivo. Attiva altri siti perché i loro video appaiano con quelli di Pornhub in Home, Suggerimenti e Cerca, in base alla pertinenza.
 Sito principale
 Connessioni
 Temporaneamente limitato (%@ min)
@@ -4313,7 +4313,7 @@ Accedi sul sito, poi torna qui e tocca «Fine».
 Nessuna sessione rilevata. Completa l'accesso sul sito e riprova.
 Sessione salvata per %@.
 Preferiti, cronologia, playlist e abbonamenti non sono disponibili in modalità incognito.
-Ogni sito attivato può essere mostrato o nascosto in Home, Suggerimenti e Cerca con il suo interruttore qui sotto. Pornhub alimenta anche gli Shorties, l'unico sito che li offre.
+Sotto ogni sito, degli interruttori scelgono dove appare: Home, Suggerimenti, Cerca e, solo per Pornhub, Shorties. Un sito nascosto resta attivo per account, cronologia e preferiti; almeno un sito resta visibile in Home, Suggerimenti e Cerca. I risultati di tutti i siti mostrati sono mescolati in base alla pertinenza.
 Pornhub è nascosto. Riattivalo in Impostazioni → Siti partner per vedere gli Shorties.
 """#,
         "pt": #"""
@@ -5039,7 +5039,7 @@ Este perfil será aberto no modo normal, com o histórico da sua conta. A sessã
 Sites parceiros
 Sites incluídos
 Outros sites
-O Pornhub continua a ser o site principal e está sempre ativo. Ativa outros sites para misturar de forma justa os vídeos deles com o Pornhub em Início, Sugestões e Pesquisa.
+O Pornhub continua a ser o site principal e está sempre ativo. Ative outros sites para que os vídeos deles apareçam com os do Pornhub no Início, nas Sugestões e na Pesquisar, conforme a relevância.
 Site principal
 Conexões
 Temporariamente limitado (%@ min)
@@ -5056,7 +5056,7 @@ Inicia sessão no site, volta aqui e toca em «Concluído».
 Nenhuma sessão detectada. Termina o início de sessão no site e tenta novamente.
 Sessão guardada para %@.
 Favoritos, histórico, playlists e inscrições não estão disponíveis no modo anônimo.
-Cada site ativado pode ser exibido ou ocultado no Início, nas Sugestões e na Pesquisar com o seu interruptor abaixo. O Pornhub também alimenta os Shorties, o único site que os oferece.
+Em cada site, interruptores escolhem onde ele aparece: Início, Sugestões, Pesquisar e, apenas para o Pornhub, Shorties. Um site ocultado continua ativo para a conta, o histórico e os favoritos; pelo menos um site permanece visível no Início, nas Sugestões e na Pesquisar. Os resultados de todos os sites exibidos são misturados conforme a relevância.
 O Pornhub está oculto. Reative-o em Configurações → Sites parceiros para ver os Shorties.
 """#,
         "nl": #"""
@@ -5782,7 +5782,7 @@ Dit profiel wordt geopend in de normale modus, met de geschiedenis van je accoun
 Partnersites
 Inbegrepen sites
 Andere sites
-Pornhub blijft de hoofdsite en is altijd actief. Schakel andere sites in om hun video's eerlijk te mixen met Pornhub in Start, Suggesties en Zoeken.
+Pornhub blijft de hoofdsite en is altijd actief. Schakel andere sites in zodat hun video's samen met die van Pornhub verschijnen in Start, Suggesties en Zoeken, gesorteerd op relevantie.
 Hoofdsite
 Verbindingen
 Tijdelijk beperkt (%@ min)
@@ -5799,7 +5799,7 @@ Log in op de site, kom dan hier terug en tik op ‘Klaar’.
 Geen sessie gevonden. Rond het inloggen op de site af en probeer het opnieuw.
 Sessie opgeslagen voor %@.
 Favorieten, geschiedenis, afspeellijsten en abonnementen zijn niet beschikbaar in incognitomodus.
-Elke ingeschakelde site kan met de schakelaar hieronder worden getoond of verborgen in Start, Suggesties en Zoeken. Pornhub voedt ook de Shorties, de enige site die ze aanbiedt.
+Onder elke site kiezen schakelaars waar die verschijnt: Start, Suggesties, Zoeken en, alleen voor Pornhub, Shorties. Een verborgen site blijft actief voor het account, de geschiedenis en favorieten; minstens één site blijft zichtbaar in Start, Suggesties en Zoeken. Resultaten van alle getoonde sites worden gemengd op relevantie.
 Pornhub is verborgen. Schakel het weer in via Instellingen → Partnersites om de Shorties te zien.
 """#,
         "pl": #"""
@@ -6525,7 +6525,7 @@ Ten profil otworzy się w trybie normalnym, z historią Twojego konta. Bieżąca
 Strony partnerskie
 Włączone strony
 Inne strony
-Pornhub pozostaje główną stroną i jest zawsze aktywny. Włącz inne strony, aby ich filmy były równo mieszane z Pornhubem na stronie głównej, w podpowiedziach i wyszukiwaniu.
+Pornhub pozostaje główną stroną i jest zawsze aktywny. Włącz inne strony, aby ich filmy pojawiały się razem z filmami Pornhub na stronie głównej, w Sugestiach i w Szukaj, według trafności.
 Strona główna
 Połączenia
 Tymczasowo ograniczone (%@ min)
@@ -6542,7 +6542,7 @@ Zaloguj się na stronie, wróć tutaj i dotknij „Gotowe”.
 Nie wykryto sesji. Dokończ logowanie na stronie i spróbuj ponownie.
 Zapisano sesję dla %@.
 Ulubione, historia, playlisty i subskrypcje nie są dostępne w trybie incognito.
-Każdą włączoną stronę można pokazać lub ukryć na stronie głównej, w Sugestiach i w Szukaj za pomocą jej przełącznika poniżej. Pornhub zasila też Shorties, jedyną stronę, która je oferuje.
+Pod każdą stroną przełączniki wybierają, gdzie ma się pojawiać: strona główna, Sugestie, Szukaj oraz, tylko dla Pornhub, Shorties. Ukryta strona pozostaje aktywna dla konta, historii i ulubionych; co najmniej jedna strona pozostaje widoczna na stronie głównej, w Sugestiach i w Szukaj. Wyniki wszystkich wyświetlanych stron są mieszane według trafności.
 Pornhub jest ukryty. Włącz go ponownie w Ustawienia → Strony partnerskie, aby zobaczyć Shorties.
 """#,
         "ru": #"""
@@ -7268,7 +7268,7 @@ Shortie
 Партнёрские сайты
 Включённые сайты
 Другие сайты
-Pornhub остаётся основным сайтом и всегда активен. Включите другие сайты, чтобы их видео честно смешивались с Pornhub на главной, в рекомендациях и поиске.
+Pornhub остаётся главным сайтом и всегда включён. Включите другие сайты, чтобы их видео появлялись вместе с видео Pornhub на Главной, в Предложениях и Поиске — по релевантности.
 Основной сайт
 Подключения
 Временно ограничено (%@ мин)
@@ -7285,7 +7285,7 @@ Pornhub остаётся основным сайтом и всегда акти�
 Сеанс не обнаружен. Завершите вход на сайте и повторите попытку.
 Сеанс сохранён для %@.
 Избранное, история, плейлисты и подписки недоступны в режиме инкогнито.
-Каждый включённый сайт можно показать или скрыть на Главной, в Предложениях и Поиске с помощью его переключателя ниже. Pornhub также питает Shorties — единственный сайт, который их предлагает.
+Под каждым сайтом переключатели выбирают, где он показывается: Главная, Предложения, Поиск и, только для Pornhub, Shorties. Скрытый сайт остаётся включённым для аккаунта, истории и избранного; на Главной, в Предложениях и Поиске хотя бы один сайт остаётся видимым. Результаты всех показанных сайтов смешиваются по релевантности.
 Pornhub скрыт. Снова включите его в Настройки → Партнёрские сайты, чтобы видеть Shorties.
 """#,
         "uk": #"""
@@ -8011,7 +8011,7 @@ Shortie
 Партнерські сайти
 Увімкнені сайти
 Інші сайти
-Pornhub залишається головним сайтом і завжди активний. Увімкніть інші сайти, щоб їхні відео чесно змішувалися з Pornhub на головній, у рекомендаціях і пошуку.
+Pornhub залишається головним сайтом і завжди увімкнений. Увімкніть інші сайти, щоб їхні відео з'являлися разом із відео Pornhub на Головній, у Пропозиціях і Пошуку — за релевантністю.
 Головний сайт
 Підключення
 Тимчасово обмежено (%@ хв)
@@ -8028,7 +8028,7 @@ Pornhub залишається головним сайтом і завжди а�
 Сеанс не виявлено. Завершіть вхід на сайті та повторіть спробу.
 Сеанс збережено для %@.
 Обране, історія, плейлисти та підписки недоступні в режимі інкогніто.
-Кожен увімкнений сайт можна показати або приховати на Головній, у Пропозиціях і Пошуку за допомогою його перемикача нижче. Pornhub також живить Shorties — єдиний сайт, який їх пропонує.
+Під кожним сайтом перемикачі вибирають, де він показується: Головна, Пропозиції, Пошук і, лише для Pornhub, Shorties. Прихований сайт залишається увімкненим для акаунта, історії та обраного; на Головній, у Пропозиціях і Пошуку принаймні один сайт залишається видимим. Результати всіх показаних сайтів змішуються за релевантністю.
 Pornhub приховано. Увімкніть його знову в Налаштування → Партнерські сайти, щоб бачити Shorties.
 """#,
         "tr": #"""
@@ -8754,7 +8754,7 @@ Bu profil normal modda, hesap geçmişinizle açılacak. Mevcut gizli oturum kap
 İş ortağı siteler
 Dahil edilen siteler
 Diğer siteler
-Pornhub ana site olarak kalır ve her zaman etkindir. Diğer siteleri etkinleştirerek videolarını Ana Sayfa, Öneriler ve Aramada Pornhub ile adil şekilde karıştırın.
+Pornhub ana site olarak kalır ve her zaman etkindir. Diğer siteleri etkinleştirin; videoları Pornhub'un videolarıyla birlikte Ana sayfa, Öneriler ve Ara bölümünde alaka düzeyine göre görünsün.
 Ana site
 Bağlantılar
 Geçici olarak sınırlı (%@ dk)
@@ -8771,7 +8771,7 @@ Sitede giriş yapın, ardından buraya dönüp «Tamam» düğmesine dokunun.
 Oturum algılanmadı. Sitedeki girişi tamamlayıp yeniden deneyin.
 %@ için oturum kaydedildi.
 Favoriler, geçmiş, oynatma listeleri ve abonelikler gizli modda kullanılamaz.
-Etkinleştirilen her site, aşağıdaki anahtarıyla Ana sayfa, Öneriler ve Ara bölümünde gösterilebilir veya gizlenebilir. Pornhub ayrıca Shorties bölümünü besler; bunları sunan tek site odur.
+Her sitenin altında, nerede görüneceğini seçen anahtarlar var: Ana sayfa, Öneriler, Ara ve yalnızca Pornhub için Shorties. Gizlenen site hesap, geçmiş ve favoriler için etkin kalır; Ana sayfa, Öneriler ve Ara bölümünde en az bir site görünür kalır. Gösterilen tüm sitelerin sonuçları alaka düzeyine göre karıştırılır.
 Pornhub gizli. Shorties görmek için Ayarlar → İş ortağı siteler bölümünden yeniden açın.
 """#,
         "ar": #"""
@@ -9497,7 +9497,7 @@ Shortie
 المواقع الشريكة
 المواقع المضمّنة
 مواقع أخرى
-يبقى Pornhub الموقع الرئيسي ونشطًا دائمًا. فعّل مواقع أخرى لمزج فيديوهاتها بعدل مع Pornhub في الرئيسية والاقتراحات والبحث.
+يبقى Pornhub الموقع الرئيسي وهو مفعّل دائمًا. فعّل مواقع أخرى لتظهر فيديوهاتها مع فيديوهات Pornhub في الرئيسية والاقتراحات والبحث، حسب الصلة.
 الموقع الرئيسي
 الاتصالات
 محدود مؤقتًا (%@ د)
@@ -9514,7 +9514,7 @@ Shortie
 لم يتم اكتشاف جلسة. أكمل تسجيل الدخول على الموقع ثم أعد المحاولة.
 تم حفظ الجلسة لـ %@.
 المفضلة والسجل وقوائم التشغيل والاشتراكات غير متاحة في وضع التصفح المتخفي.
-يمكن إظهار كل موقع مفعّل أو إخفاؤه في الرئيسية والاقتراحات والبحث باستخدام مفتاحه أدناه. Pornhub يغذّي أيضًا Shorties، الموقع الوحيد الذي يقدّمها.
+تحت كل موقع، مفاتيح تختار أين يظهر: الرئيسية والاقتراحات والبحث، ولـ Pornhub فقط Shorties. الموقع المخفي يبقى مفعّلًا للحساب والسجل والمفضلة؛ ويبقى موقع واحد على الأقل ظاهرًا في الرئيسية والاقتراحات والبحث. تُدمج نتائج جميع المواقع الظاهرة حسب الصلة.
 Pornhub مخفي. أعد تفعيله من الإعدادات → المواقع الشريكة لرؤية Shorties.
 """#,
         "zh": #"""
@@ -10240,7 +10240,7 @@ Shortie
 合作网站
 已启用网站
 其他网站
-Pornhub 仍是主站并始终启用。启用其他网站后，其视频会在首页、推荐和搜索中与 Pornhub 公平混合。
+Pornhub 仍是主站并始终启用。启用其他网站后，它们的视频会与 Pornhub 的视频一起显示在首页、建议和搜索中，并按相关性排序。
 主站
 登录连接
 暂时受限（%@ 分钟）
@@ -10257,7 +10257,7 @@ Pornhub 仍是主站并始终启用。启用其他网站后，其视频会在首
 未检测到会话。请在网站上完成登录后重试。
 已保存 %@ 的会话。
 收藏、历史记录、播放列表和订阅在无痕模式下不可用。
-每个已启用的网站都可以用下方的开关在首页、建议和搜索中显示或隐藏。Pornhub 还会提供 Shorties，它是唯一提供 Shorties 的网站。
+每个网站下方都有开关选择它的显示位置：首页、建议、搜索，以及仅 Pornhub 提供的 Shorties。隐藏的网站仍保持启用，用于账户、历史和收藏；首页、建议和搜索中至少保留一个显示的网站。所有显示网站的结果按相关性混合。
 Pornhub 已隐藏。请在设置 → 合作网站中重新启用它，以查看 Shorties。
 """#,
         "ja": #"""
@@ -10983,7 +10983,7 @@ Ko-fiで応援する
 パートナーサイト
 有効なサイト
 他のサイト
-Pornhub はメインサイトとして常に有効です。他のサイトを有効にすると、ホーム、おすすめ、検索で Pornhub と公平に混ざります。
+Pornhub はメインのサイトとして常に有効です。他のサイトを有効にすると、その動画が Pornhub の動画と一緒にホーム、提案、検索に表示され、関連度順に並びます。
 メインサイト
 接続
 一時的に制限中（%@ 分）
@@ -11000,7 +11000,7 @@ Pornhub はメインサイトとして常に有効です。他のサイトを有
 セッションが見つかりません。サイトでログインを完了して再試行してください。
 %@ のセッションを保存しました。
 お気に入り、履歴、プレイリスト、登録はシークレットモードでは利用できません。
-有効な各サイトは、下のスイッチでホーム、提案、検索への表示・非表示を切り替えられます。Pornhub は Shorties も表示します（Shorties を提供する唯一のサイトです）。
+各サイトの下のスイッチで表示場所を選べます：ホーム、提案、検索、そして Pornhub のみ Shorties。非表示のサイトもアカウント、履歴、お気に入りでは有効のままで、ホーム・提案・検索には少なくとも1つのサイトが表示されます。表示中の全サイトの結果は関連度順に混ぜて表示されます。
 Pornhub は非表示です。Shorties を見るには設定 → パートナーサイトで再度有効にしてください。
 """#,
         "ko": #"""
@@ -11726,7 +11726,7 @@ Ko-fi에서 후원하기
 제휴 사이트
 포함된 사이트
 다른 사이트
-Pornhub는 기본 사이트이며 항상 활성화됩니다. 다른 사이트를 켜면 홈, 추천, 검색에서 Pornhub와 공평하게 섞입니다.
+Pornhub는 기본 사이트이며 항상 활성화되어 있습니다. 다른 사이트를 활성화하면 해당 동영상이 Pornhub 동영상과 함께 홈, 제안, 검색에 관련도 순으로 표시됩니다.
 기본 사이트
 연결
 일시적으로 제한됨(%@분)
@@ -11743,7 +11743,7 @@ Pornhub는 기본 사이트이며 항상 활성화됩니다. 다른 사이트를
 세션을 찾지 못했습니다. 사이트에서 로그인을 마치고 다시 시도하세요.
 %@ 세션을 저장했습니다.
 즐겨찾기, 기록, 재생목록 및 구독은 시크릿 모드에서 사용할 수 없습니다.
-활성화된 각 사이트는 아래 스위치로 홈, 제안, 검색에서 표시하거나 숨길 수 있습니다. Pornhub는 Shorties도 표시합니다(Shorties를 제공하는 유일한 사이트).
+각 사이트 아래의 스위치로 표시 위치를 선택합니다: 홈, 제안, 검색, 그리고 Pornhub만 Shorties. 숨긴 사이트도 계정, 기록, 즐겨찾기에서는 활성 상태로 남고, 홈·제안·검색에는 최소 한 사이트가 표시됩니다. 표시된 모든 사이트의 결과는 관련도에 따라 섞여 표시됩니다.
 Pornhub가 숨겨져 있습니다. Shorties를 보려면 설정 → 제휴 사이트에서 다시 활성화하세요.
 """#,
         "zh-Hant": #"""
@@ -12469,7 +12469,7 @@ VPN 狀態
 合作網站
 已啟用網站
 其他網站
-Pornhub 仍是主站並始終啟用。啟用其他網站後，其影片會在首頁、推薦與搜尋中與 Pornhub 公平混合。
+Pornhub 仍是主站並始終啟用。啟用其他網站後，它們的影片會與 Pornhub 的影片一起顯示在首頁、建議和搜尋中，並依相關性排序。
 主站
 登入連線
 暫時受限（%@ 分鐘）
@@ -12486,7 +12486,7 @@ Pornhub 仍是主站並始終啟用。啟用其他網站後，其影片會在首
 未偵測到工作階段。請在網站上完成登入後重試。
 已儲存 %@ 的工作階段。
 收藏、歷史記錄、播放清單和訂閱在無痕模式下不可用。
-每個已啟用的網站都可以用下方的開關在首頁、建議和搜尋中顯示或隱藏。Pornhub 還會提供 Shorties，它是唯一提供 Shorties 的網站。
+每個網站下方都有開關選擇它的顯示位置：首頁、建議、搜尋，以及僅 Pornhub 提供的 Shorties。隱藏的網站仍保持啟用，用於帳戶、紀錄和收藏；首頁、建議和搜尋中至少保留一個顯示的網站。所有顯示網站的結果依相關性混合。
 Pornhub 已隱藏。請在設定 → 合作網站中重新啟用它，以查看 Shorties。
 """#,
         "pt-PT": #"""
@@ -13212,7 +13212,7 @@ Este perfil será aberto no modo normal, com o histórico da sua conta. A sessã
 Sites parceiros
 Sites incluídos
 Outros sites
-O Pornhub continua a ser o site principal e está sempre ativo. Ativa outros sites para misturar de forma justa os vídeos deles com o Pornhub em Início, Sugestões e Pesquisa.
+O Pornhub continua a ser o site principal e está sempre ativo. Ative outros sites para que os vídeos destes apareçam com os do Pornhub na Página inicial, nas Sugestões e na Pesquisa, conforme a relevância.
 Site principal
 Ligações
 Temporariamente limitado (%@ min)
@@ -13229,7 +13229,7 @@ Inicia sessão no site, volta aqui e toca em «Concluído».
 Nenhuma sessão detetada. Termina o início de sessão no site e tenta novamente.
 Sessão guardada para %@.
 Favoritos, histórico, listas de reprodução e subscrições não estão disponíveis no modo anónimo.
-Cada site ativado pode ser apresentado ou ocultado na Página inicial, nas Sugestões e na Pesquisa com o seu interruptor abaixo. O Pornhub também alimenta os Shorties, o único site que os oferece.
+Em cada site, interruptores escolhem onde aparece: Página inicial, Sugestões, Pesquisa e, apenas para o Pornhub, Shorties. Um site ocultado continua ativo para a conta, o histórico e os favoritos; pelo menos um site permanece visível na Página inicial, nas Sugestões e na Pesquisa. Os resultados de todos os sites apresentados são misturados conforme a relevância.
 O Pornhub está oculto. Reative-o em Configurações → Sites parceiros para ver os Shorties.
 """#,
         "ca": #"""
@@ -13955,7 +13955,7 @@ Aquest perfil s'obrirà en mode normal, amb l'historial del teu compte. La sessi
 Llocs associats
 Llocs inclosos
 Altres llocs
-Pornhub continua sent el lloc principal i sempre està actiu. Activa altres llocs per barrejar equitativament els seus vídeos amb Pornhub a Inici, Suggeriments i Cerca.
+Pornhub continua sent el lloc principal i sempre està actiu. Activa altres llocs perquè els seus vídeos apareguin amb els de Pornhub a l'Inici, els Suggeriments i la Cerca, segons la rellevància.
 Lloc principal
 Connexions
 Limitat temporalment (%@ min)
@@ -13972,7 +13972,7 @@ Inicia sessió al lloc, torna aquí i toca «Fet».
 No s'ha detectat cap sessió. Acaba l'inici de sessió al lloc i torna-ho a provar.
 Sessió desada per a %@.
 Els preferits, l'historial, les llistes de reproducció i les subscripcions no estan disponibles en mode incògnit.
-Cada lloc activat es pot mostrar o amagar a l'Inici, els Suggeriments i la Cerca amb el seu interruptor de sota. Pornhub també alimenta els Shorties, l'únic lloc que els ofereix.
+A cada lloc, uns interruptors trien on apareix: Inici, Suggeriments, Cerca i, només per a Pornhub, Shorties. Un lloc amagat continua actiu per al compte, l'historial i els preferits; almenys un lloc roman visible a l'Inici, els Suggeriments i la Cerca. Els resultats de tots els llocs mostrats es barregen segons la rellevància.
 Pornhub està amagat. Torna'l a activar a Configuració → Llocs associats per veure els Shorties.
 """#,
         "sv": #"""
@@ -14698,7 +14698,7 @@ Den här profilen öppnas i normalt läge med ditt kontos historik. Den aktuella
 Partnersajter
 Inkluderade sajter
 Andra sajter
-Pornhub är fortfarande huvudsajten och alltid aktiv. Aktivera andra sajter för att blanda deras videor rättvist med Pornhub i Hem, Förslag och Sök.
+Pornhub är fortfarande huvudsidan och är alltid aktiv. Aktivera andra sidor så att deras videor visas tillsammans med Pornhubs videor på Startsidan, i Förslag och Sök, sorterade efter relevans.
 Huvudsajt
 Anslutningar
 Tillfälligt begränsad (%@ min)
@@ -14715,7 +14715,7 @@ Logga in på sajten, kom tillbaka hit och tryck på ”Klart”.
 Ingen session hittades. Slutför inloggningen på sajten och försök igen.
 Sessionen har sparats för %@.
 Favoriter, historik, spellistor och prenumerationer är inte tillgängliga i inkognitoläge.
-Varje aktiverad sida kan visas eller döljas på Startsidan, i Förslag och Sök med sin strömbrytare nedan. Pornhub matar även Shorties, den enda sidan som erbjuder dem.
+Under varje sida väljer reglage var den visas: Startsidan, Förslag, Sök och, endast för Pornhub, Shorties. En dold sida är fortfarande aktiv för kontot, historiken och favoriterna; minst en sida visas alltid på Startsidan, i Förslag och Sök. Resultaten från alla visade sidor blandas efter relevans.
 Pornhub är dold. Aktivera det igen i Inställningar → Partnersajter för att se Shorties.
 """#,
         "da": #"""
@@ -15441,7 +15441,7 @@ Denne profil åbnes i normal tilstand med din kontos historik. Den aktuelle inko
 Partnersider
 Inkluderede sider
 Andre sider
-Pornhub er stadig hovedsiden og altid aktiv. Aktivér andre sider for at blande deres videoer fair med Pornhub i Hjem, Forslag og Søgning.
+Pornhub er stadig hovedsiden og er altid aktiv. Aktivér andre sider, så deres videoer vises sammen med Pornhubs videoer på Forsiden, i Forslag og Søgning, sorteret efter relevans.
 Hovedside
 Forbindelser
 Midlertidigt begrænset (%@ min)
@@ -15458,7 +15458,7 @@ Log ind på siden, kom tilbage hertil og tryk på »Færdig«.
 Ingen session fundet. Fuldfør login på siden, og prøv igen.
 Session gemt for %@.
 Favoritter, historik, playlister og abonnementer er ikke tilgængelige i inkognitotilstand.
-Hver aktiveret side kan vises eller skjules på Forsiden, i Forslag og Søgning med dens kontakt nedenfor. Pornhub fodrer også Shorties, det eneste sted, der tilbyder dem.
+Under hver side vælger kontakter, hvor den vises: Forsiden, Forslag, Søgning og, kun for Pornhub, Shorties. En skjult side er stadig aktiv for kontoen, historikken og favoritterne; mindst én side vises altid på Forsiden, i Forslag og Søgning. Resultater fra alle viste sider blandes efter relevans.
 Pornhub er skjult. Aktivér det igen i Indstillinger → Partnersider for at se Shorties.
 """#,
         "nb": #"""
@@ -16184,7 +16184,7 @@ Denne profilen åpnes i normal modus med kontoens historikk. Den aktive inkognit
 Partnersider
 Inkluderte sider
 Andre sider
-Pornhub er fortsatt hovedsiden og alltid aktiv. Aktiver andre sider for å blande videoene deres rettferdig med Pornhub i Hjem, Forslag og Søk.
+Pornhub er fortsatt hovedsiden og er alltid aktiv. Aktiver andre nettsteder slik at videoene deres vises sammen med Pornhubs videoer på Hjem, i Forslag og Søk, sortert etter relevans.
 Hovedside
 Tilkoblinger
 Midlertidig begrenset (%@ min)
@@ -16201,7 +16201,7 @@ Logg inn på siden, kom tilbake hit og trykk på «Ferdig».
 Fant ingen økt. Fullfør innloggingen på siden og prøv igjen.
 Økten er lagret for %@.
 Favoritter, historikk, spillelister og abonnementer er ikke tilgjengelige i inkognitomodus.
-Hver aktivert side kan vises eller skjules på Hjem, i Forslag og Søk med bryteren nedenfor. Pornhub fôrer også Shorties, det eneste nettstedet som tilbyr dem.
+Under hver side velger brytere hvor den vises: Hjem, Forslag, Søk og, kun for Pornhub, Shorties. Et skjult nettsted er fortsatt aktivt for kontoen, historikken og favorittene; minst ett nettsted vises alltid på Hjem, i Forslag og Søk. Resultater fra alle viste nettsteder blandes etter relevans.
 Pornhub er skjult. Aktiver det igjen i Innstillinger → Partnersider for å se Shorties.
 """#,
         "fi": #"""
@@ -16927,7 +16927,7 @@ Tämä profiili avautuu normaalitilassa tilisi historian kanssa. Nykyinen incogn
 Kumppanisivustot
 Sisällytetyt sivustot
 Muut sivustot
-Pornhub on edelleen pääsivusto ja aina käytössä. Ota muita sivustoja käyttöön, jotta niiden videot sekoittuvat tasapuolisesti Pornhubin kanssa etusivulla, ehdotuksissa ja haussa.
+Pornhub on edelleen pääsivusto ja aina käytössä. Ota muita sivustoja käyttöön, jotta niiden videot näkyvät Pornhubin videoiden kanssa Koti-, Ehdotukset- ja Haku-näkymissä relevanssin mukaan.
 Pääsivusto
 Yhteydet
 Väliaikaisesti rajoitettu (%@ min)
@@ -16944,7 +16944,7 @@ Kirjaudu sivustolla, palaa tänne ja napauta ”Valmis”.
 Istuntoa ei havaittu. Viimeistele kirjautuminen sivustolla ja yritä uudelleen.
 Istunto tallennettu: %@.
 Suosikit, historia, soittolistat ja tilaukset eivät ole saatavilla incognito-tilassa.
-Jokainen käytössä oleva sivusto voidaan näyttää tai piilottaa Koti-, Ehdotukset- ja Haku-näkymissä alla olevalla kytkimellä. Pornhub syöttää myös Shortsit, ainoa sivusto, joka tarjoaa niitä.
+Kunkin sivuston alla kytkimet valitsevat, missä se näkyy: Koti, Ehdotukset, Haku ja vain Pornhubille Shorties. Piilotettu sivusto pysyy käytössä tilin, historian ja suosikkien osalta; vähintään yksi sivusto näkyy aina Koti-, Ehdotukset- ja Haku-näkymissä. Kaikkien näytettyjen sivustojen tulokset sekoitetaan relevanssin mukaan.
 Pornhub on piilotettu. Ota se uudelleen käyttöön kohdassa Asetukset → Kumppanisivustot nähdäksesi Shortsit.
 """#,
         "cs": #"""
@@ -17670,7 +17670,7 @@ Tento profil se otevře v běžném režimu s historií vašeho účtu. Aktuáln
 Partnerské stránky
 Zahrnuté stránky
 Další stránky
-Pornhub zůstává hlavní stránkou a je vždy aktivní. Zapněte další stránky, aby se jejich videa férově míchala s Pornhubem na Domovské stránce, v Návrzích a Hledání.
+Pornhub zůstává hlavním webem a je vždy zapnutý. Zapněte další weby, aby se jejich videa zobrazovala společně s videi Pornhub na Domů, v Návrzích a Hledání, podle relevance.
 Hlavní stránka
 Připojení
 Dočasně omezeno (%@ min)
@@ -17687,7 +17687,7 @@ Přihlaste se na stránce, vraťte se sem a klepněte na „Hotovo“.
 Nebyla zjištěna žádná relace. Dokončete přihlášení na stránce a zkuste to znovu.
 Relace uložena pro %@.
 Oblíbené, historie, seznamy skladeb a odběry nejsou v režimu inkognito k dispozici.
-Každý zapnutý web lze zobrazit nebo skrýt na Domů, v Návrzích a Hledání pomocí jeho přepínače níže. Pornhub napájí také Shorties, jediný web, který je nabízí.
+Pod každým webem přepínače volí, kde se zobrazuje: Domů, Návrhy, Hledání a pouze pro Pornhub Shorties. Skrytý web zůstává zapnutý pro účet, historii a oblíbené; na Domů, v Návrzích a Hledání zůstává viditelný alespoň jeden web. Výsledky všech zobrazených webů se míchají podle relevance.
 Pornhub je skrytý. Znovu ho zapněte v Nastavení → Partnerské stránky, abyste viděli Shorties.
 """#,
         "sk": #"""
@@ -18413,7 +18413,7 @@ Tento profil sa otvorí v bežnom režime s históriou vášho účtu. Aktuálna
 Partnerské stránky
 Zahrnuté stránky
 Ďalšie stránky
-Pornhub zostáva hlavnou stránkou a je vždy aktívny. Zapnite ďalšie stránky, aby sa ich videá férovo miešali s Pornhubom na Domovskej stránke, v Návrhoch a Hľadaní.
+Pornhub zostáva hlavnou stránkou a je vždy zapnutý. Zapnite ďalšie stránky, aby sa ich videá zobrazovali spolu s videami Pornhub na Domov, v Návrhoch a Hľadaní, podľa relevancie.
 Hlavná stránka
 Pripojenia
 Dočasne obmedzené (%@ min)
@@ -18430,7 +18430,7 @@ Prihláste sa na stránke, vráťte sa sem a ťuknite na „Hotovo“.
 Nebola zistená žiadna relácia. Dokončite prihlásenie na stránke a skúste to znova.
 Relácia uložená pre %@.
 Obľúbené, história, zoznamy skladieb a odbery nie sú v režime inkognito dostupné.
-Každú zapnutú stránku možno zobraziť alebo skryť na Domov, v Návrhoch a Hľadaní pomocou jej prepínača nižšie. Pornhub napája aj Shorties, jedinú stránku, ktorá ich ponúka.
+Pod každou stránkou prepínače volia, kde sa zobrazuje: Domov, Návrhy, Hľadanie a iba pre Pornhub Shorties. Skrytá stránka zostáva zapnutá pre účet, históriu a obľúbené; na Domov, v Návrhoch a Hľadaní zostáva viditeľná aspoň jedna stránka. Výsledky všetkých zobrazených stránok sa miešajú podľa relevancie.
 Pornhub je skrytý. Znova ho zapnite v Nastavenia → Partnerské stránky, aby ste videli Shorties.
 """#,
         "hr": #"""
@@ -19156,7 +19156,7 @@ Ovaj profil otvorit će se u normalnom načinu s poviješću vašeg računa. Tre
 Partnerske stranice
 Uključene stranice
 Druge stranice
-Pornhub ostaje glavna stranica i uvijek je aktivan. Uključite druge stranice kako bi se njihovi videozapisi ravnomjerno miješali s Pornhubom na Početnoj, u Prijedlozima i Pretrazi.
+Pornhub ostaje glavna stranica i uvijek je omogućen. Omogućite druge stranice kako bi se njihovi videozapisi pojavili s videozapisima Pornhuba na Početnoj, u Prijedlozima i Pretrazi, prema relevantnosti.
 Glavna stranica
 Veze
 Privremeno ograničeno (%@ min)
@@ -19173,7 +19173,7 @@ Prijavite se na stranici, vratite se ovamo i dodirnite „Gotovo”.
 Sesija nije otkrivena. Dovršite prijavu na stranici i pokušajte ponovno.
 Sesija je spremljena za %@.
 Favoriti, povijest, popisi za reprodukciju i pretplate nisu dostupni u inkognito načinu.
-Svaka omogućena stranica može se prikazati ili sakriti na Početnoj, u Prijedlozima i Pretrazi pomoću njezina prekidača ispod. Pornhub hrani i Shorties, jedinu stranicu koja ih nudi.
+Ispod svake stranice prekidači biraju gdje se prikazuje: Početna, Prijedlozi, Pretraga i, samo za Pornhub, Shorties. Skrivena stranica ostaje omogućena za račun, povijest i favorite; na Početnoj, u Prijedlozima i Pretrazi barem jedna stranica ostaje vidljiva. Rezultati svih prikazanih stranica miješaju se prema relevantnosti.
 Pornhub je skriven. Ponovno ga uključite u Postavke → Partnerske stranice da biste vidjeli Shorties.
 """#,
         "ro": #"""
@@ -19899,7 +19899,7 @@ Acest profil se va deschide în modul normal, cu istoricul contului tău. Sesiun
 Site-uri partenere
 Site-uri incluse
 Alte site-uri
-Pornhub rămâne site-ul principal și este întotdeauna activ. Activează alte site-uri pentru a amesteca echitabil videoclipurile lor cu Pornhub în Acasă, Sugestii și Căutare.
+Pornhub rămâne site-ul principal și este întotdeauna activ. Activează alte site-uri pentru ca videoclipurile lor să apară împreună cu cele de pe Pornhub în Acasă, Sugestii și Căutare, după relevanță.
 Site principal
 Conexiuni
 Limitat temporar (%@ min)
@@ -19916,7 +19916,7 @@ Autentifică-te pe site, întoarce-te aici și atinge „Gata”.
 Nu s-a detectat nicio sesiune. Finalizează autentificarea pe site și încearcă din nou.
 Sesiune salvată pentru %@.
 Favoritele, istoricul, listele de redare și abonamentele nu sunt disponibile în modul incognito.
-Fiecare site activat poate fi afișat sau ascuns în Acasă, Sugestii și Căutare cu întrerupătorul său de mai jos. Pornhub alimentează și Shorties, singurul site care le oferă.
+Sub fiecare site, comutatoarele aleg unde apare: Acasă, Sugestii, Căutare și, doar pentru Pornhub, Shorties. Un site ascuns rămâne activ pentru cont, istoric și favorite; cel puțin un site rămâne vizibil în Acasă, Sugestii și Căutare. Rezultatele tuturor site-urilor afișate sunt amestecate după relevanță.
 Pornhub este ascuns. Reactivează-l în Setări → Site-uri partenere pentru a vedea Shorties.
 """#,
         "hu": #"""
@@ -20642,7 +20642,7 @@ Ez a profil normál módban nyílik meg, a fiókod előzményeivel. A jelenlegi 
 Partners oldalak
 Tartalmazott oldalak
 További oldalak
-A Pornhub marad a fő oldal, és mindig aktív. Kapcsolj be további oldalakat, hogy videóik méltányosan keveredjenek a Pornhubbal a Kezdőlapon, a Javaslatokban és a Keresésben.
+A Pornhub a fő oldal, és mindig aktív. Engedélyezzen más oldalakat, hogy videóik a Pornhub videóival együtt jelenjenek meg a Kezdőoldalon, a Javaslatokban és a Keresésben, relevancia szerint.
 Fő oldal
 Kapcsolatok
 Ideiglenesen korlátozva (%@ perc)
@@ -20659,7 +20659,7 @@ Jelentkezz be az oldalon, gyere vissza ide, és koppints a „Kész” gombra.
 Nem található munkamenet. Fejezd be a bejelentkezést az oldalon, és próbáld újra.
 Munkamenet mentve: %@.
 A kedvencek, az előzmények, a lejátszási listák és az előfizetések inkognitó módban nem érhetők el.
-Minden engedélyezett oldal az alábbi kapcsolóval jeleníthető meg vagy rejthető el a Kezdőoldalon, a Javaslatokban és a Keresésben. A Pornhub a Shorties-t is táplálja, ez az egyetlen oldal, amely kínálja őket.
+Minden oldal alatt kapcsolók választják ki, hol jelenjen meg: Kezdőoldal, Javaslatok, Keresés és csak a Pornhubnál Shorties. A rejtett oldal továbbra is aktív a fiókhoz, az előzményekhez és a kedvencekhez; a Kezdőoldalon, a Javaslatokban és a Keresésben legalább egy oldal látható marad. A megjelenített oldalak találatai relevancia szerint keverednek.
 A Pornhub rejtve van. Kapcsold vissza a Beállítások → Partners oldalak menüben a Shorties megtekintéséhez.
 """#,
         "el": #"""
@@ -21385,7 +21385,7 @@ Refresh Shorties
 Συνεργαζόμενοι ιστότοποι
 Ιστότοποι που περιλαμβάνονται
 Άλλοι ιστότοποι
-Το Pornhub παραμένει ο κύριος ιστότοπος και είναι πάντα ενεργό. Ενεργοποιήστε άλλους ιστότοπους για δίκαιη ανάμειξη των βίντεό τους με το Pornhub στην Αρχική, στις Προτάσεις και στην Αναζήτηση.
+Το Pornhub παραμένει ο κύριος ιστότοπος και είναι πάντα ενεργό. Ενεργοποιήστε άλλους ιστότοπους ώστε τα βίντεό τους να εμφανίζονται μαζί με του Pornhub στην Αρχική, στις Προτάσεις και στην Αναζήτηση, με σειρά συνάφειας.
 Κύριος ιστότοπος
 Συνδέσεις
 Προσωρινά περιορισμένο (%@ λεπ)
@@ -21402,7 +21402,7 @@ Refresh Shorties
 Δεν εντοπίστηκε συνεδρία. Ολοκληρώστε τη σύνδεση στον ιστότοπο και δοκιμάστε ξανά.
 Η συνεδρία αποθηκεύτηκε για %@.
 Τα αγαπημένα, το ιστορικό, οι λίστες αναπαραγωγής και οι συνδρομές δεν είναι διαθέσιμα στη λειτουργία ανώνυμης περιήγησης.
-Κάθε ενεργοποιημένος ιστότοπος μπορεί να εμφανιστεί ή να κρυφτεί στην Αρχική, στις Προτάσεις και στην Αναζήτηση με τον διακόπτη του παρακάτω. Το Pornhub τροφοδοτεί επίσης τα Shorties, τον μόνο ιστότοπο που τα προσφέρει.
+Κάτω από κάθε ιστότοπο, διακόπτες επιλέγουν πού εμφανίζεται: Αρχική, Προτάσεις, Αναζήτηση και, μόνο για το Pornhub, Shorties. Ένας κρυφός ιστότοπος παραμένει ενεργός για τον λογαριασμό, το ιστορικό και τα αγαπημένα· τουλάχιστον ένας ιστότοπος παραμένει ορατός στην Αρχική, στις Προτάσεις και στην Αναζήτηση. Τα αποτελέσματα όλων των εμφανιζόμενων ιστότοπων αναμιγνύονται κατά συνάφεια.
 Το Pornhub είναι κρυφό. Ενεργοποιήστε το ξανά στις Ρυθμίσεις → Συνεργαζόμενοι ιστότοποι για να δείτε τα Shorties.
 """#,
         "he": #"""
@@ -22128,7 +22128,7 @@ calcul'ette בודק ש-VPN חיצוני פעיל (Mullvad, NordVPN, Proton VPN,
 אתרים שותפים
 אתרים נכללים
 אתרים נוספים
-Pornhub נשאר האתר הראשי ותמיד פעיל. הפעל אתרים נוספים כדי לערבב את הסרטונים שלהם באופן הוגן עם Pornhub בבית, בהצעות ובחיפוש.
+Pornhub נשאר האתר הראשי ותמיד פעיל. הפעילו אתרים נוספים כדי שהסרטונים שלהם יופיעו יחד עם הסרטונים של Pornhub בבית, בהצעות ובחיפוש, לפי רלוונטיות.
 אתר ראשי
 חיבורים
 מוגבל זמנית (%@ דק׳)
@@ -22145,7 +22145,7 @@ Pornhub נשאר האתר הראשי ותמיד פעיל. הפעל אתרים נ
 לא זוהתה הפעלה. השלם את ההתחברות באתר ונסה שוב.
 ההפעלה נשמרה עבור %@.
 מועדפים, היסטוריה, רשימות השמעה ומנויים אינם זמינים במצב גלישה פרטית.
-כל אתר פעיל ניתן להציג או להסתיר בבית, בהצעות ובחיפוש באמצעות המתג שלו למטה. Pornhub מזין גם את Shorties, האתר היחיד שמציע אותם.
+מתחת לכל אתר, מתגים בוחרים היכן הוא מופיע: בית, הצעות, חיפוש ורק עבור Pornhub Shorties. אתר מוסתר נשאר פעיל עבור החשבון, ההיסטוריה והמועדפים; לפחות אתר אחד נשאר גלוי בבית, בהצעות ובחיפוש. התוצאות של כל האתרים המוצגים מעורבבות לפי רלוונטיות.
 Pornhub מוסתר. הפעילו אותו מחדש בהגדרות → אתרים שותפים כדי לראות Shorties.
 """#,
         "hi": #"""
@@ -22871,7 +22871,7 @@ Ko-fi पर मेरा समर्थन करें
 साझेदार साइटें
 शामिल साइटें
 अन्य साइटें
-Pornhub मुख्य साइट रहती है और हमेशा सक्रिय रहती है। अन्य साइटें सक्रिय करें ताकि उनके वीडियो होम, सुझाव और खोज में Pornhub के साथ निष्पक्ष रूप से मिलें।
+Pornhub मुख्य साइट है और हमेशा सक्रिय रहती है। दूसरी साइटें सक्रिय करें ताकि उनके वीडियो Pornhub के वीडियो के साथ होम, सुझाव और खोज में प्रासंगिकता के अनुसार दिखें।
 मुख्य साइट
 कनेक्शन
 अस्थायी रूप से सीमित (%@ मिनट)
@@ -22888,7 +22888,7 @@ Pornhub मुख्य साइट रहती है और हमेशा 
 कोई सत्र नहीं मिला। साइट पर साइन-इन पूरा करें और फिर प्रयास करें।
 %@ के लिए सत्र सहेजा गया।
 इनकॉग्निटो मोड में पसंदीदा, इतिहास, प्लेलिस्ट और सदस्यताएँ उपलब्ध नहीं हैं।
-हर सक्रिय साइट को नीचे दिए उसके स्विच से होम, सुझाव और खोज में दिखाया या छिपाया जा सकता है। Pornhub Shorties को भी फ़ीड करता है, यही एकमात्र साइट है जो इन्हें देती है।
+हर साइट के नीचे स्विच चुनते हैं कि वह कहाँ दिखे: होम, सुझाव, खोज और केवल Pornhub के लिए Shorties। छिपी साइट खाते, इतिहास और पसंदीदा के लिए सक्रिय रहती है; होम, सुझाव और खोज में कम से कम एक साइट दिखती रहती है। सभी दिखाई गई साइटों के परिणाम प्रासंगिकता के अनुसार मिलाए जाते हैं।
 Pornhub छिपा हुआ है। Shorties देखने के लिए इसे सेटिंग्स → साझेदार साइटें में फिर से चालू करें।
 """#,
         "th": #"""
@@ -23614,7 +23614,7 @@ GitHub ของฉัน
 เว็บไซต์พันธมิตร
 เว็บไซต์ที่รวมอยู่
 เว็บไซต์อื่น
-Pornhub ยังคงเป็นเว็บไซต์หลักและเปิดใช้งานเสมอ เปิดเว็บไซต์อื่นเพื่อผสมวิดีโออย่างเป็นธรรมกับ Pornhub ในหน้าแรก คำแนะนำ และการค้นหา
+Pornhub ยังเป็นเว็บไซต์หลักและเปิดใช้งานเสมอ เปิดใช้งานเว็บไซต์อื่นเพื่อให้วิดีโอปรากฏพร้อมกับวิดีโอของ Pornhub ในหน้าแรก ข้อเสนอแนะ และการค้นหา เรียงตามความเกี่ยวข้อง
 เว็บไซต์หลัก
 การเชื่อมต่อ
 จำกัดชั่วคราว (%@ นาที)
@@ -23631,7 +23631,7 @@ Pornhub ยังคงเป็นเว็บไซต์หลักและ
 ไม่พบเซสชัน ลงชื่อเข้าใช้บนเว็บไซต์ให้เสร็จแล้วลองอีกครั้ง
 บันทึกเซสชันสำหรับ %@ แล้ว
 รายการโปรด ประวัติ เพลย์ลิสต์ และการสมัครสมาชิกไม่พร้อมใช้งานในโหมดไม่ระบุตัวตน
-ทุกเว็บไซต์ที่เปิดใช้งานสามารถแสดงหรือซ่อนในหน้าแรก ข้อเสนอแนะ และการค้นหาได้ด้วยสวิตช์ด้านล่าง Pornhub ยังป้อน Shorties ด้วย ซึ่งเป็นเว็บไซต์เดียวที่ให้บริการนี้
+ใต้แต่ละเว็บไซต์ มีสวิตช์เลือกว่าจะแสดงที่ใด: หน้าแรก ข้อเสนอแนะ การค้นหา และเฉพาะ Pornhub ใน Shorties เว็บไซต์ที่ซ่อนยังคงเปิดใช้งานสำหรับบัญชี ประวัติ และรายการโปรด และมีอย่างน้อยหนึ่งเว็บไซต์ที่แสดงในหน้าแรก ข้อเสนอแนะ และการค้นหา ผลลัพธ์จากทุกเว็บไซต์ที่แสดงจะผสมกันตามความเกี่ยวข้อง
 Pornhub ถูกซ่อนอยู่ เปิดใช้งานอีกครั้งในการตั้งค่า → เว็บไซต์พันธมิตรเพื่อดู Shorties
 """#,
         "vi": #"""
@@ -24357,7 +24357,7 @@ Hồ sơ này sẽ mở ở chế độ thường, kèm lịch sử tài khoản
 Trang đối tác
 Trang đã bật
 Trang khác
-Pornhub vẫn là trang chính và luôn hoạt động. Bật các trang khác để trộn công bằng video của họ với Pornhub trong Trang chủ, Gợi ý và Tìm kiếm.
+Pornhub vẫn là trang chính và luôn được bật. Bật các trang khác để video của họ xuất hiện cùng video của Pornhub trong Trang chủ, Đề xuất và Tìm kiếm, theo mức độ liên quan.
 Trang chính
 Kết nối
 Tạm thời bị giới hạn (%@ phút)
@@ -24374,7 +24374,7 @@ Xong
 Không phát hiện phiên. Hoàn tất đăng nhập trên trang rồi thử lại.
 Đã lưu phiên cho %@.
 Mục yêu thích, lịch sử, danh sách phát và đăng ký không khả dụng ở chế độ ẩn danh.
-Mỗi trang web đã bật có thể được hiển thị hoặc ẩn trong Trang chủ, Đề xuất và Tìm kiếm bằng công tắc bên dưới. Pornhub cũng cung cấp Shorties, trang web duy nhất có tính năng này.
+Dưới mỗi trang web, các công tắc chọn nơi nó xuất hiện: Trang chủ, Đề xuất, Tìm kiếm và chỉ Pornhub có Shorties. Trang bị ẩn vẫn được bật cho tài khoản, lịch sử và mục yêu thích; luôn có ít nhất một trang hiển thị trong Trang chủ, Đề xuất và Tìm kiếm. Kết quả của tất cả các trang hiển thị được trộn theo mức độ liên quan.
 Pornhub đang bị ẩn. Hãy bật lại trong Cài đặt → Trang đối tác để xem Shorties.
 """#,
         "id": #"""
@@ -25100,7 +25100,7 @@ Profil ini akan dibuka dalam mode normal, dengan riwayat akun Anda. Sesi penyama
 Situs mitra
 Situs yang disertakan
 Situs lain
-Pornhub tetap menjadi situs utama dan selalu aktif. Aktifkan situs lain agar videonya tercampur adil dengan Pornhub di Beranda, Saran, dan Pencarian.
+Pornhub tetap menjadi situs utama dan selalu aktif. Aktifkan situs lain agar video mereka muncul bersama video Pornhub di Beranda, Saran, dan Pencarian, sesuai relevansi.
 Situs utama
 Koneksi
 Sementara dibatasi (%@ mnt)
@@ -25117,7 +25117,7 @@ Masuk di situs, kembali ke sini, lalu ketuk «Selesai».
 Tidak ada sesi terdeteksi. Selesaikan login di situs lalu coba lagi.
 Sesi disimpan untuk %@.
 Favorit, riwayat, daftar putar, dan langganan tidak tersedia dalam mode incognito.
-Setiap situs yang diaktifkan dapat ditampilkan atau disembunyikan di Beranda, Saran, dan Pencarian dengan sakelarnya di bawah. Pornhub juga mengisi Shorties, satu-satunya situs yang menyediakannya.
+Di bawah setiap situs, sakelar memilih tempat situs itu tampil: Beranda, Saran, Pencarian dan hanya untuk Pornhub, Shorties. Situs yang disembunyikan tetap aktif untuk akun, riwayat dan favorit; setidaknya satu situs tetap tampil di Beranda, Saran dan Pencarian. Hasil dari semua situs yang ditampilkan dicampur sesuai relevansi.
 Pornhub disembunyikan. Aktifkan kembali di Pengaturan → Situs mitra untuk melihat Shorties.
 """#,
         "ms": #"""
@@ -25843,7 +25843,7 @@ Profil ini akan dibuka dalam mod biasa, dengan sejarah akaun anda. Sesi inkognit
 Laman rakan
 Laman disertakan
 Laman lain
-Pornhub kekal sebagai laman utama dan sentiasa aktif. Aktifkan laman lain untuk mencampurkan video mereka secara adil dengan Pornhub dalam Utama, Cadangan dan Carian.
+Pornhub kekal laman utama dan sentiasa aktif. Aktifkan laman lain supaya video mereka muncul bersama video Pornhub di Utama, Cadangan dan Carian, mengikut kaitan.
 Laman utama
 Sambungan
 Dihadkan sementara (%@ min)
@@ -25860,7 +25860,7 @@ Log masuk di laman, kembali ke sini dan ketik «Selesai».
 Tiada sesi dikesan. Selesaikan log masuk di laman dan cuba lagi.
 Sesi disimpan untuk %@.
 Kegemaran, sejarah, senarai main dan langganan tidak tersedia dalam mod inkognito.
-Setiap laman yang diaktifkan boleh dipaparkan atau disembunyikan dalam Utama, Cadangan dan Carian dengan suisnya di bawah. Pornhub juga mengisi Shorties, satu-satunya laman yang menyediakannya.
+Di bawah setiap laman, suis memilih di mana ia dipaparkan: Utama, Cadangan, Carian dan hanya untuk Pornhub, Shorties. Laman yang disembunyikan kekal aktif untuk akaun, sejarah dan kegemaran; sekurang-kurangnya satu laman kekal dipaparkan dalam Utama, Cadangan dan Carian. Hasil daripada semua laman yang dipaparkan dicampurkan mengikut kaitan.
 Pornhub disembunyikan. Aktifkan semula dalam Tetapan → Laman rakan untuk melihat Shorties.
 """#
     ]

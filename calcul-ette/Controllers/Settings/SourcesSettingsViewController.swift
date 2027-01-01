@@ -3,9 +3,11 @@
 //  calcul'ette
 //
 //  V5.0.0 : sous-menu « Sites partenaires » des Réglages. On y active l'option
-//  « Autres sites », on coche les sites à inclure dans le mix (Accueil, Suggestions,
-//  Recherche) et on gère LA CONNEXION de chaque site, uniquement ici : connexion
-//  native et connexion par navigateur, état de connexion, déconnexion.
+//  « Autres sites », on coche les sites à inclure et on gère LA CONNEXION de chaque
+//  site, uniquement ici : connexion native et connexion par navigateur, état de
+//  connexion, déconnexion.
+//  V5.5.0 : sous chaque site, un interrupteur par partie choisit s'il s'affiche
+//  dans l'Accueil, les Suggestions, la Recherche et les Shorties (Pornhub seul).
 //
 
 import UIKit
@@ -18,6 +20,7 @@ final class SourcesSettingsViewController: UIViewController, UITableViewDataSour
         case masterToggle
         case platformToggle(PlatformID)
         case status(PlatformID)
+        case visibility(PlatformID, FeedSection)
         case action(title: String, symbol: String, destructive: Bool, handler: () -> Void)
     }
 
@@ -43,6 +46,7 @@ final class SourcesSettingsViewController: UIViewController, UITableViewDataSour
         tableView.estimatedRowHeight = 54
         tableView.register(SourceToggleCell.self, forCellReuseIdentifier: SourceToggleCell.reuseID)
         tableView.register(SourceStatusCell.self, forCellReuseIdentifier: SourceStatusCell.reuseID)
+        tableView.register(SourceVisibilityCell.self, forCellReuseIdentifier: SourceVisibilityCell.reuseID)
         tableView.register(UITableViewCell.self, forCellReuseIdentifier: "actionCell")
         view.addSubview(tableView)
         NSLayoutConstraint.activate([
@@ -78,19 +82,20 @@ final class SourcesSettingsViewController: UIViewController, UITableViewDataSour
 
         // 1. Interrupteur général
         // V5.3.0 : type String explicite (Xcode 26.3 voit deux surcharges ambiguës).
-        let masterFooter: String = Localizer.shared.translate("Pornhub reste le site principal et toujours actif. Activez d'autres sites pour mélanger équitablement leurs vidéos avec celles de Pornhub dans l'accueil, les suggestions et la recherche.")
+        let masterFooter: String = Localizer.shared.translate("Pornhub reste le site principal et toujours actif. Activez d'autres sites pour que leurs vidéos apparaissent avec celles de Pornhub dans l'accueil, les suggestions et la recherche, selon leur pertinence.")
         let master = SectionModel(
             header: nil,
             footer: masterFooter,
             rows: [.masterToggle]
         )
 
-        // 2. Sites affichés dans les flux (V5.4.0 : un interrupteur devant chaque site)
+        // 2. Sites activés (V5.4.0). V5.5.0 : les interrupteurs d'affichage par partie
+        // (Accueil, Suggestions, Recherche, Shorties) sont sous chaque site plus bas.
         var siteRows: [Row] = []
         for platform in PlatformRegistry.shared.allPlatforms {
             siteRows.append(.platformToggle(platform))
         }
-        let sitesFooter: String = Localizer.shared.translate("Chaque site affiché alimente l'accueil, les suggestions et la recherche. Pornhub alimente aussi les shorties, seul site qui en propose.")
+        let sitesFooter: String = Localizer.shared.translate("Sous chaque site, des interrupteurs choisissent où il s'affiche : Accueil, Suggestions, Recherche et, pour Pornhub seulement, Shorties. Un site masqué reste activé pour le compte, l'historique et les favoris ; au moins un site reste affiché dans l'accueil, les suggestions et la recherche. Les résultats de tous les sites affichés sont mélangés selon leur pertinence.")
         let sitesSection = SectionModel(header: "Sites inclus", footer: sitesFooter, rows: siteRows)
 
         // 3. Connexions (uniquement les sites actifs : Pornhub + sites cochés)
@@ -98,6 +103,12 @@ final class SourcesSettingsViewController: UIViewController, UITableViewDataSour
         let active = PlatformRegistry.shared.enabledPlatforms
         for (index, platform) in active.enumerated() {
             var rows: [Row] = [.status(platform)]
+            // V5.5.0 : un interrupteur par partie pour ce site (Shorties : Pornhub uniquement).
+            var places: [FeedSection] = [.home, .suggestions, .search]
+            if platform.supportsShorties { places.append(.shorties) }
+            for place in places {
+                rows.append(.visibility(platform, place))
+            }
             rows.append(.action(title: "Connexion native", symbol: "person.crop.circle.badge.checkmark", destructive: false) { [weak self] in
                 self?.openNativeLogin(platform)
             })
@@ -117,6 +128,25 @@ final class SourcesSettingsViewController: UIViewController, UITableViewDataSour
         // participent pas au mix tant qu'elle reste coupée.
         _ = multiOn
         sections = built
+    }
+
+    /// V5.5.0 : titre et icône d'une partie de l'app (interrupteurs par site).
+    private func sectionTitle(_ section: FeedSection) -> String {
+        switch section {
+        case .home: return "Accueil"
+        case .suggestions: return "Suggestions"
+        case .search: return "Recherche"
+        case .shorties: return "Shorties"
+        }
+    }
+
+    private func sectionSymbol(_ section: FeedSection) -> String {
+        switch section {
+        case .home: return "house.fill"
+        case .suggestions: return "sparkles"
+        case .search: return "magnifyingglass"
+        case .shorties: return "play.rectangle.fill"
+        }
     }
 
     private func isConnected(_ platform: PlatformID) -> Bool {
@@ -197,20 +227,27 @@ final class SourcesSettingsViewController: UIViewController, UITableViewDataSour
         case .status(let platform):
             let cell = tableView.dequeueReusableCell(withIdentifier: SourceStatusCell.reuseID, for: indexPath) as! SourceStatusCell
             let restricted: Bool = platform == .pornhub && AccountSession.shared.isTemporarilyRestricted
-            // V5.4.0 : interrupteur devant chaque site pour l'afficher ou non dans l'Accueil,
-            // les Suggestions, la Recherche et les Shorties (Pornhub uniquement).
-            let visible = PlatformRegistry.shared.feedPlatforms.contains(platform)
-            let canToggle = platform == .pornhub ? PlatformRegistry.shared.canHidePornhubFromFeeds : true
+            let statusText: String = Localizer.shared.translate(statusText(for: platform))
             cell.configure(platform: platform,
-                           status: Localizer.shared.translate(statusText(for: platform)),
-                           isWarning: restricted,
-                           isVisibleInFeeds: visible,
-                           canToggleFeeds: canToggle) { [weak self] on in
-                AppSettings.shared.setPlatform(platform, visibleInFeeds: on)
+                           status: statusText,
+                           isWarning: restricted)
+            cell.selectionStyle = .none
+            return cell
+
+        case .visibility(let platform, let section):
+            let cell = tableView.dequeueReusableCell(withIdentifier: SourceVisibilityCell.reuseID, for: indexPath) as! SourceVisibilityCell
+            // V5.5.0 : un interrupteur par partie pour chaque site affiché.
+            let title: String = Localizer.shared.translate(sectionTitle(section))
+            let visible = PlatformRegistry.shared.isVisible(platform, in: section)
+            let canToggle = PlatformRegistry.shared.canToggle(platform, in: section)
+            cell.configure(symbol: sectionSymbol(section),
+                           title: title,
+                           isOn: visible,
+                           isEnabled: canToggle) { [weak self] on in
+                AppSettings.shared.setPlatform(platform, visible: on, in: section)
                 ThemeManager.shared.haptic()
                 self?.reload()
             }
-            cell.selectionStyle = .none
             return cell
 
         case .action(let title, let symbol, let destructive, _):
@@ -508,5 +545,71 @@ private final class SourceStatusCell: UITableViewCell {
 
     @objc private func toggleChanged() {
         onToggleFeeds?(toggle.isOn)
+    }
+}
+
+// MARK: - V5.5.0 : interrupteur d'affichage d'un site dans une partie
+
+private final class SourceVisibilityCell: UITableViewCell {
+
+    static let reuseID = "SourceVisibilityCell"
+
+    private let iconView = UIImageView()
+    private let titleLabel = UILabel()
+    private let toggle = UISwitch()
+    private var onChange: ((Bool) -> Void)?
+
+    override init(style: UITableViewCell.CellStyle, reuseIdentifier: String?) {
+        super.init(style: style, reuseIdentifier: reuseIdentifier)
+        selectionStyle = .none
+        backgroundColor = .secondarySystemGroupedBackground
+
+        iconView.translatesAutoresizingMaskIntoConstraints = false
+        iconView.contentMode = .scaleAspectFit
+        iconView.tintColor = ThemeManager.shared.accentColor
+
+        titleLabel.font = .preferredFont(forTextStyle: .body)
+        titleLabel.adjustsFontForContentSizeCategory = true
+        titleLabel.textColor = .label
+        titleLabel.numberOfLines = 1
+
+        toggle.addTarget(self, action: #selector(toggleChanged), for: .valueChanged)
+
+        let row = UIStackView(arrangedSubviews: [iconView, titleLabel, toggle])
+        row.translatesAutoresizingMaskIntoConstraints = false
+        row.axis = .horizontal
+        row.spacing = 12
+        row.alignment = .center
+        contentView.addSubview(row)
+
+        NSLayoutConstraint.activate([
+            row.topAnchor.constraint(equalTo: contentView.layoutMarginsGuide.topAnchor),
+            row.bottomAnchor.constraint(equalTo: contentView.layoutMarginsGuide.bottomAnchor),
+            row.leadingAnchor.constraint(equalTo: contentView.layoutMarginsGuide.leadingAnchor, constant: 28),
+            row.trailingAnchor.constraint(equalTo: contentView.layoutMarginsGuide.trailingAnchor),
+            iconView.widthAnchor.constraint(equalToConstant: 22),
+            iconView.heightAnchor.constraint(equalToConstant: 22)
+        ])
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+    override func prepareForReuse() {
+        super.prepareForReuse()
+        onChange = nil
+    }
+
+    func configure(symbol: String, title: String, isOn: Bool, isEnabled: Bool, onChange: @escaping (Bool) -> Void) {
+        self.onChange = onChange
+        iconView.image = UIImage(systemName: symbol, withConfiguration: UIImage.SymbolConfiguration(pointSize: 15, weight: .semibold))
+        titleLabel.text = title
+        toggle.isOn = isOn
+        toggle.isEnabled = isEnabled
+        toggle.onTintColor = ThemeManager.shared.accentColor
+        contentView.alpha = isEnabled ? 1 : 0.6
+    }
+
+    @objc private func toggleChanged() {
+        onChange?(toggle.isOn)
     }
 }

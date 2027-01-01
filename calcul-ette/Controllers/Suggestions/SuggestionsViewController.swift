@@ -533,13 +533,13 @@ final class SuggestionsViewController: UIViewController {
 
         Task { [weak self] in
             do {
-                // V5.4.0 : chaque flux est un mix équitable des sites affichés
-                // (Réglages → Sites partenaires). Sinon comportement historique.
-                let multiActive = PlatformRegistry.shared.usesMixedFeeds
+                // V5.5.0 : flux des sites affichés dans les Suggestions, fusionnés
+                // par pertinence. Sinon comportement historique.
+                let multiActive = PlatformRegistry.shared.usesMixedFeeds(for: .suggestions)
                 let fetched: [Video]
                 var serverHasMore: Bool? = nil
                 if multiActive {
-                    let pageResult = await MultiSourceService.shared.recommendations(mode: mode, page: targetPage)
+                    let pageResult = await MultiSourceService.shared.recommendations(mode: mode, section: .suggestions, page: targetPage)
                     fetched = pageResult.items
                     serverHasMore = pageResult.hasMore
                 } else {
