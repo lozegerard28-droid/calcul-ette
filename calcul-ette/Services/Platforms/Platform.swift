@@ -85,8 +85,8 @@ enum PlatformID: String, Codable, CaseIterable, Hashable {
     /// La connexion par navigateur est disponible pour tous les sites intégrés.
     var supportsBrowserLogin: Bool { true }
 
-    /// Profils (stars, modèles, chaînes) intégrés au mix multi-sites.
-    var supportsProfiles: Bool { self == .pornhub }
+    /// Profils (comptes, chaînes, modèles) : tous les sites intégrés.
+    var supportsProfiles: Bool { true }
 
     /// Favoris distants (compte du site). Pornhub : via le compte existant.
     var supportsRemoteFavorites: Bool { self == .pornhub }
@@ -122,6 +122,14 @@ final class PlatformRegistry {
 
     /// Sites supplémentaires (hors Pornhub) actuellement activés.
     var extraPlatforms: [PlatformID] { enabledPlatforms.filter { $0 != .pornhub } }
+
+    /// V5.3.0 : sites activés sur lesquels l'utilisateur est connecté (compte du site).
+    var connectedPlatforms: [PlatformID] {
+        enabledPlatforms.filter { PlatformSessionStore.shared.isConnected($0) }
+    }
+
+    /// Vrai si au moins un site activé a une connexion active.
+    var hasAnyConnection: Bool { !connectedPlatforms.isEmpty }
 
     func isEnabled(_ platform: PlatformID) -> Bool {
         if platform == .pornhub { return true }

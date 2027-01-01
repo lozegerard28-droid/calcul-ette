@@ -31,6 +31,48 @@ extension Notification.Name {
     static let incognitoVaultDidChange = Notification.Name("incognitoVaultDidChange_V52")
 }
 
+/// V5.3.0 : une vidéo du coffre. Les métadonnées (titre, miniature, durée, compte)
+/// sont chiffrées avec le lien dans le même blob AES-256-GCM.
+struct IncognitoVaultEntry: Codable {
+    var link: String
+    var platformRaw: String
+    var videoID: String
+    var title: String?
+    var duration: String?
+    var thumb: String?
+    var uploader: String?
+    var uploaderPath: String?
+    var uploaderAvatar: String?
+    var views: Int?
+    var rating: Double?
+    var pageURL: String?
+    var addedAt: Date?
+
+    var platform: PlatformID { PlatformID(rawValue: platformRaw) ?? .pornhub }
+
+    var video: Video? {
+        guard !videoID.isEmpty else { return nil }
+        return Video.platformVideo(platform: platform,
+                                   id: videoID,
+                                   title: (title?.isEmpty == false) ? title! : "Vidéo",
+                                   duration: duration,
+                                   views: views,
+                                   rating: rating,
+                                   thumb: thumb,
+                                   pageURL: (pageURL?.isEmpty == false) ? pageURL : link,
+                                   uploader: uploader,
+                                   uploaderPath: uploaderPath,
+                                   uploaderAvatar: uploaderAvatar)
+    }
+
+    /// Vrai s'il manque le titre, l'identifiant ou la miniature (ancien coffre « lien seul »).
+    var needsEnrichment: Bool {
+        let t = title?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        if videoID.isEmpty || t.isEmpty || t == "Vidéo" { return true }
+        return (thumb ?? "").isEmpty
+    }
+}
+
 final class IncognitoVaultManager: NSObject {
 
     static let shared = IncognitoVaultManager()
@@ -74,14 +116,17 @@ final class IncognitoVaultManager: NSObject {
 
     private struct Payload: Codable {
         var links: [String]
+        var entries: [IncognitoVaultEntry]?
     }
 
     /// Vrai uniquement quand le coffre a été déverrouillé avec le bon mot de passe
     /// pendant la session incognito en cours. Jamais persisté.
     private(set) var isUnlocked = false
 
-    /// Liens en clair : uniquement en mémoire, uniquement coffre déverrouillé.
-    private(set) var links: [String] = []
+    /// Vidéos en clair : uniquement en mémoire, uniquement coffre déverrouillé.
+    private(set) var entries: [IncognitoVaultEntry] = []
+    /// Liens seuls (compatibilité).
+    var links: [String] { entries.map { $0.link } }
 
     private var key: SymmetricKey?
     private var salt = Data()
@@ -122,7 +167,7 @@ final class IncognitoVaultManager: NSObject {
         guard let derived = Self.deriveKey(password: password, salt: newSalt, iterations: rounds) else {
             throw VaultError.cryptoFailure
         }
-        let sealed = try Self.seal(Payload(links: []), key: derived)
+        let sealed = try Self.seal(Payload(links: [], entries: []), key: derived)
         let blob = StoredBlob(version: 1,
                               algorithm: Self.algorithmLabel,
                               iterations: rounds,
@@ -132,7 +177,7 @@ final class IncognitoVaultManager: NSObject {
         key = derived
         salt = newSalt
         iterations = rounds
-        links = []
+        entries = []
         isUnlocked = true
         notifyChange()
     }
@@ -156,7 +201,12 @@ final class IncognitoVaultManager: NSObject {
         key = derived
         salt = saltData
         iterations = blob.iterations
-        links = payload.links
+        if let stored = payload.entries, !stored.isEmpty {
+            entries = stored
+        } else {
+            // Ancien coffre (liens seuls) : on reconstruit des fiches de départ.
+            entries = payload.links.map { Self.makeEntry(link: $0) }
+        }
         isUnlocked = true
         notifyChange()
     }
@@ -168,7 +218,7 @@ final class IncognitoVaultManager: NSObject {
         key = nil
         salt = Data()
         iterations = 0
-        links = []
+        entries = []
         isUnlocked = false
         if wasUnlocked { notifyChange() }
     }
@@ -185,24 +235,75 @@ final class IncognitoVaultManager: NSObject {
 
     /// Ajoute un lien (sans doublon). Refuse si le coffre est verrouillé.
     func add(link raw: String) throws {
+        try add(video: nil, link: raw)
+    }
+
+    /// V5.3.0 : ajoute une vidéo avec son titre, sa miniature et sa durée (chiffrés).
+    func add(video: Video?, link raw: String) throws {
         guard isUnlocked, let k = key else { throw VaultError.locked }
         let link = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !link.isEmpty else { return }
-        guard !links.contains(link) else { return }
-        var updated = links
-        updated.append(link)
-        try persist(links: updated, key: k)
-        links = updated
+        if let existing = entries.firstIndex(where: { $0.link == link || (video != nil && $0.videoID == video!.videoID && $0.platformRaw == video!.platform.rawValue) }) {
+            if let v = video { try updateEntry(at: existing, video: v) }
+            return
+        }
+        let parsed = VideoLinkResolver.parse(link)
+        let platform = video?.platform ?? parsed?.platform ?? .pornhub
+        var entry = IncognitoVaultEntry(link: link,
+                                        platformRaw: platform.rawValue,
+                                        videoID: video?.videoID ?? parsed?.id ?? "",
+                                        title: video?.title ?? parsed?.title,
+                                        duration: video?.duration,
+                                        thumb: video?.thumb ?? video?.default_thumb,
+                                        uploader: video?.uploaderName,
+                                        uploaderPath: video?.uploaderPath,
+                                        uploaderAvatar: video?.uploaderAvatar,
+                                        views: video?.views,
+                                        rating: video?.rating,
+                                        pageURL: video?.url ?? parsed?.url ?? link,
+                                        addedAt: Date())
+        if let v = video {
+            if let t = v.title, !t.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, t != "Vidéo" { entry.title = t }
+            if let th = v.thumb ?? v.default_thumb, !th.isEmpty { entry.thumb = th }
+        }
+        var updated = entries
+        updated.append(entry)
+        try persist(entries: updated, key: k)
+        entries = updated
+        notifyChange()
+    }
+
+    /// V5.3.0 : complète une fiche avec les infos réelles (miniature, titre, durée…).
+    func updateEntry(at index: Int, video: Video) throws {
+        guard isUnlocked, let k = key else { throw VaultError.locked }
+        guard index >= 0, index < entries.count else { return }
+        var list = entries
+        var e = list[index]
+        let cleanTitle = video.title?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        if !cleanTitle.isEmpty, cleanTitle != "Vidéo" { e.title = cleanTitle }
+        if let d = video.duration, !d.isEmpty { e.duration = d }
+        if let t = video.thumb ?? video.default_thumb, !t.isEmpty { e.thumb = t }
+        if let u = video.uploaderName, !u.isEmpty { e.uploader = u }
+        if let p = video.uploaderPath, !p.isEmpty { e.uploaderPath = p }
+        if let a = video.uploaderAvatar, !a.isEmpty { e.uploaderAvatar = a }
+        if let v = video.views { e.views = v }
+        if let r = video.rating { e.rating = r }
+        if !video.videoID.isEmpty { e.videoID = video.videoID }
+        e.platformRaw = video.platform.rawValue
+        if let u = video.url, !u.isEmpty { e.pageURL = u }
+        list[index] = e
+        try persist(entries: list, key: k)
+        entries = list
         notifyChange()
     }
 
     func remove(at index: Int) throws {
         guard isUnlocked, let k = key else { throw VaultError.locked }
-        guard index >= 0, index < links.count else { return }
-        var updated = links
+        guard index >= 0, index < entries.count else { return }
+        var updated = entries
         updated.remove(at: index)
-        try persist(links: updated, key: k)
-        links = updated
+        try persist(entries: updated, key: k)
+        entries = updated
         notifyChange()
     }
 
@@ -212,21 +313,52 @@ final class IncognitoVaultManager: NSObject {
         key = nil
         salt = Data()
         iterations = 0
-        links = []
+        entries = []
         isUnlocked = false
         notifyChange()
     }
 
     // MARK: - Chiffrement
 
-    private func persist(links: [String], key: SymmetricKey) throws {
-        let sealed = try Self.seal(Payload(links: links), key: key)
+    private func persist(entries: [IncognitoVaultEntry], key: SymmetricKey) throws {
+        let sealed = try Self.seal(Payload(links: entries.map { $0.link }, entries: entries), key: key)
         let blob = StoredBlob(version: 1,
                               algorithm: Self.algorithmLabel,
                               iterations: iterations,
                               salt: salt.base64EncodedString(),
                               sealed: sealed.base64EncodedString())
         try save(blob)
+    }
+
+    private static func makeEntry(link: String) -> IncognitoVaultEntry {
+        if let parsed = VideoLinkResolver.parse(link) {
+            return IncognitoVaultEntry(link: link,
+                                       platformRaw: parsed.platform.rawValue,
+                                       videoID: parsed.id,
+                                       title: parsed.title,
+                                       duration: nil,
+                                       thumb: nil,
+                                       uploader: nil,
+                                       uploaderPath: nil,
+                                       uploaderAvatar: nil,
+                                       views: nil,
+                                       rating: nil,
+                                       pageURL: parsed.url,
+                                       addedAt: nil)
+        }
+        return IncognitoVaultEntry(link: link,
+                                   platformRaw: PlatformID.pornhub.rawValue,
+                                   videoID: "",
+                                   title: nil,
+                                   duration: nil,
+                                   thumb: nil,
+                                   uploader: nil,
+                                   uploaderPath: nil,
+                                   uploaderAvatar: nil,
+                                   views: nil,
+                                   rating: nil,
+                                   pageURL: link,
+                                   addedAt: nil)
     }
 
     private static func seal(_ payload: Payload, key: SymmetricKey) throws -> Data {
@@ -316,6 +448,7 @@ enum IncognitoVaultPrompt {
     /// Ajoute `link` au coffre depuis la fiche vidéo en incognito. Crée le coffre
     /// (mot de passe + confirmation) au premier usage, sinon demande le mot de passe.
     static func addLink(_ link: String,
+                        video: Video? = nil,
                         from presenter: UIViewController,
                         completion: ((Bool) -> Void)? = nil) {
         guard IncognitoManager.shared.isActive else {
@@ -330,7 +463,7 @@ enum IncognitoVaultPrompt {
         }
         if manager.isUnlocked {
             do {
-                try manager.add(link: link)
+                try manager.add(video: video, link: link)
                 completion?(true)
             } catch {
                 showError(error.localizedDescription, from: host, completion: completion)
@@ -338,13 +471,13 @@ enum IncognitoVaultPrompt {
             return
         }
         if manager.isConfigured {
-            promptUnlock(link: link, from: host, completion: completion)
+            promptUnlock(link: link, video: video, from: host, completion: completion)
         } else {
-            promptCreate(link: link, from: host, completion: completion)
+            promptCreate(link: link, video: video, from: host, completion: completion)
         }
     }
 
-    private static func promptCreate(link: String, from host: UIViewController, completion: ((Bool) -> Void)?) {
+    private static func promptCreate(link: String, video: Video?, from host: UIViewController, completion: ((Bool) -> Void)?) {
         let alert = UIAlertController(
             title: "Créer le coffre incognito",
             message: "Choisissez un mot de passe de 6 caractères minimum (chiffres, lettres, majuscules, minuscules, caractères spéciaux… peu importe). Il n'est jamais enregistré : sans lui, les liens chiffrés sont illisibles.",
@@ -379,7 +512,7 @@ enum IncognitoVaultPrompt {
             }
             do {
                 try IncognitoVaultManager.shared.configure(password: pw)
-                try IncognitoVaultManager.shared.add(link: link)
+                try IncognitoVaultManager.shared.add(video: video, link: link)
                 completion?(true)
             } catch {
                 showError(error.localizedDescription, from: host, completion: completion)
@@ -388,7 +521,7 @@ enum IncognitoVaultPrompt {
         host.present(alert, animated: true)
     }
 
-    private static func promptUnlock(link: String, from host: UIViewController, completion: ((Bool) -> Void)?) {
+    private static func promptUnlock(link: String, video: Video?, from host: UIViewController, completion: ((Bool) -> Void)?) {
         let alert = UIAlertController(
             title: "Déverrouiller le coffre",
             message: "Entrez le mot de passe du coffre pour y ajouter ce lien.",
@@ -407,7 +540,7 @@ enum IncognitoVaultPrompt {
             guard let host = host else { completion?(false); return }
             do {
                 try IncognitoVaultManager.shared.unlock(password: pw)
-                try IncognitoVaultManager.shared.add(link: link)
+                try IncognitoVaultManager.shared.add(video: video, link: link)
                 completion?(true)
             } catch IncognitoVaultManager.VaultError.wrongPassword {
                 showError("Mot de passe incorrect.", from: host, completion: completion)

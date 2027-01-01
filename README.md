@@ -11,8 +11,15 @@ Ou via GitHub Actions : onglet **Actions → Build calcul'ette IPA → Run workf
 
 ## Version courante
 
-- Marketing : **5.2.0**
-- Build : **92**
+- Marketing : **5.3.0**
+- Build : **93**
+
+## Nouveautés 5.3.0
+
+- **Coffre incognito** : les vidéos s'affichent comme des cartes normales (miniature, titre, durée, logo du site et compte). Les métadonnées sont chiffrées avec le lien dans le coffre AES-256-GCM ; les anciens coffres « lien seul » sont enrichis automatiquement au déverrouillage.
+- **Profils des sites partenaires** (ThisVid, xVideos, xHamster, RedTube, SpankBang, Eporner) : l'icône du compte, le nom, les statistiques et la liste complète des vidéos publiques s'affichent (pagination réparée, y compris pour xHamster et RedTube).
+- **Historique de l'onglet Compte** : n'affiche que les vidéos des sites sur lesquels vous êtes connecté ; nouveau filtre par plateforme (« Toutes » + sites connectés) ; pagination, fusion local/compte, suppression et effacement fiabilisés.
+- **Fiches vidéo** : miniature, durée et compte (avec icône) récupérés aussi pour les sites partenaires.
 
 ## Nouveautés 5.2.0
 

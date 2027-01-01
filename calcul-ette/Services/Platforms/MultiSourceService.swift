@@ -106,8 +106,12 @@ actor MultiSourceService {
         }
     }
 
+    /// V5.3.0 : l'historique ne contient QUE les vidéos des sites sur lesquels
+    /// l'utilisateur est connecté (sites activés + compte connecté).
     func historyVideos(page: Int) async -> MultiSourcePage<Video> {
-        await aggregateVideos(page: page) { provider, p in
+        let connected = PlatformRegistry.shared.connectedPlatforms
+        guard !connected.isEmpty else { return MultiSourcePage(items: [], hasMore: false) }
+        return await aggregateVideos(platforms: connected, page: page) { provider, p in
             try await provider.watchedHistory(page: p)
         }
     }
@@ -489,9 +493,10 @@ actor MultiSourceService {
 
     // MARK: - Helpers compte / mélange
 
-    private func aggregateVideos(page: Int,
+    private func aggregateVideos(platforms: [PlatformID]? = nil,
+                                 page: Int,
                                  _ call: (PlatformProvider, Int) async throws -> PlatformPage<Video>) async -> MultiSourcePage<Video> {
-        let platforms = PlatformRegistry.shared.enabledPlatforms
+        let platforms = platforms ?? PlatformRegistry.shared.enabledPlatforms
         var buckets: [[Video]] = []
         var anyMore = false
         for platform in platforms {
@@ -707,11 +712,26 @@ enum VideoLinkResolver {
         guard PlatformRegistry.shared.isEnabled(link.platform) else {
             throw ResolveError.disabled(link.platform)
         }
-        if link.platform == .pornhub {
-            let provider = PlatformRegistry.shared.provider(for: .pornhub)
-            if let detail = try? await provider.videoDetail(id: link.id, platformURL: link.url) {
-                return detail
+        // V5.3.0 : détail réel pour tous les sites (titre, miniature, durée, compte).
+        let provider = PlatformRegistry.shared.provider(for: link.platform)
+        if let detail = try? await provider.videoDetail(id: link.id, platformURL: link.url) {
+            let title = (detail.title ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            if title.isEmpty || title == "Vidéo" {
+                if let fallback = link.title, !fallback.isEmpty {
+                    return Video.platformVideo(platform: link.platform,
+                                               id: link.id,
+                                               title: fallback,
+                                               duration: detail.duration,
+                                               views: detail.views,
+                                               rating: detail.rating,
+                                               thumb: detail.thumb,
+                                               pageURL: detail.url ?? link.url,
+                                               uploader: detail.uploaderName,
+                                               uploaderPath: detail.uploaderPath,
+                                               uploaderAvatar: detail.uploaderAvatar)
+                }
             }
+            return detail
         }
         return Video.platformVideo(platform: link.platform,
                                    id: link.id,

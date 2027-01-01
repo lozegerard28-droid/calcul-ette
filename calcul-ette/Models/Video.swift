@@ -28,6 +28,8 @@ struct Video: Codable, Identifiable {
     var platform: PlatformID
     /// V5.2.0 : page du compte qui a publié la vidéo (site partenaire), si connue.
     var uploaderPath: String?
+    /// V5.3.0 : icône du compte qui a publié la vidéo (site partenaire), si connue.
+    var uploaderAvatar: String?
 
     var id: String { video_id }
     var videoID: String { video_id }
@@ -55,7 +57,7 @@ struct Video: Codable, Identifiable {
     init(video_id: String, title: String?, duration: String?, views: Int?, rating: Double?, ratings: Int?,
          publish_date: String?, thumb: String?, default_thumb: String?, thumbs: [Thumb]?, tags: [Tag]?,
          pornstars: [Pornstar]?, categories: [Category]?, url: String?, segment: String?,
-         platform: PlatformID = .pornhub, uploaderPath: String? = nil) {
+         platform: PlatformID = .pornhub, uploaderPath: String? = nil, uploaderAvatar: String? = nil) {
         self.video_id = video_id
         self.title = title
         self.duration = duration
@@ -73,11 +75,12 @@ struct Video: Codable, Identifiable {
         self.segment = segment
         self.platform = platform
         self.uploaderPath = uploaderPath
+        self.uploaderAvatar = uploaderAvatar
     }
 
     private enum CodingKeys: String, CodingKey {
         case video_id, title, duration, views, rating, ratings, publish_date
-        case thumb, default_thumb, thumbs, tags, pornstars, categories, url, segment, platform, uploaderPath
+        case thumb, default_thumb, thumbs, tags, pornstars, categories, url, segment, platform, uploaderPath, uploaderAvatar
     }
 
     init(from decoder: Decoder) throws {
@@ -103,6 +106,7 @@ struct Video: Codable, Identifiable {
             platform = .pornhub
         }
         uploaderPath = try? c.decodeIfPresent(String.self, forKey: .uploaderPath)
+        uploaderAvatar = try? c.decodeIfPresent(String.self, forKey: .uploaderAvatar)
     }
 
     func encode(to encoder: Encoder) throws {
@@ -124,6 +128,7 @@ struct Video: Codable, Identifiable {
         try c.encodeIfPresent(segment, forKey: .segment)
         try c.encode(platform, forKey: .platform)
         try c.encodeIfPresent(uploaderPath, forKey: .uploaderPath)
+        try c.encodeIfPresent(uploaderAvatar, forKey: .uploaderAvatar)
     }
 }
 
@@ -338,7 +343,8 @@ extension Video {
                               thumb: String? = nil,
                               pageURL: String?,
                               uploader: String? = nil,
-                              uploaderPath: String? = nil) -> Video {
+                              uploaderPath: String? = nil,
+                              uploaderAvatar: String? = nil) -> Video {
         let stars: [Pornstar]? = {
             guard let u = uploader, !u.isEmpty else { return nil }
             return [Pornstar(pornstar_name: u)]
@@ -347,6 +353,6 @@ extension Video {
         return Video(video_id: id, title: title, duration: duration, views: views, rating: rating, ratings: nil,
                      publish_date: nil, thumb: thumb, default_thumb: thumb, thumbs: thumbItems, tags: nil,
                      pornstars: stars, categories: nil, url: pageURL, segment: "straight", platform: platform,
-                     uploaderPath: uploaderPath)
+                     uploaderPath: uploaderPath, uploaderAvatar: uploaderAvatar)
     }
 }

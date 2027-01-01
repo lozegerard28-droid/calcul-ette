@@ -51,10 +51,11 @@ final class NativeImageLoader {
         configuration.httpShouldSetCookies = false
         configuration.httpCookieAcceptPolicy = .never
         configuration.httpCookieStorage = nil
+        // V5.3.0 : le Referer est choisi pour chaque image selon le site d'origine
+        // (voir `imageRequest(for:)`) : plus de Referer Pornhub sur les CDN partenaires.
         configuration.httpAdditionalHeaders = [
             "User-Agent": AppIdentity.userAgent,
-            "Accept": Self.imageAcceptHeader,
-            "Referer": "https://www.pornhub.com/"
+            "Accept": Self.imageAcceptHeader
         ]
         return configuration
     }
@@ -87,11 +88,33 @@ final class NativeImageLoader {
         cfg.httpCookieAcceptPolicy = .never
         cfg.httpAdditionalHeaders = [
             "User-Agent": AppIdentity.userAgent,
-            "Accept": "image/jpeg,image/png,image/*;q=0.8,*/*;q=0.5",
-            "Referer": "https://www.pornhub.com/"
+            "Accept": "image/jpeg,image/png,image/*;q=0.8,*/*;q=0.5"
         ]
         return URLSession(configuration: cfg)
     }()
+
+    /// V5.3.0 : Referer du site d'origine d'une image (CDN partenaires).
+    static func refererHost(for url: URL) -> String? {
+        let host = url.host?.lowercased() ?? ""
+        if host.contains("xhcdn") || host.contains("xhamster") { return "https://xhamster.com/" }
+        if host.contains("xvideos") { return "https://www.xvideos.com/" }
+        if host.contains("rdtcdn") || host.contains("redtube") { return "https://www.redtube.com/" }
+        if host.contains("spankbang") || host.contains("sbspcdn") { return "https://spankbang.com/" }
+        if host.contains("eporner") { return "https://www.eporner.com/" }
+        if host.contains("thisvid") { return "https://thisvid.com/" }
+        if host.contains("phncdn") || host.contains("pornhub") { return "https://www.pornhub.com/" }
+        return nil
+    }
+
+    static func imageRequest(for url: URL) -> URLRequest {
+        var request = URLRequest(url: url)
+        request.httpMethod = "GET"
+        if let ref = refererHost(for: url) {
+            request.setValue(ref, forHTTPHeaderField: "Referer")
+            request.setValue(ref, forHTTPHeaderField: "Origin")
+        }
+        return request
+    }
 
     /// Décodage downsampled via ImageIO : taille maximale ~1600 px (largement au-dessus de
     /// l'affichage des vignettes, même iPad Pro). Évite de décoder des images de plusieurs
@@ -130,7 +153,8 @@ final class NativeImageLoader {
             return nil
         }
 
-        let task = session.dataTask(with: url) { [weak self] data, response, error in
+        let request = Self.imageRequest(for: url)
+        let task = session.dataTask(with: request) { [weak self] data, response, error in
             guard let self = self,
                   error == nil,
                   let data = data,
@@ -156,7 +180,7 @@ final class NativeImageLoader {
                 if rawImage == nil, Self.looksLikeAvif(data) {
                     var jpegData: Data?
                     let sem = DispatchSemaphore(value: 0)
-                    Self.fallbackJPEGSession.dataTask(with: url) { d, _, _ in
+                    Self.fallbackJPEGSession.dataTask(with: Self.imageRequest(for: url)) { d, _, _ in
                         jpegData = d
                         sem.signal()
                     }.resume()

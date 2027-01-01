@@ -74,13 +74,41 @@ final class SpankBangProvider: PlatformProvider {
             ?? PlatformHTML.firstCapture("<meta[^>]+property=\"og:title\"[^>]+content=\"([^\"]+)\"", in: html)
         var title = rawTitle.map { PlatformHTML.stripTags($0) } ?? "Vidéo"
         if let r = title.range(of: " @ SpankBang") { title = String(title[..<r.lowerBound]) }
+        let thumb = VideoThumbFix.clean(PlatformHTML.firstCapture("<meta[^>]+property=\"og:image\"[^>]+content=\"([^\"]+)\"", in: html), platform: .spankbang)
+        let duration = PlatformHTML.normalizeDuration(PlatformHTML.firstCapture("<meta[^>]+property=\"video:duration\"[^>]+content=\"([^\"]+)\"", in: html).map { PlatformHTML.stripTags($0) })
         guard uploader != nil || title != "Vidéo" else { return nil }
         return Video.platformVideo(platform: .spankbang,
                                    id: id,
                                    title: title.isEmpty ? "Vidéo" : title,
+                                   duration: duration,
+                                   thumb: thumb,
                                    pageURL: pageURL,
                                    uploader: uploader,
                                    uploaderPath: uploaderPath)
+    }
+
+    /// V5.3.0 : nom, icône et statistiques d'un profil SpankBang.
+    func profileInfo(profile: ProfileResult) async throws -> PlatformProfileInfo? {
+        let rawPath = profile.path.isEmpty ? "\(base)/profile/\(platformQueryEncode(profile.name))/" : profile.path
+        let pageURL = rawPath.hasPrefix("http") ? rawPath : base + (rawPath.hasPrefix("/") ? rawPath : "/" + rawPath)
+        let html = try await PlatformHTTPClient.shared.html(pageURL, platform: .spankbang, headers: ["Referer": "\(base)/"])
+        let avatar = VideoThumbFix.clean(PlatformHTML.firstCapture("class=\"[^\"]*(?:avatar|profile-pic|profile_pic)[^\"]*\"[\\s\\S]{0,600}?<img[^>]+src=\"([^\"]+)\"", in: html)
+            ?? PlatformHTML.firstCapture("<meta[^>]+property=\"og:image\"[^>]+content=\"([^\"]+)\"", in: html), platform: .spankbang)
+        let rawName = PlatformHTML.firstCapture("<meta[^>]+property=\"og:title\"[^>]+content=\"([^\"]+)\"", in: html)
+            ?? PlatformHTML.firstCapture("<h1[^>]*>([\\s\\S]{0,160}?)</h1>", in: html)
+        var name = rawName.map { PlatformHTML.stripTags($0) }
+        if let r = name?.range(of: " @ SpankBang") { name = String(name![..<r.lowerBound]) }
+        let videos = PlatformHTML.firstCapture("([0-9][0-9.,]*)\\s*(?:videos|Videos)", in: html).map { $0.trimmingCharacters(in: .whitespaces) }
+        guard avatar != nil || name != nil || videos != nil else { return nil }
+        return PlatformProfileInfo(name: name,
+                                   avatarURL: avatar,
+                                   coverURL: nil,
+                                   bioText: nil,
+                                   videoCountText: videos,
+                                   viewsText: nil,
+                                   subscribersText: nil,
+                                   path: pageURL,
+                                   kind: nil)
     }
 
     func profileVideos(profile: ProfileResult, page: Int) async throws -> PlatformPage<Video> {

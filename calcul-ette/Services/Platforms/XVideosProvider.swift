@@ -68,20 +68,121 @@ final class XVideosProvider: PlatformProvider {
         let uploaderRaw = PlatformHTML.firstCapture("\"uploader\"\\s*:\\s*\"((?:[^\"\\\\]|\\\\.)*)\"", in: html)
         let uploader = uploaderRaw.map { PlatformHTML.decodeJSONString($0) }
         let titleRaw = PlatformHTML.firstCapture("\"video_title\"\\s*:\\s*\"((?:[^\"\\\\]|\\\\.)*)\"", in: html)
-        let title = titleRaw.map { PlatformHTML.decodeJSONString($0) }
+        let titleJSON = titleRaw.map { PlatformHTML.decodeJSONString($0) }
+        let titleFallback = PlatformHTML.firstCapture("<meta[^>]+property=\"og:title\"[^>]+content=\"([^\"]+)\"", in: html)
+            ?? PlatformHTML.firstCapture("<h1[^>]*>([\\s\\S]{0,240}?)</h1>", in: html)
+        let title = titleJSON ?? titleFallback.map { PlatformHTML.stripTags($0) }
         let uploaderURLRaw = PlatformHTML.firstCapture("\"uploader_url\"\\s*:\\s*\"((?:[^\"\\\\]|\\\\.)*)\"", in: html)
             .map { PlatformHTML.decodeJSONString($0) }
-        let uploaderPath = uploaderURLRaw.map { raw -> String in
-            if raw.hasPrefix("http") { return raw }
-            return base + (raw.hasPrefix("/") ? raw : "/" + raw)
-        }
+        // V5.3.0 : la vraie page du compte est le lien /models/... (ou /channels/..., /profiles/...).
+        let accountLink = PlatformHTML.firstCapture("<li[^>]*class=\"[^\"]*\\bmodel\\b[^\"]*\"[^>]*>\\s*<a[^>]+href=\"([^\"]+)\"", in: html)
+            ?? PlatformHTML.firstCapture("<a[^>]+href=\"(/(?:models|channels|profiles|amateurs|pornstars)/[^\"]+)\"[^>]*class=\"[^\"]*(?:uploader-tag|profile)[^\"]*\"", in: html)
+        let uploaderPath: String? = {
+            if let link = accountLink, !link.isEmpty {
+                return PlatformHTML.absoluteURL(link, base: base)
+            }
+            if let raw = uploaderURLRaw {
+                if raw.hasPrefix("http") { return raw }
+                return base + (raw.hasPrefix("/") ? raw : "/" + raw)
+            }
+            return nil
+        }()
+        let rawThumb = PlatformHTML.firstCapture("<meta[^>]+property=\"og:image\"[^>]+content=\"([^\"]+)\"", in: html)
+            ?? PlatformHTML.firstCapture("\"thumbnail\"\\s*:\\s*\"([^\"]+)\"", in: html).map { PlatformHTML.decodeJSONString($0) }
+        let thumb = VideoThumbFix.clean(rawThumb, platform: .xvideos)
+        let duration = PlatformHTML.normalizeDuration(PlatformHTML.firstCapture("<span[^>]*class=\"duration\"[^>]*>([^<]+)</span>", in: html).map { PlatformHTML.stripTags($0) })
         guard uploader != nil || title != nil else { return nil }
         return Video.platformVideo(platform: .xvideos,
                                    id: id,
-                                   title: title ?? "Vidéo",
+                                   title: (title?.isEmpty == false) ? title! : "Vidéo",
+                                   duration: duration,
+                                   thumb: thumb,
                                    pageURL: pageURL,
                                    uploader: uploader,
                                    uploaderPath: uploaderPath)
+    }
+
+    /// V5.3.0 : vidéos d'un compte XVideos (/models/<nom>, /channels/<nom>…).
+    func profileVideos(profile: ProfileResult, page: Int) async throws -> PlatformPage<Video> {
+        let targetPage = max(1, page)
+        let slug = profile.name.lowercased().replacingOccurrences(of: " ", with: "-")
+        var candidates: [String] = []
+        if !profile.path.isEmpty {
+            if profile.path.hasPrefix("http") { candidates.append(profile.path) }
+            else if let abs = PlatformHTML.absoluteURL(profile.path, base: base) { candidates.append(abs) }
+        }
+        let modelURL = "\(base)/models/\(platformQueryEncode(slug))"
+        if candidates.isEmpty { candidates.append(modelURL) }
+        if !candidates.contains(modelURL) { candidates.append(modelURL) }
+
+        func pageURL(_ raw: String) -> String {
+            guard targetPage > 1 else { return raw }
+            return raw + (raw.contains("?") ? "&" : "?") + "p=\(targetPage)"
+        }
+
+        var items: [Video] = []
+        var usedURL = candidates[0]
+        for candidate in candidates {
+            let html = try await PlatformHTTPClient.shared.html(pageURL(candidate), platform: .xvideos, headers: ["Referer": "\(base)/"])
+            let parsed = parseList(html: html, term: "")
+            if !parsed.isEmpty {
+                items = parsed
+                usedURL = candidate
+                break
+            }
+        }
+        guard !items.isEmpty else { return PlatformPage(items: [], hasMore: false, nextURL: nil) }
+        let enriched = items.map { v in
+            Video.platformVideo(platform: .xvideos,
+                                id: v.videoID,
+                                title: v.title ?? "Vidéo",
+                                duration: v.duration,
+                                views: v.views,
+                                rating: v.rating,
+                                thumb: v.thumb,
+                                pageURL: v.url ?? "\(base)/video.\(v.videoID)/",
+                                uploader: profile.name,
+                                uploaderPath: usedURL)
+        }
+        let next: String? = enriched.count >= 20 && targetPage < 100 ? pageURL(usedURL) : nil
+        return PlatformPage(items: enriched, hasMore: next != nil, nextURL: next)
+    }
+
+    /// V5.3.0 : icône, nom et statistiques du compte XVideos.
+    func profileInfo(profile: ProfileResult) async throws -> PlatformProfileInfo? {
+        let slug = profile.name.lowercased().replacingOccurrences(of: " ", with: "-")
+        let fallback = "\(base)/models/\(platformQueryEncode(slug))"
+        let rawURL: String
+        if profile.path.hasPrefix("http") { rawURL = profile.path }
+        else if !profile.path.isEmpty { rawURL = base + (profile.path.hasPrefix("/") ? profile.path : "/" + profile.path) }
+        else { rawURL = fallback }
+        var html = try await PlatformHTTPClient.shared.html(rawURL, platform: .xvideos, headers: ["Referer": "\(base)/"])
+        if !html.contains("\"profile_picture\""), rawURL != fallback {
+            if let alt = try? await PlatformHTTPClient.shared.html(fallback, platform: .xvideos, headers: ["Referer": "\(base)/"]) {
+                html = alt
+            }
+        }
+        let rawPic = PlatformHTML.firstCapture("\"profile_picture\"\\s*:\\s*\"((?:[^\"\\\\]|\\\\.)*)\"", in: html)
+            ?? PlatformHTML.firstCapture("class=\"profile-pic\"[\\s\\S]{0,900}?<img[^>]+src=\"([^\"]+)\"", in: html)
+        let avatar = rawPic.map { PlatformHTML.decodeJSONString($0) }
+        let rawName = PlatformHTML.firstCapture("\"display\"\\s*:\\s*\"((?:[^\"\\\\]|\\\\.)*)\"", in: html)
+            ?? PlatformHTML.firstCapture("<title>([^<]+?)\\s*-\\s*(?:Model|Channel|Pornstar|Amateur|Profile) page", in: html)
+        let name = rawName.map { PlatformHTML.decodeJSONString($0) }
+        let subs = PlatformHTML.firstCapture("pinfo-subscribers[\\s\\S]{0,240}?<span>([^<]+)</span>", in: html).map { PlatformHTML.stripTags($0) }
+        let views = PlatformHTML.firstCapture("pinfo-videos-views[\\s\\S]{0,240}?<span>([^<]+)</span>", in: html).map { PlatformHTML.stripTags($0) }
+            ?? PlatformHTML.firstCapture("class=\"mobile-show-inline\">([^<]+)</span>", in: html).map { PlatformHTML.stripTags($0) }
+        let videos = PlatformHTML.firstCapture("view all\\s*<strong>([^<]+)</strong>", in: html)
+            ?? PlatformHTML.firstCapture("<strong>([0-9.,]+)</strong>\\s*videos", in: html)
+        guard avatar != nil || name != nil || views != nil || videos != nil else { return nil }
+        return PlatformProfileInfo(name: name,
+                                   avatarURL: avatar,
+                                   coverURL: nil,
+                                   bioText: nil,
+                                   videoCountText: videos,
+                                   viewsText: views,
+                                   subscribersText: subs,
+                                   path: rawURL,
+                                   kind: nil)
     }
 
     func fetchStreams(video: Video) async throws -> [StreamOption] {
@@ -143,13 +244,16 @@ final class XVideosProvider: PlatformProvider {
             if thumbRaw == nil {
                 thumbRaw = PlatformHTML.firstCapture("<img[^>]*src=\"(https?://[^\"]+)\"", in: window)
             }
-            let thumbURL = PlatformHTML.absoluteURL(thumbRaw, base: base)
+            // V5.3.0 : « THUMBNUM » est un gabarit remplacé par le site ; on utilise la 1re image.
+            let thumbURL = VideoThumbFix.clean(PlatformHTML.absoluteURL(thumbRaw, base: base), platform: .xvideos)
             let durationRaw = PlatformHTML.firstCapture("<span[^>]*class=\"duration\"[^>]*>([^<]+)</span>", in: window)
             let duration = PlatformHTML.normalizeDuration(durationRaw.map { PlatformHTML.stripTags($0) })
             let viewsRaw = PlatformHTML.firstCapture("<span[^>]*class=\"[^\"]*green[^\"]*\"[^>]*>([^<]+)</span>", in: window)
             let views = PlatformHTML.parseViews(viewsRaw.map { PlatformHTML.stripTags($0) })
             let uploader = PlatformHTML.firstCapture("class=\"[^\"]*uploader-tag[^\"]*\"[^>]*>([\\s\\S]{0,160}?)</a>", in: window)
                 .map { PlatformHTML.stripTags($0) }
+            let uploaderHref = PlatformHTML.firstCapture("<a[^>]+href=\"([^\"]+)\"[^>]*class=\"[^\"]*uploader-tag[^\"]*\"", in: window)
+            let uploaderPath = uploaderHref.flatMap { PlatformHTML.absoluteURL($0, base: base) }
             out.append(Video.platformVideo(platform: .xvideos,
                                            id: vid,
                                            title: title.isEmpty ? "Vidéo" : title,
@@ -157,7 +261,8 @@ final class XVideosProvider: PlatformProvider {
                                            views: views,
                                            thumb: thumbURL,
                                            pageURL: base + path,
-                                           uploader: uploader))
+                                           uploader: uploader,
+                                           uploaderPath: uploaderPath))
         }
         return out
     }

@@ -20,6 +20,12 @@ final class AccountTabsViewController: UIViewController {
     var screenTitle: String?
 
     private let segmented = UISegmentedControl(items: ["Favoris", "Historique", "Playlists", "Abonnements"])
+    // V5.3.0 : filtre par plateforme de l'historique (uniquement sites connectés).
+    private let historyFilterScroll = UIScrollView()
+    private let historyFilterStack = UIStackView()
+    private var historyFilterHeight: NSLayoutConstraint!
+    private var historyFilterPlatform: PlatformID?
+    private var historyEmptyPages = 0
     private let offlineCard = UIControl()
     private let offlineIcon = UIImageView()
     private let offlineTitle = UILabel()
@@ -48,9 +54,25 @@ final class AccountTabsViewController: UIViewController {
         AccountSession.shared.isLoggedIn
     }
 
+    /// V5.3.0 : sites activés sur lesquels l'utilisateur est réellement connecté.
+    private var connectedPlatforms: [PlatformID] {
+        PlatformRegistry.shared.connectedPlatforms
+    }
+
+    private var hasAnyConnection: Bool {
+        !connectedPlatforms.isEmpty
+    }
+
+    /// V5.3.0 : vidéos réellement affichées (historique filtré par plateforme).
+    private var displayedVideos: [Video] {
+        guard currentSection == 1, let p = historyFilterPlatform else { return videos }
+        return videos.filter { $0.platform == p }
+    }
+
     private var currentSectionHasItems: Bool {
         switch currentSection {
-        case 0, 1: return !videos.isEmpty
+        case 0: return !videos.isEmpty
+        case 1: return !displayedVideos.isEmpty
         case 2: return !playlists.isEmpty
         default: return !subscriptions.isEmpty
         }
@@ -63,6 +85,7 @@ final class AccountTabsViewController: UIViewController {
         navigationItem.largeTitleDisplayMode = .never
         setupOfflineCard()
         setupSegmented()
+        setupHistoryFilter()
         setupCollectionView()
         setupStatusViews()
         updateNavigationItem()
@@ -90,7 +113,7 @@ final class AccountTabsViewController: UIViewController {
         let dirty = needsDirtyReload
         needsDirtyReload = false
         let multi = AppSettings.shared.multiSiteEnabled
-        if currentSection == 1 && (isConnected || multi) {
+        if currentSection == 1 {
             loadSection(reset: true)
         } else if currentSection == 0 && (!isConnected || multi) {
             loadSection(reset: true)
@@ -288,6 +311,81 @@ final class AccountTabsViewController: UIViewController {
         ])
     }
 
+    /// V5.3.0 : barre de filtres par plateforme (visible seulement dans l'historique).
+    private func setupHistoryFilter() {
+        historyFilterScroll.translatesAutoresizingMaskIntoConstraints = false
+        historyFilterScroll.showsHorizontalScrollIndicator = false
+        historyFilterScroll.showsVerticalScrollIndicator = false
+        historyFilterScroll.alwaysBounceHorizontal = false
+        historyFilterScroll.clipsToBounds = false
+        historyFilterScroll.isHidden = true
+        view.addSubview(historyFilterScroll)
+
+        historyFilterStack.translatesAutoresizingMaskIntoConstraints = false
+        historyFilterStack.axis = .horizontal
+        historyFilterStack.spacing = 8
+        historyFilterStack.alignment = .center
+        historyFilterScroll.addSubview(historyFilterStack)
+
+        historyFilterHeight = historyFilterScroll.heightAnchor.constraint(equalToConstant: 0)
+        NSLayoutConstraint.activate([
+            historyFilterScroll.topAnchor.constraint(equalTo: segmented.bottomAnchor, constant: 8),
+            historyFilterScroll.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            historyFilterScroll.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            historyFilterHeight,
+
+            historyFilterStack.topAnchor.constraint(equalTo: historyFilterScroll.contentLayoutGuide.topAnchor),
+            historyFilterStack.bottomAnchor.constraint(equalTo: historyFilterScroll.contentLayoutGuide.bottomAnchor),
+            historyFilterStack.leadingAnchor.constraint(equalTo: historyFilterScroll.contentLayoutGuide.leadingAnchor, constant: 16),
+            historyFilterStack.trailingAnchor.constraint(equalTo: historyFilterScroll.contentLayoutGuide.trailingAnchor, constant: -16),
+            historyFilterStack.heightAnchor.constraint(equalTo: historyFilterScroll.frameLayoutGuide.heightAnchor)
+        ])
+    }
+
+    /// V5.3.0 : reconstruit les puces « Toutes » + un site par plateforme connectée.
+    private func rebuildHistoryFilter() {
+        let connected = connectedPlatforms
+        if let current = historyFilterPlatform, !connected.contains(current) {
+            historyFilterPlatform = nil
+        }
+        let show = currentSection == 1 && !connected.isEmpty
+        historyFilterScroll.isHidden = !show
+        historyFilterHeight.constant = show ? 36 : 0
+        historyFilterStack.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        guard show else { return }
+
+        let all = makeHistoryFilterButton(title: "Toutes", selected: historyFilterPlatform == nil)
+        all.tag = -1
+        all.addTarget(self, action: #selector(onHistoryFilterTap(_:)), for: .touchUpInside)
+        historyFilterStack.addArrangedSubview(all)
+        for (i, platform) in connected.enumerated() {
+            let b = makeHistoryFilterButton(title: platform.displayName, selected: historyFilterPlatform == platform)
+            b.tag = i
+            b.addTarget(self, action: #selector(onHistoryFilterTap(_:)), for: .touchUpInside)
+            historyFilterStack.addArrangedSubview(b)
+        }
+        historyFilterStack.layoutIfNeeded()
+    }
+
+    private func makeHistoryFilterButton(title: String, selected: Bool) -> UIButton {
+        var cfg = UIButton.Configuration.filled()
+        cfg.title = title
+        cfg.cornerStyle = .capsule
+        cfg.contentInsets = NSDirectionalEdgeInsets(top: 6, leading: 13, bottom: 6, trailing: 13)
+        cfg.baseBackgroundColor = selected ? ThemeManager.shared.accentColor : ThemeManager.shared.cardColor
+        cfg.baseForegroundColor = selected ? .white : .label
+        cfg.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { inc in
+            var out = inc
+            out.font = UIFont.systemFont(ofSize: 13, weight: selected ? .semibold : .medium)
+            return out
+        }
+        let b = UIButton(configuration: cfg)
+        b.translatesAutoresizingMaskIntoConstraints = false
+        b.heightAnchor.constraint(equalToConstant: 32).isActive = true
+        b.accessibilityTraits = selected ? [.button, .selected] : .button
+        return b
+    }
+
     private func setupCollectionView() {
         collectionView = UICollectionView(frame: .zero, collectionViewLayout: makeLayout())
         collectionView.translatesAutoresizingMaskIntoConstraints = false
@@ -305,7 +403,7 @@ final class AccountTabsViewController: UIViewController {
 
         view.addSubview(collectionView)
         NSLayoutConstraint.activate([
-            collectionView.topAnchor.constraint(equalTo: segmented.bottomAnchor, constant: 8),
+            collectionView.topAnchor.constraint(equalTo: historyFilterScroll.bottomAnchor, constant: 6),
             collectionView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             collectionView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             collectionView.bottomAnchor.constraint(equalTo: view.bottomAnchor)
@@ -316,7 +414,7 @@ final class AccountTabsViewController: UIViewController {
             switch self.currentSection {
             case 0, 1:
                 let cell = cv.dequeueReusableCell(withReuseIdentifier: VideoCell.reuseID, for: ip) as! VideoCell
-                if let v = self.videos.first(where: { $0.globalID == id }) {
+                if let v = self.displayedVideos.first(where: { $0.globalID == id }) {
                     // V5.0.0 : dans l'historique, le logo du site est toujours affiché en haut à gauche.
                     cell.configure(with: v, forcePlatformBadge: self.currentSection == 1)
                 }
@@ -495,7 +593,7 @@ final class AccountTabsViewController: UIViewController {
         snap.appendSections([0])
         switch currentSection {
         case 0, 1:
-            snap.appendItems(videos.map { $0.globalID }, toSection: 0)
+            snap.appendItems(displayedVideos.map { $0.globalID }, toSection: 0)
         case 2:
             snap.appendItems(playlists.map { "pl:" + $0.id }, toSection: 0)
         default:
@@ -525,15 +623,44 @@ final class AccountTabsViewController: UIViewController {
             return
         }
 
-        if currentSection == 0 && !isConnected {
+        // V5.3.0 : l'historique n'affiche QUE les vidéos des sites connectés.
+        if currentSection == 1 {
+            let connected = connectedPlatforms
+            if connected.isEmpty {
+                statusLabel.text = "L'historique n'affiche que les vidéos des sites sur lesquels vous êtes connecté.\nConnectez-vous à un site (Pornhub, ThisVid, xVideos, xHamster, RedTube, SpankBang, Eporner) pour voir votre historique."
+                statusLabel.isHidden = false
+                if !isConnected {
+                    btnCfg?.title = "Se connecter"
+                    btnCfg?.baseBackgroundColor = ThemeManager.shared.accentBackgroundColor
+                    btnCfg?.baseForegroundColor = ThemeManager.shared.accentForegroundColor
+                    loginButton.configuration = btnCfg
+                    loginButton.isHidden = false
+                } else {
+                    loginButton.isHidden = true
+                }
+                return
+            }
+            if let p = historyFilterPlatform {
+                statusLabel.text = "Aucune vidéo \(p.displayName) dans votre historique."
+                statusLabel.isHidden = false
+                loginButton.isHidden = true
+                return
+            }
+            if loading {
+                statusLabel.isHidden = false
+            } else {
+                statusLabel.text = "Aucune vidéo dans l'historique de vos sites connectés.\nUne vidéo est ajoutée lorsque vous lancez sa lecture."
+                statusLabel.isHidden = false
+            }
+            loginButton.isHidden = true
+            return
+        }
+
+        if currentSection == 0 && !isConnected && !hasAnyConnection {
             statusLabel.text = "Vos vidéos enregistrées apparaîtront ici.\nConnectez-vous pour retrouver vos favoris du compte."
             statusLabel.isHidden = false
             loginButton.isHidden = false
-        } else if currentSection == 1 && !isConnected {
-            statusLabel.text = "Aucune vidéo lancée récemment.\nUne vidéo n'est ajoutée à l'historique que lorsque vous lancez sa lecture."
-            statusLabel.isHidden = false
-            loginButton.isHidden = true
-        } else if !isConnected {
+        } else if !isConnected && currentSection != 0 {
             statusLabel.text = "Connectez-vous pour accéder à cette section."
             statusLabel.isHidden = false
             loginButton.isHidden = false
@@ -602,6 +729,8 @@ final class AccountTabsViewController: UIViewController {
             playlists = []
             subscriptions = []
             lastPage = false
+            historyEmptyPages = 0
+            rebuildHistoryFilter()
             applySnapshot()
         }
         // V5.0.0 : aucune donnée personnelle ni historique en incognito.
@@ -630,9 +759,10 @@ final class AccountTabsViewController: UIViewController {
             return
         }
 
-        if !multi && currentSection == 1 && !isConnected {
+        // V5.3.0 : historique = uniquement les sites connectés. Aucun site connecté → liste vide.
+        if currentSection == 1 && !hasAnyConnection {
             loading = false
-            videos = sortedLocalHistory(UserBookmarks.shared.getWatchedVideos())
+            videos = []
             lastPage = true
             applySnapshot()
             refreshControl.endRefreshing()
@@ -672,6 +802,7 @@ final class AccountTabsViewController: UIViewController {
                         loadedVideos = res.items
                         remoteHasMore = res.hasMore
                     case 1:
+                        // V5.3.0 : agrégation des sites connectés uniquement.
                         let res = await MultiSourceService.shared.historyVideos(page: pg)
                         loadedVideos = res.items
                         remoteHasMore = res.hasMore
@@ -700,6 +831,7 @@ final class AccountTabsViewController: UIViewController {
                     self.loading = false
                     self.page = pg
                     self.refreshControl.endRefreshing()
+                    var continueHistoryPaging = false
                     switch section {
                     case 0, 1:
                         var incoming = loadedVideos
@@ -711,24 +843,44 @@ final class AccountTabsViewController: UIViewController {
                                 incoming = local + incoming.filter { !localIDs.contains($0.globalID) }
                             }
                         } else {
-                            // V5.0.0 : historique fusionné (local + comptes) trié par date de lecture
-                            // la plus récente, toutes plateformes confondues.
+                            // V5.3.0 : historique fusionné (local + comptes) limité aux sites
+                            // connectés, trié par date de lecture la plus récente.
+                            let connectedSet = Set(self.connectedPlatforms)
+                            let localHistory = UserBookmarks.shared.getWatchedVideos().filter { connectedSet.contains($0.platform) }
+                            incoming = incoming.filter { connectedSet.contains($0.platform) }
                             incoming = UserBookmarks.shared.filterHiddenHistory(incoming)
                             if pg == 1 {
-                                incoming = self.mergedHistory(remote: incoming, local: UserBookmarks.shared.getWatchedVideos())
+                                incoming = self.mergedHistory(remote: incoming, local: localHistory)
+                            } else {
+                                incoming = self.mergedHistory(remote: incoming, local: [])
                             }
                         }
                         let known = Set(self.videos.map { $0.globalID })
                         var seen = known
                         let unique = incoming.filter { seen.insert($0.globalID).inserted }
                         self.videos.append(contentsOf: unique)
-                        if let more = remoteHasMore {
+                        if section == 1 {
+                            // V5.3.0 : pagination robuste de l'historique. Une page sans
+                            // nouveauté (masquée/doublon) enchaîne sur la suivante, bornée.
+                            if let more = remoteHasMore {
+                                if !more {
+                                    self.lastPage = true
+                                } else if !unique.isEmpty {
+                                    self.historyEmptyPages = 0
+                                    self.lastPage = pg >= 100
+                                } else {
+                                    self.historyEmptyPages += 1
+                                    self.lastPage = pg >= 100 || self.historyEmptyPages >= 6
+                                    continueHistoryPaging = !self.lastPage
+                                }
+                            } else {
+                                self.lastPage = unique.isEmpty || pg >= 100
+                            }
+                        } else if let more = remoteHasMore {
                             self.lastPage = !more || unique.isEmpty || pg >= 100
                         } else if loadedVideos.isEmpty {
                             self.lastPage = true
                         } else if unique.isEmpty {
-                            // Si toutes les entrées de la page étaient masquées, on continue ;
-                            // si le serveur renvoie une page déjà vue, on s'arrête.
                             self.lastPage = !incoming.isEmpty || pg >= 100
                         } else {
                             self.lastPage = pg >= 100
@@ -749,6 +901,9 @@ final class AccountTabsViewController: UIViewController {
                         }
                     }
                     self.applySnapshot()
+                    if continueHistoryPaging {
+                        DispatchQueue.main.async { [weak self] in self?.loadSection(reset: false) }
+                    }
                 }
             } catch {
                 await MainActor.run {
@@ -787,8 +942,24 @@ final class AccountTabsViewController: UIViewController {
         ThemeManager.shared.haptic()
         currentSection = segmented.selectedSegmentIndex
         updateNavigationItem()
+        rebuildHistoryFilter()
         collectionView.setCollectionViewLayout(makeLayout(), animated: false)
         loadSection(reset: true)
+    }
+
+    /// V5.3.0 : sélection d'une puce de filtre de l'historique.
+    @objc private func onHistoryFilterTap(_ sender: UIButton) {
+        ThemeManager.shared.haptic()
+        if sender.tag < 0 {
+            historyFilterPlatform = nil
+        } else {
+            let connected = connectedPlatforms
+            guard sender.tag < connected.count else { return }
+            historyFilterPlatform = connected[sender.tag]
+        }
+        rebuildHistoryFilter()
+        applySnapshot()
+        collectionView.setContentOffset(CGPoint(x: 0, y: -collectionView.adjustedContentInset.top), animated: false)
     }
 
     @objc private func onRefresh() {
@@ -844,7 +1015,8 @@ final class AccountTabsViewController: UIViewController {
         alert.addAction(UIAlertAction(title: "Annuler", style: .cancel))
         alert.addAction(UIAlertAction(title: "Supprimer", style: .destructive) { [weak self] _ in
             guard let self = self else { return }
-            let serverIDs = Array(Set(self.videos.flatMap { [$0.globalID, $0.videoID] }))
+            // V5.3.0 : identifiants globaux uniquement (pas de collision entre sites).
+            let serverIDs = Array(Set(self.videos.map { $0.globalID }))
             UserBookmarks.shared.clearWatchedVideos(hiding: serverIDs)
             self.videos.removeAll()
             self.lastPage = true
@@ -933,12 +1105,29 @@ final class AccountTabsViewController: UIViewController {
             guard let self = self else { return }
             if self.currentSection == 1 {
                 if self.isViewLoaded && self.view.window != nil {
-                    self.loadSection(reset: true)
+                    // V5.3.0 : fusion locale en place (pas de rechargement complet
+                    // qui faisait sauter la grille et perdait les pages déjà chargées).
+                    self.mergeLocalHistoryInPlace()
                 } else {
                     self.needsDirtyReload = true
                 }
             }
         }
+    }
+
+    /// V5.3.0 : ajoute / met à jour les vidéos regardées localement en tête de
+    /// l'historique, uniquement pour les sites connectés et sans doublon.
+    private func mergeLocalHistoryInPlace() {
+        guard currentSection == 1, hasAnyConnection else { return }
+        let connectedSet = Set(connectedPlatforms)
+        let local = sortedLocalHistory(UserBookmarks.shared.getWatchedVideos().filter { connectedSet.contains($0.platform) })
+        let existingByID = Dictionary(videos.map { ($0.globalID, $0) }, uniquingKeysWith: { first, _ in first })
+        let localVideos = local.map { existingByID[$0.globalID] ?? $0 }
+        let localIDs = Set(localVideos.map { $0.globalID })
+        let remoteKept = UserBookmarks.shared.filterHiddenHistory(videos.filter { !localIDs.contains($0.globalID) })
+        var seen = Set<String>()
+        videos = (localVideos + remoteKept).filter { seen.insert($0.globalID).inserted }
+        applySnapshot()
     }
 
     @objc private func onSettingsGearTap() {
@@ -989,7 +1178,7 @@ extension AccountTabsViewController: UICollectionViewDelegate, UICollectionViewD
         guard let id = dataSource.itemIdentifier(for: ip) else { return }
         switch currentSection {
         case 0, 1:
-            if let v = videos.first(where: { $0.globalID == id }) {
+            if let v = displayedVideos.first(where: { $0.globalID == id }) {
                 let d = VideoDetailViewController()
                 d.video = v
                 d.modalPresentationStyle = .pageSheet
@@ -1039,7 +1228,7 @@ extension AccountTabsViewController: UICollectionViewDelegate, UICollectionViewD
         guard let id = dataSource.itemIdentifier(for: indexPath) else { return nil }
         switch currentSection {
         case 0, 1:
-            guard let v = videos.first(where: { $0.globalID == id }) else { return nil }
+            guard let v = displayedVideos.first(where: { $0.globalID == id }) else { return nil }
             let isFavTab = (currentSection == 0)
             return UIContextMenuConfiguration(identifier: nil, previewProvider: nil) { [weak self] _ in
                 var actions: [UIAction] = []
@@ -1191,7 +1380,7 @@ extension AccountTabsViewController: UICollectionViewDelegate, UICollectionViewD
             guard let id = dataSource.itemIdentifier(for: ip) else { continue }
             switch currentSection {
             case 0, 1:
-                if let v = videos.first(where: { $0.globalID == id }),
+                if let v = displayedVideos.first(where: { $0.globalID == id }),
                    let url = VideoCell.rankedThumbnailURLs(for: v).first {
                     NativeImageLoader.shared.prefetch(with: url)
                 }
@@ -1211,7 +1400,12 @@ extension AccountTabsViewController: UICollectionViewDelegate, UICollectionViewD
 
     func scrollViewDidScroll(_ scrollView: UIScrollView) {
         guard scrollView === collectionView else { return }
-        guard !loading, !lastPage, (isConnected || AppSettings.shared.multiSiteEnabled) else { return }
+        guard !loading, !lastPage else { return }
+        if currentSection == 1 {
+            guard hasAnyConnection else { return }
+        } else {
+            guard isConnected || AppSettings.shared.multiSiteEnabled else { return }
+        }
         guard scrollView.contentSize.height > scrollView.bounds.height else { return }
         let threshold = scrollView.contentSize.height - scrollView.bounds.height - 300
         if scrollView.contentOffset.y > threshold {

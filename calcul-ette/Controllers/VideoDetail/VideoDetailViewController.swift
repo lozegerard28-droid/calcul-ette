@@ -481,11 +481,40 @@ final class VideoDetailViewController: UIViewController {
         ThemeManager.shared.haptic()
         guard IncognitoManager.shared.isActive else { return }
         let link = currentVideo.shareLink
-        IncognitoVaultPrompt.addLink(link, from: self) { [weak self] added in
+        // V5.3.0 : on transmet la fiche complète (titre, miniature, durée, compte) pour
+        // que le coffre affiche la vidéo comme une vraie carte.
+        let snapshot = vaultSnapshotVideo()
+        IncognitoVaultPrompt.addLink(link, video: snapshot, from: self) { [weak self] added in
             guard let self = self, added else { return }
             ThemeManager.shared.notificationHaptic(.success)
-            self.showToast("Lien ajouté au coffre incognito")
+            self.showToast("Vidéo ajoutée au coffre incognito")
         }
+    }
+
+    /// V5.3.0 : fiche vidéo fusionnée (fiche + détail + compte) pour le coffre chiffré.
+    private func vaultSnapshotVideo() -> Video {
+        let v = currentVideo
+        let candidateTitle = [detailedVideo?.title, v.title]
+            .compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .first { !$0.isEmpty && $0 != "Vidéo" } ?? "Vidéo"
+        let rawDuration = (detailedVideo?.duration?.isEmpty == false ? detailedVideo?.duration : v.duration)?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let duration = (rawDuration?.isEmpty == false) ? rawDuration : nil
+        var thumb = detailedVideo?.thumb ?? detailedVideo?.default_thumb ?? v.thumb ?? v.default_thumb
+        if (thumb ?? "").isEmpty, let poster = watchPagePosterURL, !poster.isEmpty { thumb = poster }
+        let uploader = uploaderProfile?.name ?? v.uploaderName ?? detailedVideo?.uploaderName
+        let uploaderPath = uploaderProfile?.path ?? v.uploaderPath ?? detailedVideo?.uploaderPath
+        let avatar = uploaderProfile?.avatarURL ?? v.uploaderAvatar ?? detailedVideo?.uploaderAvatar
+        return Video.platformVideo(platform: v.platform,
+                                   id: v.videoID,
+                                   title: candidateTitle,
+                                   duration: duration,
+                                   views: v.views ?? detailedVideo?.views,
+                                   rating: v.rating ?? detailedVideo?.rating,
+                                   thumb: (thumb?.isEmpty == false) ? thumb : nil,
+                                   pageURL: v.url ?? v.shareLink,
+                                   uploader: uploader,
+                                   uploaderPath: uploaderPath,
+                                   uploaderAvatar: avatar)
     }
 
     /// Style du bouton de bascule : carte bordée à l'accent (violet en incognito),
@@ -645,7 +674,7 @@ final class VideoDetailViewController: UIViewController {
             uploaderProfile = ProfileResult(id: currentVideo.uploaderPath ?? name,
                                             name: name,
                                             kind: .channels,
-                                            avatarURL: nil,
+                                            avatarURL: currentVideo.uploaderAvatar,
                                             videoCountText: nil,
                                             viewsText: "Compte · \(currentVideo.platform.displayName)",
                                             path: currentVideo.uploaderPath ?? "",
@@ -871,8 +900,11 @@ final class VideoDetailViewController: UIViewController {
             .withTintColor(accent.withAlphaComponent(0.8), renderingMode: .alwaysOriginal)
         if let raw = up.avatarURL, !raw.isEmpty, let url = URL(string: raw) {
             uploaderAvatarView.contentMode = .scaleAspectFill
-            uploaderAvatarView.setImage(with: url, placeholder: placeholder)
+            uploaderAvatarView.setImage(with: url, placeholder: placeholder) { [weak self] img in
+                self?.uploaderAvatarView.contentMode = (img == nil) ? .center : .scaleAspectFill
+            }
         } else {
+            uploaderAvatarView.cancelImageLoad()
             uploaderAvatarView.contentMode = .center
             uploaderAvatarView.image = placeholder
         }
@@ -1017,20 +1049,36 @@ final class VideoDetailViewController: UIViewController {
         // plateforme (aucun appel au compte Pornhub, aucune fuite de session).
         if currentVideo.platform != .pornhub {
             let v = currentVideo
+            let provider = PlatformRegistry.shared.provider(for: v.platform)
             Task { [weak self] in
-                let detail = try? await PlatformRegistry.shared.provider(for: v.platform).videoDetail(id: v.videoID, platformURL: v.url)
+                let detail = try? await provider.videoDetail(id: v.videoID, platformURL: v.url)
+                // V5.3.0 : icône et infos réelles du compte (page publique du profil).
+                var info: PlatformProfileInfo? = nil
+                let candidateName = detail?.uploaderName ?? v.uploaderName
+                if let name = candidateName, !name.isEmpty {
+                    let base = ProfileResult(id: detail?.uploaderPath ?? v.uploaderPath ?? name,
+                                             name: name,
+                                             kind: .channels,
+                                             avatarURL: detail?.uploaderAvatar ?? v.uploaderAvatar,
+                                             videoCountText: nil,
+                                             viewsText: nil,
+                                             path: detail?.uploaderPath ?? v.uploaderPath ?? "",
+                                             platform: v.platform)
+                    info = try? await provider.profileInfo(profile: base)
+                }
                 await MainActor.run { [weak self] in
                     guard let self = self else { return }
                     if let detail = detail {
                         self.detailedVideo = detail
-                        if let name = detail.uploaderName, !name.isEmpty {
-                            self.uploaderProfile = ProfileResult(id: detail.uploaderPath ?? name,
-                                                                 name: name,
-                                                                 kind: .channels,
-                                                                 avatarURL: nil,
-                                                                 videoCountText: nil,
+                        let name = detail.uploaderName ?? v.uploaderName ?? info?.name
+                        if let name = name, !name.isEmpty {
+                            self.uploaderProfile = ProfileResult(id: info?.path ?? detail.uploaderPath ?? v.uploaderPath ?? name,
+                                                                 name: info?.name ?? name,
+                                                                 kind: info?.kind ?? .channels,
+                                                                 avatarURL: info?.avatarURL ?? detail.uploaderAvatar ?? v.uploaderAvatar,
+                                                                 videoCountText: info?.videoCountText,
                                                                  viewsText: "Compte · \(v.platform.displayName)",
-                                                                 path: detail.uploaderPath ?? "",
+                                                                 path: info?.path ?? detail.uploaderPath ?? v.uploaderPath ?? "",
                                                                  platform: v.platform)
                         }
                     }

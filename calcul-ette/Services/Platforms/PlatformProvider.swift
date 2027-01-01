@@ -31,6 +31,19 @@ struct StreamOption {
     }
 }
 
+/// V5.3.0 : nettoyage des adresses de miniatures des sites partenaires.
+enum VideoThumbFix {
+    static func clean(_ raw: String?, platform: PlatformID) -> String? {
+        guard var s = raw?.trimmingCharacters(in: .whitespacesAndNewlines), !s.isEmpty else { return nil }
+        s = PlatformHTML.decodeEntities(s)
+        if platform == .xvideos {
+            s = s.replacingOccurrences(of: "THUMBNUM", with: "1")
+        }
+        if s.hasPrefix("//") { s = "https:" + s }
+        return s.isEmpty ? nil : s
+    }
+}
+
 /// Une page de résultats d'une plateforme.
 struct PlatformPage<T> {
     let items: [T]
@@ -70,6 +83,20 @@ enum PlatformError: LocalizedError {
     }
 }
 
+/// V5.3.0 : informations enrichies d'un profil de site partenaire (icône, nom,
+/// bannière, biographie, statistiques).
+struct PlatformProfileInfo {
+    var name: String?
+    var avatarURL: String?
+    var coverURL: String?
+    var bioText: String?
+    var videoCountText: String?
+    var viewsText: String?
+    var subscribersText: String?
+    var path: String?
+    var kind: ProfileKind?
+}
+
 protocol PlatformProvider: AnyObject {
     var platform: PlatformID { get }
 
@@ -87,6 +114,9 @@ protocol PlatformProvider: AnyObject {
 
     /// Annuaire des profils populaires.
     func popularProfiles(kind: ProfileKind, page: Int) async throws -> PlatformPage<ProfileResult>
+
+    /// V5.3.0 : détail d'un profil (icône, nom, statistiques) lu sur sa page publique.
+    func profileInfo(profile: ProfileResult) async throws -> PlatformProfileInfo?
 
     /// Flux de recommandations (Accueil / Suggestions / Tendances).
     func recommendations(mode: ModernAPIService.RecommendationFeedMode, page: Int) async throws -> PlatformPage<Video>
@@ -132,6 +162,10 @@ extension PlatformProvider {
 
     func popularProfiles(kind: ProfileKind, page: Int) async throws -> PlatformPage<ProfileResult> {
         PlatformPage<ProfileResult>(items: [], hasMore: false, nextURL: nil)
+    }
+
+    func profileInfo(profile: ProfileResult) async throws -> PlatformProfileInfo? {
+        nil
     }
 
     func recommendations(mode: ModernAPIService.RecommendationFeedMode, page: Int) async throws -> PlatformPage<Video> {

@@ -338,6 +338,7 @@ private final class ProfileHeroHeaderReusableView: UICollectionReusableView {
         awardBadgeLabel.isHidden = !(vm.richMeta?.hasAward ?? false)
 
         let kindText: String = {
+            if vm.profile.platform != .pornhub { return "  Compte  " }
             if vm.profile.path.lowercased().contains("/users/") { return "  Membre  " }
             return "  \(vm.kind.label)  "
         }()
@@ -373,6 +374,10 @@ private final class ProfileHeroHeaderReusableView: UICollectionReusableView {
             avatarImageView.contentMode = .center
             avatarImageView.image = placeholder
         }
+
+        // V5.3.0 : l'abonnement natif n'existe que pour Pornhub ; on masque le bouton
+        // pour les sites partenaires (le profil reste consultable).
+        subscribeButton.isHidden = vm.profile.platform != .pornhub
 
         // Subscribe Button
         var subCfg = subscribeButton.configuration ?? .filled()
@@ -545,8 +550,11 @@ final class ProfileDetailViewController: UIViewController {
         super.viewDidLoad()
         view.backgroundColor = ThemeManager.shared.backgroundColor
 
-        if AccountSession.shared.isLoggedIn {
+        if AccountSession.shared.isLoggedIn, profile.platform == .pornhub {
             isSubscribed = initialSubscribedState ?? AccountSession.shared.knownSubscriptionState(for: profile)
+        }
+        if profile.platform != .pornhub {
+            canSubscribe = false
         }
 
         setupCollectionView()
@@ -732,7 +740,7 @@ final class ProfileDetailViewController: UIViewController {
 
         dataSource = UICollectionViewDiffableDataSource<Int, String>(collectionView: collectionView) { [weak self] cv, ip, id in
             let cell = cv.dequeueReusableCell(withReuseIdentifier: VideoCell.reuseID, for: ip) as! VideoCell
-            if let v = self?.videos.first(where: { $0.videoID == id }) {
+            if let v = self?.videos.first(where: { $0.globalID == id }) {
                 cell.configure(with: v)
             }
             return cell
@@ -843,8 +851,49 @@ final class ProfileDetailViewController: UIViewController {
     // MARK: - Live Profile Status & Video Loading
 
     private func loadLiveProfileState() {
-        // V5.0.0 : les états de profil en direct ne concernent que Pornhub.
-        guard profile.platform == .pornhub else { return }
+        // V5.3.0 : pour un site partenaire, on lit la page publique du profil
+        // (icône, nom, statistiques) et on enrichit l'en-tête.
+        if profile.platform != .pornhub {
+            let p = profile!
+            let provider = PlatformRegistry.shared.provider(for: p.platform)
+            Task { [weak self] in
+                let info = try? await provider.profileInfo(profile: p)
+                await MainActor.run { [weak self] in
+                    guard let self = self, let info = info else { return }
+                    let newName = (info.name?.isEmpty == false) ? info.name! : p.name
+                    let newPath = (info.path?.isEmpty == false) ? info.path! : p.path
+                    let newAvatar = info.avatarURL ?? p.avatarURL
+                    let newKind = info.kind ?? p.kind
+                    let pathChanged = newPath != p.path
+                    self.profile = ProfileResult(id: p.id,
+                                                 name: newName,
+                                                 kind: newKind,
+                                                 avatarURL: newAvatar,
+                                                 videoCountText: info.videoCountText ?? p.videoCountText,
+                                                 viewsText: info.subscribersText ?? info.viewsText ?? p.viewsText,
+                                                 path: newPath,
+                                                 platform: p.platform)
+                    self.kind = newKind
+                    self.richHeaderMeta = HtmlParserService.RichProfileHeaderMetadata(
+                        displayName: newName,
+                        coverURL: info.coverURL,
+                        avatarURL: newAvatar,
+                        isVerified: false,
+                        hasAward: false,
+                        rankText: nil,
+                        subscribersText: info.subscribersText,
+                        viewsText: info.viewsText,
+                        videosCountText: info.videoCountText,
+                        bioText: info.bioText
+                    )
+                    self.reconfigureVisibleHeader()
+                    if pathChanged, self.videos.isEmpty {
+                        self.loadPage(reset: true)
+                    }
+                }
+            }
+            return
+        }
         let p = profile!
         let k = kind
         Task { [weak self] in
@@ -918,23 +967,41 @@ final class ProfileDetailViewController: UIViewController {
 
         Task { [weak self] in
             if p.platform != .pornhub {
-                // V5.0.0 : profils des sites partenaires via MultiSourceService.
-                let res = await MultiSourceService.shared.profileVideos(profile: p, page: currentPage)
-                await MainActor.run { [weak self] in
-                    guard let self = self, self.loadGeneration == reqGen else { return }
-                    self.loading = false
-                    self.refreshControl.endRefreshing()
-                    self.bottomSkeleton.isHidden = true
-                    self.bottomSkeleton.setSkeletonAnimating(false)
-                    let existing = Set(self.videos.map(\.globalID))
-                    let unique = res.items.filter { !existing.contains($0.globalID) }
-                    self.videos.append(contentsOf: unique)
-                    self.lastPage = !res.hasMore || res.items.isEmpty || unique.isEmpty || currentPage >= 100
-                    self.applySnapshot(reconfigureHeader: true)
-                    self.collectionView.collectionViewLayout.invalidateLayout()
-                    self.statusLabel.isHidden = !self.videos.isEmpty
-                    if self.videos.isEmpty {
-                        self.statusLabel.text = "Aucune vidéo trouvée pour ce profil."
+                // V5.3.0 : profils des sites partenaires — provider direct (vraie
+                // pagination par page, erreur explicite au lieu d'une liste vide).
+                do {
+                    let res = try await PlatformRegistry.shared.provider(for: p.platform).profileVideos(profile: p, page: currentPage)
+                    await MainActor.run { [weak self] in
+                        guard let self = self, self.loadGeneration == reqGen else { return }
+                        self.loading = false
+                        self.refreshControl.endRefreshing()
+                        self.bottomSkeleton.isHidden = true
+                        self.bottomSkeleton.setSkeletonAnimating(false)
+                        let existing = Set(self.videos.map(\.globalID))
+                        let unique = res.items.filter { !existing.contains($0.globalID) }
+                        self.videos.append(contentsOf: unique)
+                        self.lastPage = !res.hasMore || res.items.isEmpty || currentPage >= 100 || (unique.isEmpty && currentPage > 1)
+                        self.applySnapshot(reconfigureHeader: true)
+                        self.collectionView.collectionViewLayout.invalidateLayout()
+                        self.statusLabel.isHidden = !self.videos.isEmpty
+                        if self.videos.isEmpty {
+                            self.statusLabel.text = "Aucune vidéo publique trouvée pour ce profil."
+                            self.statusLabel.isHidden = false
+                        }
+                    }
+                } catch {
+                    await MainActor.run { [weak self] in
+                        guard let self = self, self.loadGeneration == reqGen else { return }
+                        self.loading = false
+                        if currentPage > 1 { self.page = currentPage - 1 }
+                        self.refreshControl.endRefreshing()
+                        self.bottomSkeleton.isHidden = true
+                        self.bottomSkeleton.setSkeletonAnimating(false)
+                        self.reconfigureVisibleHeader()
+                        if self.videos.isEmpty {
+                            self.statusLabel.text = "Impossible de charger ce profil.\nTirez vers le bas pour réessayer."
+                            self.statusLabel.isHidden = false
+                        }
                     }
                 }
                 return
@@ -1020,7 +1087,7 @@ final class ProfileDetailViewController: UIViewController {
         var snapshot = NSDiffableDataSourceSnapshot<Int, String>()
         snapshot.appendSections([0])
         var seen = Set<String>()
-        let ids = videos.map(\.videoID).filter { seen.insert($0).inserted }
+        let ids = videos.map(\.globalID).filter { seen.insert($0).inserted }
         snapshot.appendItems(ids, toSection: 0)
         dataSource.apply(snapshot, animatingDifferences: true)
         if reconfigureHeader {
@@ -1162,7 +1229,7 @@ extension ProfileDetailViewController: UICollectionViewDelegate, UICollectionVie
     func collectionView(_ cv: UICollectionView, didSelectItemAt ip: IndexPath) {
         ThemeManager.shared.haptic()
         guard let id = dataSource.itemIdentifier(for: ip),
-              let v = videos.first(where: { $0.videoID == id }) else { return }
+              let v = videos.first(where: { $0.globalID == id }) else { return }
         let d = VideoDetailViewController()
         d.video = v
         d.modalPresentationStyle = .pageSheet
@@ -1185,7 +1252,7 @@ extension ProfileDetailViewController: UICollectionViewDelegate, UICollectionVie
     func collectionView(_ cv: UICollectionView, prefetchItemsAt indexPaths: [IndexPath]) {
         for ip in indexPaths {
             guard let id = dataSource.itemIdentifier(for: ip),
-                  let v = videos.first(where: { $0.videoID == id }),
+                  let v = videos.first(where: { $0.globalID == id }),
                   let url = VideoCell.rankedThumbnailURLs(for: v).first else { continue }
             NativeImageLoader.shared.prefetch(with: url)
         }

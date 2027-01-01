@@ -2,15 +2,14 @@
 //  IncognitoVaultViewController.swift
 //  calcul'ette
 //
-//  V5.2.0 : onglet « Coffre » du mode incognito.
+//  V5.3.0 : onglet « Coffre » du mode incognito.
 //
 //  • N'existe que dans la barre d'onglets de l'incognito (séparation complète avec le
 //    mode normal).
 //  • Premier usage : création d'un mot de passe de 6 caractères minimum (aucune autre
 //    règle), puis déverrouillage aux usages suivants.
-//  • Affiche uniquement les liens de vidéos enregistrés (chiffrés sur disque par
-//    IncognitoVaultManager : PBKDF2-HMAC-SHA256 + AES-256-GCM).
-//  • Chaque lien peut être copié, supprimé ou ouvert dans une fiche vidéo incognito.
+//  • Affiche les vidéos enregistrées comme des cartes normales : miniature, titre,
+//    durée, logo du site et compte (métadonnées chiffrées AES-256-GCM avec le lien).
 //
 
 import UIKit
@@ -35,12 +34,15 @@ final class IncognitoVaultViewController: UIViewController {
     private let listInfoLabel = UILabel()
     private let lockButton = UIButton(type: .system)
     private let addButton = UIButton(type: .system)
-    private let tableView = UITableView(frame: .zero, style: .insetGrouped)
+    private let tableView = UITableView(frame: .zero, style: .plain)
     private let emptyLabel = UILabel()
     private let deleteVaultButton = UIButton(type: .system)
 
     private enum Mode { case create, unlock, unlocked }
     private var mode: Mode = .unlock
+
+    /// V5.3.0 : liens dont on a déjà tenté de récupérer la miniature / le titre.
+    private var enrichmentAttempted = Set<String>()
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -119,7 +121,7 @@ final class IncognitoVaultViewController: UIViewController {
         titleLabel.adjustsFontSizeToFitWidth = true
         titleLabel.minimumScaleFactor = 0.75
 
-        subtitleLabel.text = "Liens chiffrés · AES-256-GCM · mot de passe requis"
+        subtitleLabel.text = "Vidéos chiffrées · AES-256-GCM · mot de passe requis"
         subtitleLabel.font = .systemFont(ofSize: 12.5, weight: .medium)
         subtitleLabel.textColor = .secondaryLabel
         subtitleLabel.numberOfLines = 2
@@ -173,7 +175,7 @@ final class IncognitoVaultViewController: UIViewController {
             .forEach { authBox.addArrangedSubview($0) }
         rootStack.addArrangedSubview(authBox)
 
-        // Coffre déverrouillé (liste des liens)
+        // Coffre déverrouillé (liste des vidéos)
         listBox.axis = .vertical
         listBox.spacing = 12
         listBox.alignment = .fill
@@ -202,7 +204,7 @@ final class IncognitoVaultViewController: UIViewController {
         listBox.addArrangedSubview(listHeader)
 
         var addCfg = UIButton.Configuration.tinted()
-        addCfg.title = "Ajouter un lien"
+        addCfg.title = "Ajouter une vidéo"
         addCfg.image = UIImage(systemName: "plus.circle.fill")
         addCfg.imagePadding = 6
         addCfg.cornerStyle = .medium
@@ -214,12 +216,12 @@ final class IncognitoVaultViewController: UIViewController {
 
         tableView.translatesAutoresizingMaskIntoConstraints = false
         tableView.backgroundColor = .clear
-        tableView.separatorStyle = .singleLine
+        tableView.separatorStyle = .none
         tableView.rowHeight = UITableView.automaticDimension
-        tableView.estimatedRowHeight = 64
+        tableView.estimatedRowHeight = 92
         tableView.dataSource = self
         tableView.delegate = self
-        tableView.register(UITableViewCell.self, forCellReuseIdentifier: "VaultLinkCell")
+        tableView.register(VaultVideoCell.self, forCellReuseIdentifier: VaultVideoCell.reuseID)
         tableView.layer.cornerRadius = 14
         tableView.layer.cornerCurve = .continuous
         tableView.clipsToBounds = true
@@ -228,7 +230,7 @@ final class IncognitoVaultViewController: UIViewController {
         tableView.heightAnchor.constraint(greaterThanOrEqualToConstant: 180).isActive = true
         listBox.addArrangedSubview(tableView)
 
-        emptyLabel.text = "Aucun lien enregistré.\nDans une vidéo en incognito, touchez « Ajouter au coffre incognito »."
+        emptyLabel.text = "Aucune vidéo enregistrée.\nDans une vidéo en incognito, touchez « Ajouter au coffre incognito »."
         emptyLabel.font = .preferredFont(forTextStyle: .subheadline)
         emptyLabel.adjustsFontForContentSizeCategory = true
         emptyLabel.textColor = .secondaryLabel
@@ -263,7 +265,6 @@ final class IncognitoVaultViewController: UIViewController {
         field.isSecureTextEntry = true
         field.autocapitalizationType = .none
         field.autocorrectionType = .no
-        field.autocapitalizationType = .none
         field.spellCheckingType = .no
         field.textContentType = .oneTimeCode
         field.returnKeyType = returnKey
@@ -288,8 +289,10 @@ final class IncognitoVaultViewController: UIViewController {
             mode = .unlocked
         } else if manager.isConfigured {
             mode = .unlock
+            enrichmentAttempted.removeAll()
         } else {
             mode = .create
+            enrichmentAttempted.removeAll()
         }
         errorLabel.isHidden = true
 
@@ -299,7 +302,7 @@ final class IncognitoVaultViewController: UIViewController {
             listBox.isHidden = true
             spacer.isHidden = false
             authTitleLabel.text = "Créer votre coffre incognito"
-            authInfoLabel.text = "Choisissez un mot de passe de 6 caractères minimum (chiffres, lettres, majuscules, minuscules, caractères spéciaux… peu importe).\n\nLe mot de passe n'est jamais enregistré. Seuls les liens des vidéos sont conservés, chiffrés en AES-256-GCM avec une clé dérivée du mot de passe par PBKDF2-HMAC-SHA256 (310 000 tours)."
+            authInfoLabel.text = "Choisissez un mot de passe de 6 caractères minimum (chiffres, lettres, majuscules, minuscules, caractères spéciaux… peu importe).\n\nLe mot de passe n'est jamais enregistré. Les vidéos (lien, titre, miniature, durée) sont conservées chiffrées en AES-256-GCM avec une clé dérivée du mot de passe par PBKDF2-HMAC-SHA256 (310 000 tours)."
             passwordField.placeholder = "Mot de passe (6 caractères minimum)"
             confirmField.isHidden = false
             confirmField.placeholder = "Confirmer le mot de passe"
@@ -317,7 +320,7 @@ final class IncognitoVaultViewController: UIViewController {
             listBox.isHidden = true
             spacer.isHidden = false
             authTitleLabel.text = "Coffre verrouillé"
-            authInfoLabel.text = "Entrez votre mot de passe pour afficher et gérer les liens chiffrés."
+            authInfoLabel.text = "Entrez votre mot de passe pour afficher et gérer les vidéos chiffrées."
             passwordField.placeholder = "Mot de passe"
             confirmField.isHidden = true
             passwordField.textContentType = .oneTimeCode
@@ -334,14 +337,38 @@ final class IncognitoVaultViewController: UIViewController {
             spacer.isHidden = true
             passwordField.text = ""
             confirmField.text = ""
-            let count = manager.links.count
-            listInfoLabel.text = count == 0 ? "Coffre déverrouillé" : "\(count) lien\(count > 1 ? "s" : "") chiffré\(count > 1 ? "s" : "")"
+            let count = manager.entries.count
+            listInfoLabel.text = count == 0 ? "Coffre déverrouillé" : "\(count) vidéo\(count > 1 ? "s" : "") chiffrée\(count > 1 ? "s" : "")"
             tableView.isHidden = count == 0
             emptyLabel.isHidden = count > 0
             tableView.reloadData()
+            enrichMissingEntriesIfNeeded()
         }
         view.setNeedsLayout()
         view.layoutIfNeeded()
+    }
+
+    /// V5.3.0 : complète les anciennes entrées « lien seul » (titre, miniature, durée)
+    /// en interrogeant le site, une seule fois par lien et par déverrouillage.
+    private func enrichMissingEntriesIfNeeded() {
+        let manager = IncognitoVaultManager.shared
+        guard manager.isUnlocked, IncognitoManager.shared.isActive else { return }
+        for entry in manager.entries where entry.needsEnrichment {
+            let link = entry.link
+            if enrichmentAttempted.contains(link) { continue }
+            enrichmentAttempted.insert(link)
+            Task { [weak self] in
+                let video = try? await VideoLinkResolver.resolve(link)
+                await MainActor.run { [weak self] in
+                    guard let self = self, let video = video else { return }
+                    let current = IncognitoVaultManager.shared
+                    guard current.isUnlocked, IncognitoManager.shared.isActive,
+                          let idx = current.entries.firstIndex(where: { $0.link == link }) else { return }
+                    try? current.updateEntry(at: idx, video: video)
+                    self.tableView.reloadData()
+                }
+            }
+        }
     }
 
     // MARK: - Actions
@@ -402,8 +429,8 @@ final class IncognitoVaultViewController: UIViewController {
     @objc private func addTapped() {
         ThemeManager.shared.haptic()
         guard IncognitoVaultManager.shared.isUnlocked else { reloadUI(); return }
-        let alert = UIAlertController(title: "Ajouter un lien",
-                                      message: "Collez le lien d'une vidéo (Pornhub, ThisVid, xVideos, xHamster, RedTube, SpankBang ou Eporner). Seul le lien est conservé, chiffré.",
+        let alert = UIAlertController(title: "Ajouter une vidéo",
+                                      message: "Collez le lien d'une vidéo (Pornhub, ThisVid, xVideos, xHamster, RedTube, SpankBang ou Eporner). Le lien et ses informations (titre, miniature) sont conservés chiffrés.",
                                       preferredStyle: .alert)
         alert.addTextField { tf in
             tf.placeholder = "https://…"
@@ -434,7 +461,7 @@ final class IncognitoVaultViewController: UIViewController {
     @objc private func deleteVaultTapped() {
         ThemeManager.shared.haptic(.medium)
         let alert = UIAlertController(title: "Supprimer le coffre ?",
-                                      message: "Tous les liens chiffrés seront définitivement effacés. Cette action est irréversible.",
+                                      message: "Toutes les vidéos chiffrées seront définitivement effacées. Cette action est irréversible.",
                                       preferredStyle: .alert)
         alert.addAction(UIAlertAction(title: "Annuler", style: .cancel))
         alert.addAction(UIAlertAction(title: "Supprimer", style: .destructive) { [weak self] _ in
@@ -450,31 +477,55 @@ final class IncognitoVaultViewController: UIViewController {
         present(alert, animated: true)
     }
 
-    private func openLink(_ link: String) {
+    private func presentDetail(_ video: Video) {
+        guard IncognitoVaultManager.shared.isUnlocked, IncognitoManager.shared.isActive else {
+            reloadUI()
+            return
+        }
+        let detail = VideoDetailViewController()
+        detail.video = video
+        detail.modalPresentationStyle = .pageSheet
+        if #available(iOS 15.0, *) {
+            detail.sheetPresentationController?.detents = [.large()]
+            detail.sheetPresentationController?.prefersGrabbableVisible = false
+            detail.sheetPresentationController?.prefersGrabberVisible = true
+            detail.sheetPresentationController?.preferredCornerRadius = 24
+        }
+        present(detail, animated: true)
+    }
+
+    private func openLink(_ entry: IncognitoVaultEntry) {
         guard IncognitoVaultManager.shared.isUnlocked, IncognitoManager.shared.isActive else {
             reloadUI()
             return
         }
         ThemeManager.shared.haptic()
+        let link = entry.link
         Task { [weak self] in
+            var video: Video? = nil
+            var failure: Error? = nil
             do {
-                let video = try await VideoLinkResolver.resolve(link)
-                await MainActor.run { [weak self] in
-                    guard let self = self else { return }
-                    let detail = VideoDetailViewController()
-                    detail.video = video
-                    detail.modalPresentationStyle = .pageSheet
-                    if #available(iOS 15.0, *) {
-                        detail.sheetPresentationController?.detents = [.large()]
-                        detail.sheetPresentationController?.prefersGrabberVisible = true
-                        detail.sheetPresentationController?.preferredCornerRadius = 24
-                    }
-                    self.present(detail, animated: true)
-                }
+                video = try await VideoLinkResolver.resolve(link)
             } catch {
+                failure = error
+                video = entry.video
+            }
+            guard let resolved = video else {
                 await MainActor.run { [weak self] in
-                    self?.presentSimpleAlert(title: "Ouverture impossible", message: error.localizedDescription)
+                    self?.presentSimpleAlert(title: "Ouverture impossible",
+                                             message: failure?.localizedDescription ?? "Lien introuvable.")
                 }
+                return
+            }
+            // Complète la fiche chiffrée avec les infos réelles du site.
+            await MainActor.run {
+                let current = IncognitoVaultManager.shared
+                if current.isUnlocked, let idx = current.entries.firstIndex(where: { $0.link == link }) {
+                    try? current.updateEntry(at: idx, video: resolved)
+                }
+            }
+            await MainActor.run { [weak self] in
+                self?.presentDetail(resolved)
             }
         }
     }
@@ -494,47 +545,29 @@ extension IncognitoVaultViewController: UITextFieldDelegate {
 extension IncognitoVaultViewController: UITableViewDataSource, UITableViewDelegate {
 
     func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
-        IncognitoVaultManager.shared.links.count
+        IncognitoVaultManager.shared.entries.count
     }
 
     func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
-        let cell = tableView.dequeueReusableCell(withIdentifier: "VaultLinkCell", for: indexPath)
-        let links = IncognitoVaultManager.shared.links
-        guard indexPath.row < links.count else { return cell }
-        let link = links[indexPath.row]
-        var content = cell.defaultContentConfiguration()
-        content.text = link
-        content.textProperties.font = .systemFont(ofSize: 13.5, weight: .medium)
-        content.textProperties.color = .label
-        content.textProperties.numberOfLines = 2
-        content.textProperties.lineBreakMode = .byTruncatingMiddle
-        if let parsed = VideoLinkResolver.parse(link) {
-            content.secondaryText = "\(parsed.platform.displayName) · \(parsed.platform.host)"
-        } else {
-            content.secondaryText = "Lien de vidéo"
-        }
-        content.secondaryTextProperties.font = .systemFont(ofSize: 11.5, weight: .medium)
-        content.secondaryTextProperties.color = .secondaryLabel
-        content.image = UIImage(systemName: "link")
-        content.imageProperties.tintColor = ThemeManager.shared.accentColor
-        cell.contentConfiguration = content
-        cell.backgroundColor = ThemeManager.shared.cardColor
-        cell.accessoryType = .disclosureIndicator
+        let cell = tableView.dequeueReusableCell(withIdentifier: VaultVideoCell.reuseID, for: indexPath) as! VaultVideoCell
+        let entries = IncognitoVaultManager.shared.entries
+        guard indexPath.row < entries.count else { return cell }
+        cell.configure(with: entries[indexPath.row])
         return cell
     }
 
     func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
         tableView.deselectRow(at: indexPath, animated: true)
-        let links = IncognitoVaultManager.shared.links
-        guard indexPath.row < links.count else { return }
-        openLink(links[indexPath.row])
+        let entries = IncognitoVaultManager.shared.entries
+        guard indexPath.row < entries.count else { return }
+        openLink(entries[indexPath.row])
     }
 
     func tableView(_ tableView: UITableView,
                    trailingSwipeActionsConfigurationForRowAt indexPath: IndexPath) -> UISwipeActionsConfiguration? {
-        let links = IncognitoVaultManager.shared.links
-        guard indexPath.row < links.count else { return nil }
-        let link = links[indexPath.row]
+        let entries = IncognitoVaultManager.shared.entries
+        guard indexPath.row < entries.count else { return nil }
+        let entry = entries[indexPath.row]
         let delete = UIContextualAction(style: .destructive, title: "Supprimer") { [weak self] _, _, done in
             do {
                 try IncognitoVaultManager.shared.remove(at: indexPath.row)
@@ -546,7 +579,7 @@ extension IncognitoVaultViewController: UITableViewDataSource, UITableViewDelega
         }
         delete.image = UIImage(systemName: "trash")
         let copy = UIContextualAction(style: .normal, title: "Copier") { [weak self] _, _, done in
-            UIPasteboard.general.string = link
+            UIPasteboard.general.string = entry.link
             ThemeManager.shared.notificationHaptic(.success)
             done(true)
             let toast = UIAlertController(title: "Lien copié", message: nil, preferredStyle: .alert)
@@ -556,5 +589,192 @@ extension IncognitoVaultViewController: UITableViewDataSource, UITableViewDelega
         copy.image = UIImage(systemName: "doc.on.doc")
         copy.backgroundColor = ThemeManager.shared.accentColor
         return UISwipeActionsConfiguration(actions: [delete, copy])
+    }
+}
+
+// MARK: - V5.3.0 : carte vidéo du coffre (miniature, titre, durée, site)
+
+private final class VaultVideoCell: UITableViewCell {
+    static let reuseID = "VaultVideoCell"
+
+    private let card = UIView()
+    private let thumbView = UIImageView()
+    private let placeholderIcon = UIImageView()
+    private let platformBadge = UIImageView()
+    private let durationLabel = UILabel()
+    private let titleLabel = UILabel()
+    private let metaLabel = UILabel()
+    private let chevron = UIImageView(image: UIImage(systemName: "chevron.right"))
+
+    override init(style: UITableViewCell.CellStyle, reuseIdentifier: String?) {
+        super.init(style: style, reuseIdentifier: reuseIdentifier)
+        backgroundColor = .clear
+        contentView.backgroundColor = .clear
+        selectionStyle = .none
+
+        card.translatesAutoresizingMaskIntoConstraints = false
+        card.layer.cornerRadius = 14
+        card.layer.cornerCurve = .continuous
+        card.layer.borderWidth = 0.6
+        card.clipsToBounds = true
+        contentView.addSubview(card)
+
+        thumbView.translatesAutoresizingMaskIntoConstraints = false
+        thumbView.contentMode = .scaleAspectFill
+        thumbView.clipsToBounds = true
+        thumbView.layer.cornerRadius = 10
+        thumbView.layer.cornerCurve = .continuous
+        thumbView.backgroundColor = .tertiarySystemGroupedBackground
+        card.addSubview(thumbView)
+
+        placeholderIcon.translatesAutoresizingMaskIntoConstraints = false
+        placeholderIcon.image = UIImage(systemName: "play.rectangle.fill",
+                                        withConfiguration: UIImage.SymbolConfiguration(pointSize: 24, weight: .regular))
+        placeholderIcon.contentMode = .scaleAspectFit
+        placeholderIcon.tintColor = ThemeManager.shared.accentColor.withAlphaComponent(0.75)
+        thumbView.addSubview(placeholderIcon)
+
+        platformBadge.translatesAutoresizingMaskIntoConstraints = false
+        platformBadge.contentMode = .scaleAspectFit
+        platformBadge.layer.shadowColor = UIColor.black.cgColor
+        platformBadge.layer.shadowOpacity = 0.3
+        platformBadge.layer.shadowRadius = 2
+        platformBadge.layer.shadowOffset = CGSize(width: 0, height: 1)
+        card.addSubview(platformBadge)
+
+        durationLabel.translatesAutoresizingMaskIntoConstraints = false
+        durationLabel.font = .systemFont(ofSize: 10.5, weight: .bold)
+        durationLabel.textColor = .white
+        durationLabel.textAlignment = .center
+        durationLabel.backgroundColor = UIColor.black.withAlphaComponent(0.72)
+        durationLabel.layer.cornerRadius = 5
+        durationLabel.layer.masksToBounds = true
+        durationLabel.isHidden = true
+        card.addSubview(durationLabel)
+
+        titleLabel.translatesAutoresizingMaskIntoConstraints = false
+        titleLabel.font = .systemFont(ofSize: 14, weight: .semibold)
+        titleLabel.numberOfLines = 2
+        titleLabel.textColor = .label
+        card.addSubview(titleLabel)
+
+        metaLabel.translatesAutoresizingMaskIntoConstraints = false
+        metaLabel.font = .systemFont(ofSize: 11.5, weight: .medium)
+        metaLabel.textColor = .secondaryLabel
+        metaLabel.numberOfLines = 1
+        card.addSubview(metaLabel)
+
+        chevron.translatesAutoresizingMaskIntoConstraints = false
+        chevron.tintColor = .tertiaryLabel
+        chevron.contentMode = .scaleAspectFit
+        chevron.setContentHuggingPriority(.required, for: .horizontal)
+        card.addSubview(chevron)
+
+        NSLayoutConstraint.activate([
+            card.topAnchor.constraint(equalTo: contentView.topAnchor, constant: 4),
+            card.bottomAnchor.constraint(equalTo: contentView.bottomAnchor, constant: -4),
+            card.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: 2),
+            card.trailingAnchor.constraint(equalTo: contentView.trailingAnchor, constant: -2),
+
+            thumbView.leadingAnchor.constraint(equalTo: card.leadingAnchor, constant: 10),
+            thumbView.centerYAnchor.constraint(equalTo: card.centerYAnchor),
+            thumbView.widthAnchor.constraint(equalToConstant: 112),
+            thumbView.heightAnchor.constraint(equalToConstant: 63),
+            card.heightAnchor.constraint(greaterThanOrEqualToConstant: 83),
+
+            placeholderIcon.centerXAnchor.constraint(equalTo: thumbView.centerXAnchor),
+            placeholderIcon.centerYAnchor.constraint(equalTo: thumbView.centerYAnchor),
+
+            platformBadge.leadingAnchor.constraint(equalTo: thumbView.leadingAnchor, constant: 5),
+            platformBadge.topAnchor.constraint(equalTo: thumbView.topAnchor, constant: 5),
+            platformBadge.widthAnchor.constraint(equalToConstant: 20),
+            platformBadge.heightAnchor.constraint(equalToConstant: 20),
+
+            durationLabel.trailingAnchor.constraint(equalTo: thumbView.trailingAnchor, constant: -4),
+            durationLabel.bottomAnchor.constraint(equalTo: thumbView.bottomAnchor, constant: -4),
+            durationLabel.heightAnchor.constraint(equalToConstant: 17),
+            durationLabel.widthAnchor.constraint(greaterThanOrEqualToConstant: 34),
+
+            titleLabel.leadingAnchor.constraint(equalTo: thumbView.trailingAnchor, constant: 11),
+            titleLabel.topAnchor.constraint(equalTo: thumbView.topAnchor, constant: 1),
+            titleLabel.trailingAnchor.constraint(lessThanOrEqualTo: chevron.leadingAnchor, constant: -6),
+
+            metaLabel.leadingAnchor.constraint(equalTo: titleLabel.leadingAnchor),
+            metaLabel.topAnchor.constraint(equalTo: titleLabel.bottomAnchor, constant: 4),
+            metaLabel.trailingAnchor.constraint(lessThanOrEqualTo: chevron.leadingAnchor, constant: -6),
+            metaLabel.bottomAnchor.constraint(lessThanOrEqualTo: thumbView.bottomAnchor),
+
+            chevron.trailingAnchor.constraint(equalTo: card.trailingAnchor, constant: -10),
+            chevron.centerYAnchor.constraint(equalTo: card.centerYAnchor),
+            chevron.widthAnchor.constraint(equalToConstant: 10),
+            chevron.heightAnchor.constraint(equalToConstant: 16)
+        ])
+        applyTheme()
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+    private func applyTheme() {
+        let theme = ThemeManager.shared
+        card.backgroundColor = theme.cardColor
+        card.layer.borderColor = theme.cardBorderColor.cgColor
+        thumbView.backgroundColor = IncognitoManager.shared.isActive ? ThemeManager.incognitoCard : .tertiarySystemGroupedBackground
+        titleLabel.textColor = IncognitoManager.shared.isActive ? .white : .label
+        metaLabel.textColor = theme.secondaryLabelColor
+        placeholderIcon.tintColor = theme.accentColor.withAlphaComponent(0.75)
+    }
+
+    override func prepareForReuse() {
+        super.prepareForReuse()
+        thumbView.cancelImageLoad()
+        thumbView.image = nil
+        thumbView.contentMode = .scaleAspectFill
+        titleLabel.text = nil
+        metaLabel.text = nil
+        durationLabel.isHidden = true
+        platformBadge.image = nil
+        placeholderIcon.isHidden = false
+    }
+
+    func configure(with entry: IncognitoVaultEntry) {
+        applyTheme()
+        let platform = entry.platform
+        platformBadge.image = PlatformBadgeRenderer.image(for: platform, size: 20)
+
+        let rawTitle = (entry.title ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        if !rawTitle.isEmpty, rawTitle != "Vidéo" {
+            titleLabel.text = rawTitle
+        } else {
+            titleLabel.text = entry.link
+        }
+        var meta: [String] = [platform.displayName]
+        if let uploader = entry.uploader, !uploader.isEmpty { meta.append(uploader) }
+        if rawTitle.isEmpty || rawTitle == "Vidéo" { meta.append("Lien enregistré") }
+        metaLabel.text = meta.joined(separator: " · ")
+
+        if let d = entry.duration?.trimmingCharacters(in: .whitespacesAndNewlines), !d.isEmpty {
+            durationLabel.text = " \(d) "
+            durationLabel.isHidden = false
+        } else {
+            durationLabel.isHidden = true
+        }
+
+        if let raw = entry.thumb, !raw.isEmpty, let url = URL(string: raw) {
+            placeholderIcon.isHidden = false
+            thumbView.contentMode = .scaleAspectFill
+            thumbView.setImage(with: url, placeholder: nil) { [weak self] img in
+                guard let self = self else { return }
+                self.placeholderIcon.isHidden = (img != nil)
+                self.thumbView.contentMode = (img == nil) ? .center : .scaleAspectFill
+            }
+        } else {
+            thumbView.cancelImageLoad()
+            thumbView.image = nil
+            thumbView.contentMode = .center
+            placeholderIcon.isHidden = false
+        }
+
+        accessibilityLabel = rawTitle.isEmpty ? entry.link : rawTitle
+        accessibilityHint = meta.joined(separator: ", ")
     }
 }

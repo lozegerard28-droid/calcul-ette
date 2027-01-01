@@ -115,6 +115,16 @@ enum PlatformHTML {
         return raw
     }
 
+    /// V5.3.0 : nombre compact lisible (« 1,6 M », « 12 k ») pour les statistiques des sites partenaires.
+    static func compactCount(_ value: Int) -> String? {
+        guard value > 0 else { return nil }
+        let n = Double(value)
+        if value >= 1_000_000_000 { return String(format: "%.1f Md", n / 1_000_000_000).replacingOccurrences(of: ".0", with: "") }
+        if value >= 1_000_000 { return String(format: "%.1f M", n / 1_000_000).replacingOccurrences(of: ".0", with: "") }
+        if value >= 1_000 { return String(format: "%.0f k", n / 1_000) }
+        return "\(value)"
+    }
+
     static func parseViews(_ raw: String?) -> Int? {
         guard var s = raw?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased(), !s.isEmpty else { return nil }
         s = s.replacingOccurrences(of: " ", with: "")

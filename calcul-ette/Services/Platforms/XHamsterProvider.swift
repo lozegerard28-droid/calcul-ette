@@ -72,32 +72,108 @@ final class XHamsterProvider: PlatformProvider {
         }
         let ogTitle = PlatformHTML.firstCapture("<meta[^>]+property=\"og:title\"[^>]+content=\"([^\"]+)\"", in: html)
             ?? PlatformHTML.firstCapture("<h1[^>]*>([\\s\\S]{0,200}?)</h1>", in: html)
-        let title = ogTitle.map { PlatformHTML.stripTags($0) } ?? "Vidéo"
+        var title = ogTitle.map { PlatformHTML.stripTags($0) } ?? "Vidéo"
+        if let r = title.range(of: " | xHamster") { title = String(title[..<r.lowerBound]).trimmingCharacters(in: .whitespaces) }
+        let thumb = VideoThumbFix.clean(PlatformHTML.firstCapture("<meta[^>]+property=\"og:image\"[^>]+content=\"([^\"]+)\"", in: html), platform: .xhamster)
+        let duration = PlatformHTML.firstCapture("\"duration\":([0-9]+)", in: html)
+            .flatMap { Int($0) }
+            .map { PlatformHTML.secondsToDuration($0) }
         guard uploader != nil || title != "Vidéo" else { return nil }
         return Video.platformVideo(platform: .xhamster,
                                    id: id,
                                    title: title.isEmpty ? "Vidéo" : title,
+                                   duration: duration,
+                                   thumb: thumb,
                                    pageURL: pageURL,
                                    uploader: uploader,
                                    uploaderPath: uploaderPath)
     }
 
+    /// V5.3.0 : la page d'un auteur (/users/…) renvoie vers sa page créateur (/creators/…)
+    /// qui porte la liste réelle des vidéos.
+    private func resolveCreatorBase(from rawHTML: String, path: String, name: String) -> String? {
+        if let link = PlatformHTML.firstCapture("\"link\":\"(https://xhamster\\.com/creators/[^\"]+)\"", in: rawHTML) {
+            return PlatformHTML.decodeJSONString(link)
+        }
+        if let link = PlatformHTML.firstCapture("href=\"(https://xhamster\\.com/creators/[^\"]+)\"", in: rawHTML) {
+            return PlatformHTML.decodeJSONString(link)
+        }
+        if path.contains("/creators/") || path.contains("/channels/") { return path }
+        let slug = name.lowercased().replacingOccurrences(of: " ", with: "-")
+        return "\(base)/creators/\(platformQueryEncode(slug))"
+    }
+
     func profileVideos(profile: ProfileResult, page: Int) async throws -> PlatformPage<Video> {
         let targetPage = max(1, page)
-        let basePath = profile.path.isEmpty ? "\(base)/creators/\(platformQueryEncode(profile.name))" : profile.path
-        var url = basePath
-        if targetPage > 1 { url += (url.contains("?") ? "&" : "?") + "page=\(targetPage)" }
-        let html = try await PlatformHTTPClient.shared.html(url, platform: .xhamster, headers: ["Referer": "\(base)/"])
+        let slug = profile.name.lowercased().replacingOccurrences(of: " ", with: "-")
+        let initial = profile.path.isEmpty ? "\(base)/creators/\(platformQueryEncode(slug))" : profile.path
+
+        func paged(_ raw: String) -> String {
+            guard targetPage > 1 else { return raw }
+            return raw + (raw.contains("?") ? "&" : "?") + "page=\(targetPage)"
+        }
+
+        var basePath = initial
+        var html = try await PlatformHTTPClient.shared.html(paged(basePath), platform: .xhamster, headers: ["Referer": "\(base)/"])
         var items = parseThumbProps(html: html, page: targetPage, ignorePagingQuery: true)
-        if items.isEmpty, targetPage == 1, !basePath.contains("/creators/"), !basePath.contains("/channels/") {
-            let slug = profile.name.lowercased().replacingOccurrences(of: " ", with: "-")
-            let alt = "\(base)/creators/\(platformQueryEncode(slug))"
-            if let altHTML = try? await PlatformHTTPClient.shared.html(alt, platform: .xhamster, headers: ["Referer": "\(base)/"]) {
-                items = parseThumbProps(html: altHTML, page: targetPage, ignorePagingQuery: true)
+        if items.isEmpty, let creator = resolveCreatorBase(from: html, path: basePath, name: profile.name), creator != basePath {
+            basePath = creator
+            if let creatorHTML = try? await PlatformHTTPClient.shared.html(paged(basePath), platform: .xhamster, headers: ["Referer": "\(base)/"]) {
+                html = creatorHTML
+                items = parseThumbProps(html: html, page: targetPage, ignorePagingQuery: true)
             }
         }
-        let next: String? = items.isEmpty ? nil : (basePath + (basePath.contains("?") ? "&" : "?") + "page=\(targetPage + 1)")
-        return PlatformPage(items: items, hasMore: next != nil && targetPage < 100, nextURL: next)
+        guard !items.isEmpty else { return PlatformPage(items: [], hasMore: false, nextURL: nil) }
+        let enriched = items.map { v in
+            Video.platformVideo(platform: .xhamster,
+                                id: v.videoID,
+                                title: v.title ?? "Vidéo",
+                                duration: v.duration,
+                                views: v.views,
+                                rating: v.rating,
+                                thumb: v.thumb,
+                                pageURL: v.url ?? "\(base)/videos/\(v.videoID)",
+                                uploader: v.uploaderName ?? profile.name,
+                                uploaderPath: basePath)
+        }
+        let next: String? = targetPage < 100 ? paged(basePath) : nil
+        return PlatformPage(items: enriched, hasMore: next != nil, nextURL: next)
+    }
+
+    /// V5.3.0 : icône, nom et statistiques d'un créateur / d'une chaîne xHamster.
+    func profileInfo(profile: ProfileResult) async throws -> PlatformProfileInfo? {
+        let slug = profile.name.lowercased().replacingOccurrences(of: " ", with: "-")
+        let initial = profile.path.isEmpty ? "\(base)/creators/\(platformQueryEncode(slug))" : profile.path
+        var html = try await PlatformHTTPClient.shared.html(initial, platform: .xhamster, headers: ["Referer": "\(base)/"])
+        var resolved = initial
+        if !initial.contains("/creators/") && !initial.contains("/channels/") {
+            if let creator = resolveCreatorBase(from: html, path: initial, name: profile.name), creator != initial,
+               let creatorHTML = try? await PlatformHTTPClient.shared.html(creator, platform: .xhamster, headers: ["Referer": "\(base)/"]) {
+                html = creatorHTML
+                resolved = creator
+            }
+        }
+        let infoBlock = PlatformHTML.firstCapture("\"pornstarTop\"\\s*:\\s*(\\{[\\s\\S]{0,900}?\\})\\s*,\"subscribeButtonsProps\"", in: html) ?? html
+        let rawName = PlatformHTML.firstCapture("\"name\"\\s*:\\s*\"((?:[^\"\\\\]|\\\\.)*)\"", in: infoBlock)
+            ?? PlatformHTML.firstCapture("<meta[^>]+property=\"og:title\"[^>]+content=\"([^\"]+)\"", in: html)
+            ?? PlatformHTML.firstCapture("<h1[^>]*>([\\s\\S]{0,160}?)</h1>", in: html)
+        var name = rawName.map { PlatformHTML.decodeJSONString(PlatformHTML.stripTags($0)) }
+        if let r = name?.range(of: " | xHamster") { name = String(name![..<r.lowerBound]) }
+        let avatar = PlatformHTML.firstCapture("\"thumbUrl\"\\s*:\\s*\"([^\"]+)\"", in: infoBlock).map { PlatformHTML.decodeJSONString($0) }
+            ?? PlatformHTML.firstCapture("https://[^\"']*xhcdn\\.com/[^\"']*(?:avatar|logo)[^\"']*", in: html)
+        let viewsCount = PlatformHTML.firstCapture("\"viewsCount\"\\s*:\\s*([0-9]+)", in: infoBlock).flatMap { Int($0) }
+        let videoCount = PlatformHTML.firstCapture("\"videoCount\"\\s*:\\s*([0-9]+)", in: infoBlock).flatMap { Int($0) }
+        let subscribers = PlatformHTML.firstCapture("\"subscribeButtonsProps\"[\\s\\S]{0,500}?\"subscribers\"\\s*:\\s*([0-9]+)", in: html).flatMap { Int($0) }
+        guard name != nil || avatar != nil || viewsCount != nil || videoCount != nil else { return nil }
+        return PlatformProfileInfo(name: name,
+                                   avatarURL: avatar,
+                                   coverURL: nil,
+                                   bioText: nil,
+                                   videoCountText: videoCount.map { "\($0)" },
+                                   viewsText: viewsCount.flatMap { PlatformHTML.compactCount($0) },
+                                   subscribersText: subscribers.flatMap { PlatformHTML.compactCount($0) },
+                                   path: resolved,
+                                   kind: resolved.contains("/channels/") ? .channels : nil)
     }
 
     func fetchStreams(video: Video) async throws -> [StreamOption] {

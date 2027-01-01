@@ -142,25 +142,78 @@ final class EpornerProvider: PlatformProvider {
             ?? PlatformHTML.firstCapture("<h1[^>]*>([\\s\\S]{0,240}?)</h1>", in: html)
         var title = rawTitle.map { PlatformHTML.stripTags($0) } ?? "Vidéo"
         if let r = title.range(of: " - Eporner") { title = String(title[..<r.lowerBound]).trimmingCharacters(in: .whitespaces) }
+        let thumb = VideoThumbFix.clean(PlatformHTML.firstCapture("<meta[^>]+property=\"og:image\"[^>]+content=\"([^\"]+)\"", in: html), platform: .eporner)
+        let duration = PlatformHTML.normalizeDuration(PlatformHTML.firstCapture("class=\"[^\"]*vid-length[^\"]*\"[^>]*>([^<]+)", in: html).map { PlatformHTML.stripTags($0) })
         guard uploader != nil || title != "Vidéo" else { return nil }
         return Video.platformVideo(platform: .eporner,
                                    id: id,
                                    title: title.isEmpty ? "Vidéo" : title,
+                                   duration: duration,
+                                   thumb: thumb,
                                    pageURL: pageURL,
                                    uploader: uploader,
                                    uploaderPath: uploaderPath)
     }
 
+    /// V5.3.0 : vidéos d'un profil ou d'une chaîne Eporner.
+    /// Les profils exposent leurs vidéos sur `/profile/<nom>/uploaded-videos/<page>/`.
     func profileVideos(profile: ProfileResult, page: Int) async throws -> PlatformPage<Video> {
         let targetPage = max(1, page)
-        var basePath = profile.path.isEmpty ? "\(base)/channel/\(platformQueryEncode(profile.name.lowercased()))/" : profile.path
-        if basePath.hasPrefix("/") { basePath = base + basePath }
-        while basePath.hasSuffix("/") { basePath.removeLast() }
-        let url = basePath + "/" + (targetPage > 1 ? "\(targetPage)/" : "")
+        let rawPath = profile.path.isEmpty ? "\(base)/profile/\(platformQueryEncode(profile.name))/" : profile.path
+        var profileBase = rawPath.hasPrefix("http") ? rawPath : (rawPath.hasPrefix("/") ? base + rawPath : base + "/" + rawPath)
+        while profileBase.hasSuffix("/") { profileBase.removeLast() }
+        let listBase: String
+        if profileBase.contains("/profile/") {
+            if profileBase.contains("/uploaded-videos") { listBase = profileBase }
+            else { listBase = profileBase + "/uploaded-videos" }
+        } else {
+            listBase = profileBase
+        }
+        let url = targetPage > 1 && profileBase.contains("/profile/") ? listBase + "/\(targetPage)/" : (listBase + "/" + (targetPage > 1 ? "\(targetPage)/" : ""))
         let html = try await PlatformHTTPClient.shared.html(url, platform: .eporner, headers: ["Referer": "\(base)/"])
-        let items = parseChannelHTML(html: html, uploader: profile.name, uploaderPath: basePath + "/")
-        let next: String? = items.count >= 20 ? basePath + "/\(targetPage + 1)/" : nil
-        return PlatformPage(items: items, hasMore: next != nil && targetPage < 100, nextURL: nil)
+        let items = parseChannelHTML(html: html, uploader: profile.name, uploaderPath: profileBase + "/")
+        let next: String? = items.isEmpty ? nil : (targetPage < 100 ? url : nil)
+        return PlatformPage(items: items, hasMore: next != nil && targetPage < 100, nextURL: next)
+    }
+
+    /// V5.3.0 : icône, nom et statistiques d'un profil / d'une chaîne Eporner.
+    func profileInfo(profile: ProfileResult) async throws -> PlatformProfileInfo? {
+        let rawPath = profile.path.isEmpty ? "\(base)/profile/\(platformQueryEncode(profile.name))/" : profile.path
+        let pageURL = rawPath.hasPrefix("http") ? rawPath : (rawPath.hasPrefix("/") ? base + rawPath : base + "/" + rawPath)
+        let html = try await PlatformHTTPClient.shared.html(pageURL, platform: .eporner, headers: ["Referer": "\(base)/"])
+        let nameRaw = PlatformHTML.firstCapture("class=\"[^\"]*pf-name[^\"]*\"[^>]*>\\s*<a[^>]*>([^<]+)</a>", in: html)
+            ?? PlatformHTML.firstCapture("<h1[^>]*>([\\s\\S]{0,140}?)</h1>", in: html)
+        let name = nameRaw.map { PlatformHTML.stripTags($0) }
+        let avatarBlock = PlatformHTML.firstCapture("class=\"[^\"]*pf-avatar[^\"]*\"[^>]*>([\\s\\S]{0,600}?)</div>", in: html) ?? ""
+        let avatarRaw = PlatformHTML.firstCapture("<img[^>]+src=\"([^\"]+)\"", in: avatarBlock)
+            ?? PlatformHTML.firstCapture("url\\(([^)]+)\\)", in: avatarBlock)
+            ?? PlatformHTML.firstCapture("class=\"[^\"]*pf-cover[^\"]*\"[^>]*style=\"[^\"]*url\\(([^)]+)\\)", in: html)
+        let avatar = VideoThumbFix.clean(avatarRaw, platform: .eporner)
+        let statsBlock = PlatformHTML.firstCapture("class=\"[^\"]*pf-stats[^\"]*\"[^>]*>([\\s\\S]{0,1600}?)</ul>", in: html) ?? ""
+        var subscribers: String? = nil
+        var videosCount: String? = nil
+        var views: String? = nil
+        for item in PlatformHTML.matchRanges("<li[^>]*>([\\s\\S]{0,260}?)</li>", in: statsBlock) {
+            let text = PlatformHTML.stripTags(item.groups.count > 1 ? item.groups[1] : "")
+            let lower = text.lowercased()
+            let digits = text.replacingOccurrences(of: ",", with: "")
+            let token = PlatformHTML.firstCapture("([0-9][0-9.,]*)", in: digits) ?? ""
+            guard !token.isEmpty else { continue }
+            if lower.contains("subscriber") { subscribers = token }
+            else if lower.contains("video") { videosCount = token }
+            else if lower.contains("view") { views = token }
+        }
+        let bio = PlatformHTML.firstCapture("class=\"[^\"]*pf-bio[^\"]*\"[^>]*>([\\s\\S]{0,600}?)</", in: html).map { PlatformHTML.stripTags($0) }
+        guard name != nil || avatar != nil || videosCount != nil else { return nil }
+        return PlatformProfileInfo(name: name,
+                                   avatarURL: avatar,
+                                   coverURL: nil,
+                                   bioText: (bio?.isEmpty == false) ? bio : nil,
+                                   videoCountText: videosCount,
+                                   viewsText: views,
+                                   subscribersText: subscribers,
+                                   path: pageURL,
+                                   kind: pageURL.contains("/channel/") ? .channels : nil)
     }
 
     /// V5.2.0 : cartes HTML des pages chaîne Eporner (`/channel/<nom>/`).
@@ -185,7 +238,7 @@ final class EpornerProvider: PlatformProvider {
             let title = PlatformHTML.stripTags(titleRaw)
             let thumb = PlatformHTML.firstCapture("<img[^>]+(?:data-src|src)=\"(https?://[^\"]+)\"", in: window)
                 .flatMap { PlatformHTML.absoluteURL($0, base: base) }
-            let durationRaw = PlatformHTML.firstCapture("class=\"[^\"]*mbtime[^\"]*\"[^>]*>([^<]+)", in: window)
+            let durationRaw = PlatformHTML.firstCapture("class=\"[^\"]*(?:mbtime|mbtim)[^\"]*\"[^>]*>([^<]+)", in: window)
             let duration = PlatformHTML.normalizeDuration(durationRaw.map { PlatformHTML.stripTags($0) })
             let viewsRaw = PlatformHTML.firstCapture("class=\"[^\"]*mbvie[^\"]*\"[^>]*>([^<]+)", in: window)
             let views = PlatformHTML.parseViews(viewsRaw.map { PlatformHTML.stripTags($0) })

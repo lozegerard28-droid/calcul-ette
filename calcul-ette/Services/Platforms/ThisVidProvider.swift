@@ -89,23 +89,82 @@ final class ThisVidProvider: PlatformProvider {
             ?? PlatformHTML.firstCapture("<h1[^>]*>([\\s\\S]{0,200}?)</h1>", in: html)
         var title = rawTitle.map { PlatformHTML.stripTags($0) } ?? "Vidéo"
         if title.hasSuffix("- ThisVid.com") { title = String(title.dropLast("- ThisVid.com".count)).trimmingCharacters(in: .whitespaces) }
+        let thumb = VideoThumbFix.clean(PlatformHTML.firstCapture("<meta[^>]+property=\"og:image\"[^>]+content=\"([^\"]+)\"", in: html), platform: .thisvid)
+        let duration = PlatformHTML.normalizeDuration(PlatformHTML.firstCapture("<span[^>]*class=\"duration\"[^>]*>([^<]+)</span>", in: html).map { PlatformHTML.stripTags($0) })
         guard uploader != nil || title != "Vidéo" else { return nil }
         return Video.platformVideo(platform: .thisvid,
                                    id: id,
                                    title: title.isEmpty ? "Vidéo" : title,
+                                   duration: duration,
+                                   thumb: thumb,
                                    pageURL: pageURL,
                                    uploader: uploader,
                                    uploaderPath: uploaderPath)
     }
 
+    /// V5.3.0 : vidéos publiques d'un membre (pages `/members/<id>/public_videos/<page>/`).
     func profileVideos(profile: ProfileResult, page: Int) async throws -> PlatformPage<Video> {
         let targetPage = max(1, page)
-        let basePath = profile.path.isEmpty ? "\(base)/members/\(platformQueryEncode(profile.name))" : profile.path
-        var url = basePath
-        if targetPage > 1 { url += (url.contains("?") ? "&" : "?") + "page=\(targetPage)" }
+        let memberBase: String
+        if profile.path.isEmpty {
+            memberBase = "\(base)/members/\(platformQueryEncode(profile.name))/"
+        } else {
+            memberBase = profile.path.hasPrefix("http") ? profile.path : (base + (profile.path.hasPrefix("/") ? profile.path : "/" + profile.path))
+        }
+        var root = memberBase
+        while root.hasSuffix("/") { root.removeLast() }
+        // Retire un éventuel sous-onglet pour repartir de la racine du membre.
+        for sub in ["/public_videos", "/private_videos", "/favourite_videos", "/friends", "/playlists", "/albums"] {
+            if let r = root.range(of: sub + "/") { root = String(root[..<r.lowerBound]) }
+            else if root.hasSuffix(sub) { root = String(root.dropLast(sub.count)) }
+        }
+        let listBase = root + "/public_videos/"
+        let url = targetPage > 1 ? listBase + "\(targetPage)/" : listBase
         let html = try await PlatformHTTPClient.shared.html(url, platform: .thisvid, headers: ["Referer": "\(base)/"])
-        let items = parseList(html: html)
-        return PlatformPage(items: items, hasMore: items.count >= 20 && targetPage < 100, nextURL: nil)
+        let parsed = parseList(html: html)
+        let items = parsed.map { v in
+            Video.platformVideo(platform: .thisvid,
+                                id: v.videoID,
+                                title: v.title ?? "Vidéo",
+                                duration: v.duration,
+                                views: v.views,
+                                thumb: v.thumb,
+                                pageURL: v.url ?? "\(base)/videos/\(v.videoID)/",
+                                uploader: profile.name,
+                                uploaderPath: root + "/")
+        }
+        let next: String? = items.isEmpty ? nil : (targetPage < 100 ? listBase + "\(targetPage + 1)/" : nil)
+        return PlatformPage(items: items, hasMore: next != nil, nextURL: next)
+    }
+
+    /// V5.3.0 : nom, icône et nombre de vidéos d'un membre ThisVid.
+    func profileInfo(profile: ProfileResult) async throws -> PlatformProfileInfo? {
+        let memberBase: String
+        if profile.path.isEmpty {
+            memberBase = "\(base)/members/\(platformQueryEncode(profile.name))/"
+        } else {
+            memberBase = profile.path.hasPrefix("http") ? profile.path : (base + (profile.path.hasPrefix("/") ? profile.path : "/" + profile.path))
+        }
+        let html = try await PlatformHTTPClient.shared.html(memberBase, platform: .thisvid, headers: ["Referer": "\(base)/"])
+        var name = PlatformHTML.firstCapture("<title>([^<]+?)'s Profile", in: html).map { PlatformHTML.stripTags($0) }
+        if name == nil {
+            name = PlatformHTML.firstCapture("<div[^>]*class=\"headline\"[^>]*>[\\s\\S]{0,200}?<h2[^>]*>([\\s\\S]{0,120}?)</h2>", in: html).map { PlatformHTML.stripTags($0) }
+        }
+        if let n = name, n.hasSuffix("'s Profile") { name = String(n.dropLast("'s Profile".count)) }
+        var avatar = PlatformHTML.firstCapture("class=\"[^\"]*avatar[^\"]*\"[\\s\\S]{0,400}?<img[^>]+src=\"([^\"]+)\"", in: html)
+        if let a = avatar, a.contains("no-avatar") || a.contains("/static/images/") { avatar = nil }
+        let videoCount = PlatformHTML.firstCapture("Showing[^<]{0,40}?of\\s*([0-9][0-9.,]*)\\s*videos", in: html)
+        let cleanAvatar = VideoThumbFix.clean(avatar, platform: .thisvid)
+        guard name != nil || cleanAvatar != nil || videoCount != nil else { return nil }
+        return PlatformProfileInfo(name: name,
+                                   avatarURL: cleanAvatar,
+                                   coverURL: nil,
+                                   bioText: nil,
+                                   videoCountText: videoCount?.trimmingCharacters(in: .whitespaces),
+                                   viewsText: nil,
+                                   subscribersText: nil,
+                                   path: memberBase,
+                                   kind: nil)
     }
 
     func fetchStreams(video: Video) async throws -> [StreamOption] {

@@ -87,25 +87,39 @@ final class RedTubeProvider: PlatformProvider {
         let html = try await PlatformHTTPClient.shared.html(pageURL, platform: .redtube, headers: ["Referer": "\(base)/"])
         var uploader: String? = nil
         var uploaderPath: String? = nil
-        if let m = PlatformHTML.matchRanges("video_uploader_name[\\s\\S]{0,400}?<a[^>]+href=\"([^\"]+)\"[^>]*>([\\s\\S]{0,160}?)</a>", in: html).first,
-           m.groups.count > 2 {
-            let name = PlatformHTML.stripTags(m.groups[2])
-            if !name.isEmpty { uploader = name }
-            uploaderPath = PlatformHTML.absoluteURL(m.groups[1], base: base)
+        // V5.3.0 : le bloc « video_uploader_name » contient le lien du compte, son icône
+        // et son nom (dans un <div class="info_channel_name">).
+        if let link = PlatformHTML.firstCapture("video_uploader_name[\\s\\S]{0,500}?<a[^>]+href=\"([^\"]+)\"", in: html) {
+            uploaderPath = PlatformHTML.absoluteURL(link, base: base)
+        }
+        uploader = PlatformHTML.firstCapture("class=\"[^\"]*info_channel_name[^\"]*\"[^>]*>([\\s\\S]{0,120}?)</div>", in: html)
+            .map { PlatformHTML.stripTags($0) }
+        if uploader == nil {
+            uploader = PlatformHTML.firstCapture("video_uploader_name[\\s\\S]{0,700}?<a[^>]+>([\\s\\S]{0,260}?)</a>", in: html)
+                .map { PlatformHTML.stripTags($0) }
         }
         if uploader == nil {
             uploader = PlatformHTML.firstCapture("data-uploader-name=\"([^\"]+)\"", in: html)
                 .map { PlatformHTML.decodeEntities($0) }
         }
+        let avatarRaw = PlatformHTML.firstCapture("video_uploader_name[\\s\\S]{0,800}?(?:data-src|src)=\"(https?://[^\"]+)\"", in: html)
+            ?? PlatformHTML.firstCapture("class=\"[^\"]*info_user_logo[^\"]*\"[^>]*data-src=\"([^\"]+)\"", in: html)
+        let avatar = VideoThumbFix.clean(avatarRaw, platform: .redtube)
         let titleRaw = PlatformHTML.firstCapture("<h1[^>]*>([\\s\\S]{0,240}?)</h1>", in: html)
+            ?? PlatformHTML.firstCapture("<meta[^>]+property=\"og:title\"[^>]+content=\"([^\"]+)\"", in: html)
         let title = titleRaw.map { PlatformHTML.stripTags($0) } ?? "Vidéo"
+        let thumb = VideoThumbFix.clean(PlatformHTML.firstCapture("<meta[^>]+property=\"og:image\"[^>]+content=\"([^\"]+)\"", in: html), platform: .redtube)
+        let duration = PlatformHTML.normalizeDuration(PlatformHTML.firstCapture("\"duration\"\\s*:\\s*\"([^\"]+)\"", in: html).map { PlatformHTML.stripTags($0) })
         guard uploader != nil || title != "Vidéo" else { return nil }
         return Video.platformVideo(platform: .redtube,
                                    id: id,
                                    title: title.isEmpty ? "Vidéo" : title,
+                                   duration: duration,
+                                   thumb: thumb,
                                    pageURL: pageURL,
                                    uploader: uploader,
-                                   uploaderPath: uploaderPath)
+                                   uploaderPath: uploaderPath,
+                                   uploaderAvatar: avatar)
     }
 
     func profileVideos(profile: ProfileResult, page: Int) async throws -> PlatformPage<Video> {
@@ -114,14 +128,55 @@ final class RedTubeProvider: PlatformProvider {
         let pageURL = path.hasPrefix("http") ? path : base + (path.hasPrefix("/") ? path : "/" + path)
         let url = pageURL + (pageURL.contains("?") ? "&" : "?") + "page=\(targetPage)"
         let html = try await PlatformHTTPClient.shared.html(url, platform: .redtube, headers: ["Referer": "\(base)/"])
-        let items = parseHTMLList(html: html, platform: .redtube)
-        let next: String? = items.isEmpty ? nil : pageURL + (pageURL.contains("?") ? "&" : "?") + "page=\(targetPage + 1)"
-        return PlatformPage(items: items, hasMore: next != nil && targetPage < 100, nextURL: nil)
+        let parsed = parseHTMLList(html: html, platform: .redtube)
+        let items = parsed.map { v in
+            Video.platformVideo(platform: .redtube,
+                                id: v.videoID,
+                                title: v.title ?? "Vidéo",
+                                duration: v.duration,
+                                views: v.views,
+                                rating: v.rating,
+                                thumb: v.thumb,
+                                pageURL: v.url ?? "\(base)/\(v.videoID)",
+                                uploader: v.uploaderName ?? profile.name,
+                                uploaderPath: pageURL)
+        }
+        let next: String? = (items.count >= 10 && targetPage < 100) ? pageURL + (pageURL.contains("?") ? "&" : "?") + "page=\(targetPage + 1)" : nil
+        return PlatformPage(items: items, hasMore: next != nil, nextURL: next)
     }
 
-    /// V5.2.0 : parseur des pages HTML RedTube (/hot, /top, /newest, profils).
+    /// V5.3.0 : icône, bannière et nom d'un compte RedTube.
+    func profileInfo(profile: ProfileResult) async throws -> PlatformProfileInfo? {
+        let path = profile.path.isEmpty ? "/amateur/\(platformQueryEncode(profile.name))" : profile.path
+        let pageURL = path.hasPrefix("http") ? path : base + (path.hasPrefix("/") ? path : "/" + path)
+        let html = try await PlatformHTTPClient.shared.html(pageURL, platform: .redtube, headers: ["Referer": "\(base)/"])
+        var avatar = PlatformHTML.firstCapture("https://[^\"']*rdtcdn\\.com/pics/users/[^\"']*avatar[^\"']*\\.jpg[^\"']*", in: html)
+        if avatar == nil {
+            avatar = PlatformHTML.firstCapture("class=\"[^\"]*(?:profile|avatar)[^\"]*\"[\\s\\S]{0,500}?(?:data-src|src)=\"(https?://[^\"]+)\"", in: html)
+        }
+        let cover = PlatformHTML.firstCapture("https://[^\"']*rdtcdn\\.com/pics/users/[^\"']*/cover[^\"']*\\.jpg[^\"']*", in: html)
+        let titleName = PlatformHTML.firstCapture("<title>\\s*([^<]+?)\\s+(?:Newest|Porn|Videos|Profile|XXX)", in: html)
+            ?? PlatformHTML.firstCapture("<h1[^>]*>([\\s\\S]{0,120}?)</h1>", in: html)
+        let name = titleName.map { PlatformHTML.stripTags($0) }
+        let videosCount = PlatformHTML.firstCapture("([0-9][0-9.,]*)\\s+(?:Videos|VIDEOS)", in: html).map { $0.trimmingCharacters(in: .whitespaces) }
+        let avatarClean = VideoThumbFix.clean(avatar, platform: .redtube)
+        let coverClean = VideoThumbFix.clean(cover, platform: .redtube)
+        guard avatarClean != nil || coverClean != nil || (name?.isEmpty == false) else { return nil }
+        return PlatformProfileInfo(name: (name?.isEmpty == false) ? name : profile.name,
+                                   avatarURL: avatarClean,
+                                   coverURL: coverClean,
+                                   bioText: nil,
+                                   videoCountText: videosCount,
+                                   viewsText: nil,
+                                   subscribersText: nil,
+                                   path: pageURL,
+                                   kind: nil)
+    }
+
+    /// V5.3.0 : parseur des cartes vidéo RedTube (accueil, /hot, /top, /newest, profils).
+    /// Gère les deux gabarits : `<li data-testid="video-box">` et `<li class="thumbnail-card" data-video-id=…>`.
     private func parseHTMLList(html: String, platform: PlatformID) -> [Video] {
-        let matches = PlatformHTML.matchRanges("<li[^>]*data-testid=\"video-box\"", in: html)
+        let matches = PlatformHTML.matchRanges("<(?:li|div)[^>]*data-video-id=\"([0-9]+)\"[^>]*>", in: html)
         guard !matches.isEmpty else { return [] }
         let ns = html as NSString
         let length = ns.length
@@ -129,46 +184,38 @@ final class RedTubeProvider: PlatformProvider {
         var out: [Video] = []
         for (idx, match) in matches.enumerated() {
             let start = match.range.location
-            var end = min(length, start + 6500)
+            var end = min(length, start + 8000)
             if idx + 1 < matches.count { end = min(end, matches[idx + 1].range.location) }
             guard end > start else { continue }
             let window = ns.substring(with: NSRange(location: start, length: end - start))
-            let id = PlatformHTML.firstCapture("data-video-id=\"([0-9]+)\"", in: window) ?? ""
+            let id = match.groups.count > 1 ? match.groups[1] : ""
             guard !id.isEmpty, seen.insert(id).inserted else { continue }
-            let titleRaw = PlatformHTML.firstCapture("class=\"[^\"]*video-title-text[^\"]*\"[^>]*>([\\s\\S]{0,320}?)</a>", in: window)
+            let titleRaw = PlatformHTML.firstCapture("<img[^>]+alt=\"([^\"]+)\"", in: window)
+                ?? PlatformHTML.firstCapture("class=\"[^\"]*video-title-text[^\"]*\"[^>]*>([\\s\\S]{0,320}?)</a>", in: window)
                 ?? PlatformHTML.firstCapture("class=\"[^\"]*video-title[^\"]*\"[^>]*title=\"([^\"]+)\"", in: window)
-                ?? PlatformHTML.firstCapture("<img[^>]+alt=\"([^\"]+)\"", in: window)
-                ?? "Vidéo"
+                ?? ""
             let title = PlatformHTML.stripTags(titleRaw)
-            var uploader = PlatformHTML.firstCapture("data-uploader-name=\"([^\"]+)\"", in: window)
+            guard !title.isEmpty else { continue }
+            let uploader = PlatformHTML.firstCapture("data-uploader-name=\"([^\"]+)\"", in: window)
                 .map { PlatformHTML.decodeEntities($0) }
             let uploaderPath = PlatformHTML.firstCapture("class=\"[^\"]*author-title-text[^\"]*\"[^>]*href=\"([^\"]+)\"", in: window)
                 .flatMap { PlatformHTML.absoluteURL($0, base: base) }
-            if uploader == nil {
-                uploader = PlatformHTML.firstCapture("class=\"[^\"]*author-title-text[^\"]*\"[^>]*>([\\s\\S]{0,120}?)</a>", in: window)
-                    .map { PlatformHTML.stripTags($0) }
-            }
-            let durationRaw = PlatformHTML.firstCapture("class=\"[^\"]*video-properties[^\"]*\"[^>]*>([^<]+)", in: window)
-                ?? PlatformHTML.firstCapture("class=\"[^\"]*duration[^\"]*\"[^>]*>([\\s\\S]{0,80}?)</div>", in: window)
+            let durationRaw = PlatformHTML.firstCapture("class=\"[^\"]*(?:video[_-]?duration|duration)[^\"]*\"[^>]*>([^<]+)", in: window)
             let duration = PlatformHTML.normalizeDuration(durationRaw.map { PlatformHTML.stripTags($0) })
             let viewsRaw = PlatformHTML.firstCapture("class=['\"]info-views['\"][^>]*>([^<]+)", in: window)
             let views = PlatformHTML.parseViews(viewsRaw.map { PlatformHTML.stripTags($0) })
-            var rating: Double? = nil
-            let ratingRaw = PlatformHTML.allCaptures("class=['\"]info-views['\"][^>]*>([^<]+)", in: window).dropFirst().first
-            if let r = ratingRaw {
-                let digits = r.replacingOccurrences(of: "%", with: "").trimmingCharacters(in: .whitespacesAndNewlines)
-                rating = Double(digits)
-            }
             let thumbRaw = PlatformHTML.firstCapture("data-o_thumb=\"([^\"]+)\"", in: window)
-                ?? PlatformHTML.firstCapture("data-src=\"([^\"]+)\"", in: window)
+                ?? PlatformHTML.firstCapture("data-src=\"(https?://[^\"]+)\"", in: window)
+                ?? PlatformHTML.firstCapture("data-srcset=\"(https?://[^\", ]+)\"", in: window)
+                ?? PlatformHTML.firstCapture("<source[^>]+data-srcset=\"(https?://[^\", ]+)\"", in: window)
                 ?? PlatformHTML.firstCapture("<img[^>]+src=\"(https?://[^\"]+)\"", in: window)
-            let thumb = PlatformHTML.absoluteURL(thumbRaw, base: base)
+            let thumb = VideoThumbFix.clean(PlatformHTML.absoluteURL(thumbRaw, base: base), platform: .redtube)
             out.append(Video.platformVideo(platform: platform,
                                            id: id,
-                                           title: title.isEmpty ? "Vidéo" : title,
+                                           title: title,
                                            duration: duration,
                                            views: views,
-                                           rating: rating,
+                                           rating: nil,
                                            thumb: thumb,
                                            pageURL: "\(base)/\(id)",
                                            uploader: uploader,
