@@ -77,9 +77,11 @@ final class SourcesSettingsViewController: UIViewController, UITableViewDataSour
         let multiOn = settings.multiSiteEnabled
 
         // 1. Interrupteur général
+        // V5.3.0 : type String explicite (Xcode 26.3 voit deux surcharges ambiguës).
+        let masterFooter: String = Localizer.shared.translate("Pornhub reste le site principal et toujours actif. Activez d'autres sites pour mélanger équitablement leurs vidéos avec celles de Pornhub dans l'accueil, les suggestions et la recherche.")
         let master = SectionModel(
             header: nil,
-            footer: Localizer.shared.translate("Pornhub reste le site principal et toujours actif. Activez d'autres sites pour mélanger équitablement leurs vidéos avec celles de Pornhub dans l'accueil, les suggestions et la recherche."),
+            footer: masterFooter,
             rows: [.masterToggle]
         )
 
@@ -106,9 +108,8 @@ final class SourcesSettingsViewController: UIViewController, UITableViewDataSour
                     self?.confirmLogout(platform)
                 })
             }
-            let footer: String? = index == 0
-                ? Localizer.shared.translate("La connexion se fait uniquement dans les Réglages. Pornhub propose la connexion native et la connexion par navigateur ; les autres sites se connectent par navigateur.")
-                : nil
+            let footerText: String = Localizer.shared.translate("La connexion se fait uniquement dans les Réglages. Pornhub propose la connexion native et la connexion par navigateur ; les autres sites se connectent par navigateur.")
+            let footer: String? = index == 0 ? footerText : nil
             built.append(SectionModel(header: platform.displayName, footer: footer, rows: rows))
         }
         // L'option « Autres sites » est désactivée : rappeler que les sites cochés ne
@@ -179,7 +180,8 @@ final class SourcesSettingsViewController: UIViewController, UITableViewDataSour
             let multiOn = AppSettings.shared.multiSiteEnabled
             let isPrimary = platform.isPrimary
             let isOn = isPrimary ? true : (multiOn && AppSettings.shared.isPlatformEnabled(platform))
-            let subtitle = isPrimary ? Localizer.shared.translate("Site principal") : nil
+            let primarySubtitle: String = Localizer.shared.translate("Site principal")
+            let subtitle: String? = isPrimary ? primarySubtitle : nil
             cell.configure(platform: platform,
                            title: platform.displayName,
                            subtitle: subtitle,
