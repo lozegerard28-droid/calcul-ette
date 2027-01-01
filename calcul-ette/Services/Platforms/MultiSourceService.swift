@@ -616,7 +616,7 @@ actor MultiSourceService {
 
     /// Normalise un texte pour comparer une recherche : minuscules, sans accents,
     /// séparateurs remplacés par une espace.
-    static func normalizedSearchText(_ raw: String) -> String {
+    private static func normalizedSearchText(_ raw: String) -> String {
         let folded = raw.folding(options: [.diacriticInsensitive, .caseInsensitive],
                                  locale: Locale(identifier: "en_US_POSIX")).lowercased()
         var out = ""
@@ -634,7 +634,7 @@ actor MultiSourceService {
         return out.trimmingCharacters(in: .whitespaces)
     }
 
-    static func rankingContext(for rawQuery: String) -> VideoRankingContext {
+    private static func rankingContext(for rawQuery: String) -> VideoRankingContext {
         let query = normalizedSearchText(rawQuery)
         let tokens = query.split(separator: " ").map(String.init)
         return VideoRankingContext(query: query, tokens: tokens)
@@ -643,7 +643,7 @@ actor MultiSourceService {
     /// Pertinence d'un texte (titre, nom) pour une recherche : expression exacte,
     /// mots de la requête retrouvés (mot entier, début de mot ou début de texte),
     /// mot placé au début.
-    static func textRelevance(_ text: String, context: VideoRankingContext) -> Double {
+    private static func textRelevance(_ text: String, context: VideoRankingContext) -> Double {
         guard !context.tokens.isEmpty else { return 0 }
         let normalized = normalizedSearchText(text)
         guard !normalized.isEmpty else { return 0 }
@@ -674,7 +674,7 @@ actor MultiSourceService {
 
     /// Note de pertinence d'une vidéo : correspondance du titre pour une recherche,
     /// rang dans le site, note et vues. Indépendante du site d'origine.
-    static func videoScore(_ video: Video, rank: Int, context: VideoRankingContext, isRecommendation: Bool) -> Double {
+    private static func videoScore(_ video: Video, rank: Int, context: VideoRankingContext, isRecommendation: Bool) -> Double {
         let rankScore = 1.0 / (1.0 + 0.06 * Double(max(0, rank)))
         let ratingScore: Double
         if let r = video.rating, r > 0 {
@@ -698,7 +698,7 @@ actor MultiSourceService {
     }
 
     /// Note de pertinence d'un profil : nom pour une recherche, rang du site sinon.
-    static func profileScore(_ profile: ProfileResult, rank: Int, context: VideoRankingContext, isSearch: Bool) -> Double {
+    private static func profileScore(_ profile: ProfileResult, rank: Int, context: VideoRankingContext, isSearch: Bool) -> Double {
         let rankScore = 1.0 / (1.0 + 0.06 * Double(max(0, rank)))
         guard isSearch else { return rankScore }
         let name = textRelevance(profile.name, context: context)
