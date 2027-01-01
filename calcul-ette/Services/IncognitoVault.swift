@@ -273,7 +273,7 @@ final class IncognitoVaultManager: NSObject {
         let fm = FileManager.default
         let support = (try? fm.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true))
             ?? URL(fileURLWithPath: NSTemporaryDirectory())
-        let dir = support.appendingPathComponent("Vault_V52", isDirectory: true)
+        var dir = support.appendingPathComponent("Vault_V52", isDirectory: true)
         try? fm.createDirectory(at: dir, withIntermediateDirectories: true)
         var values = URLResourceValues()
         values.isExcludedFromBackup = true
