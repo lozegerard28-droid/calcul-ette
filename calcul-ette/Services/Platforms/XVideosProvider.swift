@@ -102,37 +102,33 @@ final class XVideosProvider: PlatformProvider {
                                    uploaderPath: uploaderPath)
     }
 
-    /// V5.3.0 : vidéos d'un compte XVideos (/models/<nom>, /channels/<nom>…).
+    /// V5.3.0 : vidéos d'un compte XVideos. La liste complète est servie par
+    /// `/models/<nom>/videos/new/<page 0-based>` (JSON de 36 vidéos par page).
     func profileVideos(profile: ProfileResult, page: Int) async throws -> PlatformPage<Video> {
         let targetPage = max(1, page)
         let slug = profile.name.lowercased().replacingOccurrences(of: " ", with: "-")
-        var candidates: [String] = []
-        if !profile.path.isEmpty {
-            if profile.path.hasPrefix("http") { candidates.append(profile.path) }
-            else if let abs = PlatformHTML.absoluteURL(profile.path, base: base) { candidates.append(abs) }
-        }
         let modelURL = "\(base)/models/\(platformQueryEncode(slug))"
-        if candidates.isEmpty { candidates.append(modelURL) }
-        if !candidates.contains(modelURL) { candidates.append(modelURL) }
-
-        func pageURL(_ raw: String) -> String {
-            guard targetPage > 1 else { return raw }
-            return raw + (raw.contains("?") ? "&" : "?") + "p=\(targetPage)"
+        var basePath: String
+        if profile.path.hasPrefix("http") { basePath = profile.path }
+        else if !profile.path.isEmpty { basePath = base + (profile.path.hasPrefix("/") ? profile.path : "/" + profile.path) }
+        else { basePath = modelURL }
+        if let q = basePath.firstIndex(of: "?") { basePath = String(basePath[..<q]) }
+        while basePath.hasSuffix("/") { basePath.removeLast() }
+        for sub in ["/videos/new", "/videos/top", "/videos/best", "/videos"] {
+            if let r = basePath.range(of: sub) { basePath = String(basePath[..<r.lowerBound]) }
         }
 
-        var items: [Video] = []
-        var usedURL = candidates[0]
-        for candidate in candidates {
-            let html = try await PlatformHTTPClient.shared.html(pageURL(candidate), platform: .xvideos, headers: ["Referer": "\(base)/"])
-            let parsed = parseList(html: html, term: "")
-            if !parsed.isEmpty {
-                items = parsed
-                usedURL = candidate
-                break
-            }
+        let idx = targetPage - 1
+        let ajaxURL = "\(basePath)/videos/new/\(idx)"
+        if let html = try? await PlatformHTTPClient.shared.html(ajaxURL, platform: .xvideos, headers: ["Referer": "\(base)/", "X-Requested-With": "XMLHttpRequest"]),
+           let parsed = parseProfileVideosJSON(html, profile: profile) {
+            let next: String? = (parsed.hasMore && targetPage < 100) ? "\(basePath)/videos/new/\(idx + 1)" : nil
+            return PlatformPage(items: parsed.items, hasMore: next != nil, nextURL: next)
         }
-        guard !items.isEmpty else { return PlatformPage(items: [], hasMore: false, nextURL: nil) }
-        let enriched = items.map { v in
+
+        // Repli : page publique du compte (aperçu de quelques vidéos).
+        let html = try await PlatformHTTPClient.shared.html(basePath, platform: .xvideos, headers: ["Referer": "\(base)/"])
+        let items = parseList(html: html, term: "").map { v in
             Video.platformVideo(platform: .xvideos,
                                 id: v.videoID,
                                 title: v.title ?? "Vidéo",
@@ -142,10 +138,74 @@ final class XVideosProvider: PlatformProvider {
                                 thumb: v.thumb,
                                 pageURL: v.url ?? "\(base)/video.\(v.videoID)/",
                                 uploader: profile.name,
-                                uploaderPath: usedURL)
+                                uploaderPath: basePath)
         }
-        let next: String? = enriched.count >= 20 && targetPage < 100 ? pageURL(usedURL) : nil
-        return PlatformPage(items: enriched, hasMore: next != nil, nextURL: next)
+        return PlatformPage(items: items, hasMore: false, nextURL: nil)
+    }
+
+    /// V5.3.0 : extrait les vidéos du JSON `{"videos":[{...}]}` de l'onglet vidéos.
+    private func parseProfileVideosJSON(_ html: String, profile: ProfileResult) -> (items: [Video], hasMore: Bool)? {
+        guard let startRange = html.range(of: "\"videos\":[") else { return nil }
+        let payload = String(html[startRange.upperBound...])
+        let matches = PlatformHTML.matchRanges("\\\"id\\\"\\s*:\\s*[0-9]+", in: payload)
+        guard !matches.isEmpty else { return nil }
+        let ns = payload as NSString
+        let length = ns.length
+        var seen = Set<String>()
+        var out: [Video] = []
+        for (idx, m) in matches.enumerated() {
+            let start = m.range.location
+            var end = min(length, start + 5200)
+            if idx + 1 < matches.count { end = min(end, matches[idx + 1].range.location) }
+            guard end > start else { continue }
+            let w = ns.substring(with: NSRange(location: start, length: end - start))
+            let eid = PlatformHTML.firstCapture("\"eid\"\\s*:\\s*\"([a-zA-Z0-9]+)\"", in: w) ?? ""
+            guard !eid.isEmpty, seen.insert(eid).inserted else { continue }
+            let uRaw = PlatformHTML.firstCapture("\"u\"\\s*:\\s*\"((?:[^\"\\\\]|\\\\.)*)\"", in: w)
+            let path = uRaw.map { PlatformHTML.decodeJSONString($0) } ?? "/video.\(eid)/"
+            let pageURL = PlatformHTML.absoluteURL(path, base: base) ?? "\(base)/video.\(eid)/"
+            let titleRaw = PlatformHTML.firstCapture("\"tf\"\\s*:\\s*\"((?:[^\"\\\\]|\\\\.)*)\"", in: w)
+                ?? PlatformHTML.firstCapture("\"t\"\\s*:\\s*\"((?:[^\"\\\\]|\\\\.)*)\"", in: w)
+            let title = titleRaw.map { PlatformHTML.decodeEntities(PlatformHTML.decodeJSONString($0)) } ?? "Vidéo"
+            let thumbRaw = PlatformHTML.firstCapture("\"i\"\\s*:\\s*\"((?:[^\"\\\\]|\\\\.)*)\"", in: w)
+                ?? PlatformHTML.firstCapture("\"il\"\\s*:\\s*\"((?:[^\"\\\\]|\\\\.)*)\"", in: w)
+            let thumb = VideoThumbFix.clean(thumbRaw.map { PlatformHTML.decodeJSONString($0) }, platform: .xvideos)
+            let duration = Self.durationFromMinutesText(PlatformHTML.firstCapture("\"d\"\\s*:\\s*\"([^\"]+)\"", in: w))
+            let views = PlatformHTML.parseViews(PlatformHTML.firstCapture("\"n\"\\s*:\\s*\"([^\"]+)\"", in: w))
+            let rating = PlatformHTML.firstCapture("\"r\"\\s*:\\s*\"([0-9.]+)%\"", in: w).flatMap { Double($0) }
+            let pnRaw = PlatformHTML.firstCapture("\"pn\"\\s*:\\s*\"((?:[^\"\\\\]|\\\\.)*)\"", in: w)
+            let pn = pnRaw.map { PlatformHTML.decodeEntities(PlatformHTML.decodeJSONString($0)) }
+            out.append(Video.platformVideo(platform: .xvideos,
+                                           id: eid,
+                                           title: title.isEmpty ? "Vidéo" : title,
+                                           duration: duration,
+                                           views: views,
+                                           rating: rating,
+                                           thumb: thumb,
+                                           pageURL: pageURL,
+                                           uploader: (pn?.isEmpty == false) ? pn : profile.name,
+                                           uploaderPath: (profile.path.isEmpty == false) ? profile.path : nil))
+        }
+        guard !out.isEmpty else { return nil }
+        let current = PlatformHTML.firstCapture("\"current_page\"\\s*:\\s*([0-9]+)", in: html).flatMap { Int($0) } ?? 0
+        let perPage = PlatformHTML.firstCapture("\"nb_per_page\"\\s*:\\s*([0-9]+)", in: html).flatMap { Int($0) } ?? 36
+        let total = PlatformHTML.firstCapture("\"nb_videos\"\\s*:\\s*([0-9]+)", in: html).flatMap { Int($0) } ?? 0
+        let hasMore = out.count >= perPage || (total > 0 && (current + 1) * perPage < total)
+        return (out, hasMore)
+    }
+
+    /// Convertit « 6 min », « 1 h 2 min » ou « 12:34 » en durée lisible.
+    private static func durationFromMinutesText(_ raw: String?) -> String? {
+        guard let raw = raw?.trimmingCharacters(in: .whitespacesAndNewlines), !raw.isEmpty else { return nil }
+        if raw.contains(":") { return PlatformHTML.normalizeDuration(raw) }
+        let lower = raw.lowercased()
+        var total = 0
+        if let h = PlatformHTML.firstCapture("([0-9]+)\\s*h", in: lower).flatMap({ Int($0) }) { total += h * 3600 }
+        if let m = PlatformHTML.firstCapture("([0-9]+)\\s*min", in: lower).flatMap({ Int($0) }) { total += m * 60 }
+        if let s = PlatformHTML.firstCapture("([0-9]+)\\s*s", in: lower).flatMap({ Int($0) }) { total += s }
+        guard total > 0 else { return nil }
+        if total >= 3600 { return String(format: "%d:%02d:%02d", total / 3600, (total % 3600) / 60, total % 60) }
+        return String(format: "%d:%02d", total / 60, total % 60)
     }
 
     /// V5.3.0 : icône, nom et statistiques du compte XVideos.

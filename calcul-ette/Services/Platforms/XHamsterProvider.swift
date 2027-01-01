@@ -153,7 +153,8 @@ final class XHamsterProvider: PlatformProvider {
                 resolved = creator
             }
         }
-        let infoBlock = PlatformHTML.firstCapture("\"pornstarTop\"\\s*:\\s*(\\{[\\s\\S]{0,900}?\\})\\s*,\"subscribeButtonsProps\"", in: html) ?? html
+        // V5.3.0 : bloc JSON du créateur (pornstarTop) ; vide pour une chaîne.
+        let infoBlock = PlatformHTML.firstCapture("\"pornstarTop\"\\s*:\\s*(\\{[\\s\\S]{0,900}?\\})\\s*,\"subscribeButtonsProps\"", in: html) ?? ""
         let rawName = PlatformHTML.firstCapture("\"name\"\\s*:\\s*\"((?:[^\"\\\\]|\\\\.)*)\"", in: infoBlock)
             ?? PlatformHTML.firstCapture("<meta[^>]+property=\"og:title\"[^>]+content=\"([^\"]+)\"", in: html)
             ?? PlatformHTML.firstCapture("<h1[^>]*>([\\s\\S]{0,160}?)</h1>", in: html)

@@ -794,6 +794,7 @@ final class AccountTabsViewController: UIViewController {
                 var loadedPlaylists: [AccountPlaylist] = []
                 var loadedSubs: [ProfileResult] = []
                 var remoteHasMore: Bool?
+                var historyError: Error?
                 if multi {
                     // V5.0.0 : agrégation équitable de tous les sites activés.
                     switch section {
@@ -819,7 +820,14 @@ final class AccountTabsViewController: UIViewController {
                     case 0:
                         loadedVideos = try await ModernAPIService.shared.accountVideos(section: .favorites, username: username, page: pg)
                     case 1:
-                        loadedVideos = try await ModernAPIService.shared.accountVideos(section: .history, username: username, page: pg)
+                        // V5.3.0 : si le serveur échoue, on affiche quand même l'historique local
+                        // des sites connectés au lieu de tout masquer derrière une erreur.
+                        do {
+                            loadedVideos = try await ModernAPIService.shared.accountVideos(section: .history, username: username, page: pg)
+                        } catch {
+                            loadedVideos = []
+                            historyError = error
+                        }
                     case 2:
                         loadedPlaylists = try await ModernAPIService.shared.accountPlaylists(username: username, page: pg)
                     default:
@@ -873,8 +881,15 @@ final class AccountTabsViewController: UIViewController {
                                     self.lastPage = pg >= 100 || self.historyEmptyPages >= 6
                                     continueHistoryPaging = !self.lastPage
                                 }
+                            } else if loadedVideos.isEmpty {
+                                self.lastPage = true
+                            } else if unique.isEmpty {
+                                self.historyEmptyPages += 1
+                                self.lastPage = pg >= 100 || self.historyEmptyPages >= 3
+                                continueHistoryPaging = !self.lastPage
                             } else {
-                                self.lastPage = unique.isEmpty || pg >= 100
+                                self.historyEmptyPages = 0
+                                self.lastPage = pg >= 100
                             }
                         } else if let more = remoteHasMore {
                             self.lastPage = !more || unique.isEmpty || pg >= 100
@@ -901,6 +916,17 @@ final class AccountTabsViewController: UIViewController {
                         }
                     }
                     self.applySnapshot()
+                    if section == 1, self.videos.isEmpty, let err = historyError {
+                        self.statusLabel.text = err.localizedDescription
+                        self.statusLabel.isHidden = false
+                        if case ModernAPIError.sessionExpired = err {
+                            var cfg = self.loginButton.configuration
+                            cfg?.title = "Se reconnecter"
+                            cfg?.baseBackgroundColor = ThemeManager.shared.accentColor
+                            self.loginButton.configuration = cfg
+                            self.loginButton.isHidden = false
+                        }
+                    }
                     if continueHistoryPaging {
                         DispatchQueue.main.async { [weak self] in self?.loadSection(reset: false) }
                     }
