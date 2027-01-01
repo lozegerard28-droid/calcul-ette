@@ -487,7 +487,6 @@ final class IncognitoVaultViewController: UIViewController {
         detail.modalPresentationStyle = .pageSheet
         if #available(iOS 15.0, *) {
             detail.sheetPresentationController?.detents = [.large()]
-            detail.sheetPresentationController?.prefersGrabbableVisible = false
             detail.sheetPresentationController?.prefersGrabberVisible = true
             detail.sheetPresentationController?.preferredCornerRadius = 24
         }
