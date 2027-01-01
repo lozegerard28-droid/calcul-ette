@@ -18,6 +18,7 @@
 import CryptoKit
 import Foundation
 import Network
+import UIKit
 
 final class HLSCacheProxy {
     static let shared = HLSCacheProxy()
@@ -25,6 +26,9 @@ final class HLSCacheProxy {
     private let queue = DispatchQueue(label: "calculette.hlsproxy.v40", qos: .userInitiated)
     private var listener: NWListener?
     private var isStarting = false
+    private var restartAttempt = 0
+    private var restartWork: DispatchWorkItem?
+    private var isBackground = false
 
     private let portLock = NSLock()
     private var _port: UInt16 = 0
@@ -75,6 +79,34 @@ final class HLSCacheProxy {
         cacheDir = base.appendingPathComponent("VideoPrebuffer_V40", isDirectory: true)
         try? FileManager.default.createDirectory(at: cacheDir, withIntermediateDirectories: true)
 
+        // V5.6.0 : pas de relance du mini-serveur pendant que l'app est en arrière-plan.
+        NotificationCenter.default.addObserver(forName: UIApplication.didEnterBackgroundNotification,
+                                               object: nil, queue: nil) { [weak self] _ in
+            guard let self = self else { return }
+            self.queue.async {
+                self.isBackground = true
+                self.restartWork?.cancel()
+                self.restartWork = nil
+            }
+        }
+        NotificationCenter.default.addObserver(forName: UIApplication.willEnterForegroundNotification,
+                                               object: nil, queue: nil) { [weak self] _ in
+            guard let self = self else { return }
+            self.queue.async { self.isBackground = false }
+        }
+    }
+
+    /// V5.6.0 : Referer adapté au site d'origine du flux (les CDN partenaires refusent
+    /// le Referer Pornhub avec une erreur 403).
+    private static func referer(for url: URL) -> String {
+        let host = url.host?.lowercased() ?? ""
+        if host.contains("xhcdn") || host.contains("xhamster") { return "https://xhamster.com/" }
+        if host.contains("xvideos") { return "https://www.xvideos.com/" }
+        if host.contains("rdtcdn") || host.contains("redtube") { return "https://www.redtube.com/" }
+        if host.contains("spankbang") || host.contains("sbspcdn") { return "https://spankbang.com/" }
+        if host.contains("eporner") { return "https://www.eporner.com/" }
+        if host.contains("thisvid") { return "https://thisvid.com/" }
+        return "https://fr.pornhub.com/"
     }
 
     // MARK: - Public API
@@ -90,7 +122,11 @@ final class HLSCacheProxy {
     func start() {
         guard !IncognitoManager.shared.isActive else { return }
         queue.async { [weak self] in
-            self?.startOnQueue()
+            guard let self = self else { return }
+            self.restartWork?.cancel()
+            self.restartWork = nil
+            self.restartAttempt = 0
+            self.startOnQueue()
         }
     }
 
@@ -99,6 +135,8 @@ final class HLSCacheProxy {
     func purgeImmediately() {
         queue.async { [weak self] in
             guard let self = self else { return }
+            self.restartWork?.cancel()
+            self.restartWork = nil
             for (_, t) in self.inflightTasks { t.cancel() }
             self.inflightTasks.removeAll()
             self.inflightWaiters.removeAll()
@@ -201,6 +239,7 @@ final class HLSCacheProxy {
             switch state {
             case .ready:
                 self.isStarting = false
+                self.restartAttempt = 0
                 self.port = l?.port?.rawValue ?? 0
             case .failed, .cancelled:
                 self.isStarting = false
@@ -208,7 +247,7 @@ final class HLSCacheProxy {
                 self.listener?.cancel()
                 self.listener = nil
                 if case .failed = state {
-                    self.queue.asyncAfter(deadline: .now() + 1.0) { [weak self] in self?.startOnQueue() }
+                    self.scheduleRestart()
                 }
             default:
                 break
@@ -219,6 +258,22 @@ final class HLSCacheProxy {
         }
         listener = l
         l.start(queue: queue)
+    }
+
+    /// V5.6.0 : relance avec attente croissante (2, 4, 8… max 60 s) au lieu d'une boucle
+    /// chaque seconde, et seulement si le proxy est actif et l'app au premier plan.
+    private func scheduleRestart() {
+        guard restartWork == nil else { return }
+        let delay = min(60.0, pow(2.0, Double(restartAttempt)))
+        restartAttempt = min(restartAttempt + 1, 6)
+        let work = DispatchWorkItem { [weak self] in
+            guard let self = self else { return }
+            self.restartWork = nil
+            guard self.isEnabled, !self.isBackground else { return }
+            self.startOnQueue()
+        }
+        restartWork = work
+        queue.asyncAfter(deadline: .now() + delay, execute: work)
     }
 
     private func accept(_ conn: NWConnection) {
@@ -281,7 +336,9 @@ final class HLSCacheProxy {
         }
         var req = URLRequest(url: upstream)
         req.setValue(userAgent, forHTTPHeaderField: "User-Agent")
-        req.setValue("https://fr.pornhub.com/", forHTTPHeaderField: "Referer")
+        let ref = Self.referer(for: upstream)
+        req.setValue(ref, forHTTPHeaderField: "Referer")
+        req.setValue(ref, forHTTPHeaderField: "Origin")
         req.timeoutInterval = 10
         let task = session.dataTask(with: req) { [weak self] data, response, _ in
             guard let self = self else { return }
@@ -438,7 +495,9 @@ final class HLSCacheProxy {
 
         var req = URLRequest(url: upstream)
         req.setValue(userAgent, forHTTPHeaderField: "User-Agent")
-        req.setValue("https://fr.pornhub.com/", forHTTPHeaderField: "Referer")
+        let ref = Self.referer(for: upstream)
+        req.setValue(ref, forHTTPHeaderField: "Referer")
+        req.setValue(ref, forHTTPHeaderField: "Origin")
         req.timeoutInterval = 15
         let task = session.dataTask(with: req) { [weak self] data, response, error in
             guard let self = self else { return }
@@ -581,6 +640,9 @@ final class HLSCacheProxy {
         } else if let r = url.path.range(of: "/hls/") {
             basis = String(url.path[r.lowerBound...])
         }
+        // Le Referer fait partie de la clé : un même segment ne réutilise pas un cache
+        // obtenu avec le Referer d'un autre site.
+        basis += "|" + Self.referer(for: url)
         let digest = SHA256.hash(data: Data(basis.utf8))
         return digest.map { String(format: "%02x", $0) }.joined()
     }

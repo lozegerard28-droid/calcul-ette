@@ -1659,10 +1659,14 @@ final class ShortiesViewController: UIViewController, UIGestureRecognizerDelegat
             }
         } else {
             // Rechargé à l'affichage de l'onglet Shorties.
+            // V5.6.0 : arrêter la lecture et vider aussi la collection (cohérence
+            // dataSource / cellules visibles au prochain affichage).
+            player.pause()
             items.removeAll()
             seenVkeys.removeAll()
             activeVkey = nil
             currentIndex = 0
+            collectionView?.reloadData()
         }
     }
 

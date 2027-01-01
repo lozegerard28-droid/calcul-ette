@@ -15,6 +15,7 @@ final class PlaylistDetailViewController_V35: UIViewController {
     var playlist: AccountPlaylist!
 
     private var videos: [Video] = []
+    private var loadGeneration = 0
     private var collectionView: UICollectionView!
     private let refreshControl = UIRefreshControl()
 
@@ -134,6 +135,7 @@ final class PlaylistDetailViewController_V35: UIViewController {
         let fallbackURL = (playlist?.id).map { "https://www.pornhub.com/playlist/\($0)" } ?? ""
         let targetURL = (playlist?.url.isEmpty == false) ? playlist!.url : fallbackURL
         guard !targetURL.isEmpty else {
+            loadGeneration += 1
             refreshControl.endRefreshing()
             statusLabel.isHidden = false
             statusLabel.text = "Lien de playlist indisponible."
@@ -143,11 +145,16 @@ final class PlaylistDetailViewController_V35: UIViewController {
             statusLabel.isHidden = false
             statusLabel.text = "Chargement de la playlist…"
         }
+        // V5.6.0 : numéro de chargement — une réponse obsolète (pull-to-refresh
+        // pendant le chargement initial) n'écrase plus la plus récente.
+        loadGeneration += 1
+        let gen = loadGeneration
         Task { [weak self] in
             guard let self = self else { return }
             do {
                 let loaded = try await ModernAPIService.shared.playlistVideos(url: targetURL)
                 await MainActor.run {
+                    guard gen == self.loadGeneration else { return }
                     self.refreshControl.endRefreshing()
                     self.videos = loaded
                     self.statusLabel.isHidden = !loaded.isEmpty
@@ -156,9 +163,15 @@ final class PlaylistDetailViewController_V35: UIViewController {
                 }
             } catch {
                 await MainActor.run {
+                    guard gen == self.loadGeneration else { return }
                     self.refreshControl.endRefreshing()
-                    self.statusLabel.isHidden = false
-                    self.statusLabel.text = error.localizedDescription
+                    // V5.6.0 : jamais de message d'erreur par-dessus une grille déjà remplie.
+                    if self.videos.isEmpty {
+                        self.statusLabel.isHidden = false
+                        self.statusLabel.text = error.localizedDescription
+                    } else {
+                        self.statusLabel.isHidden = true
+                    }
                 }
             }
         }

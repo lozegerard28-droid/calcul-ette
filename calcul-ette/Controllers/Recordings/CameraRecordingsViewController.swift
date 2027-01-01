@@ -633,7 +633,8 @@ private final class RecordingSourceCell: UITableViewCell {
         titleLabel.text = src.title ?? video?.title ?? "Vidéo"
         var meta = ["Début à \(OfflineFormat.time(src.offset))"]
         if let d = video?.duration, !d.isEmpty { meta.append(d) }
-        if let id = src.videoID, OfflineDownloadManager.shared.isDownloaded(id) { meta.append("Hors ligne") }
+        let downloadKey = video.map { OfflineDownloadManager.shared.videoKey(for: $0) } ?? src.videoID
+        if let id = downloadKey, OfflineDownloadManager.shared.isDownloaded(id) { meta.append("Hors ligne") }
         metaLabel.text = meta.joined(separator: " · ")
         indexBadge.text = " \(index) "
         indexBadge.isHidden = total < 2
@@ -642,7 +643,7 @@ private final class RecordingSourceCell: UITableViewCell {
         thumb.contentMode = .scaleAspectFill
         if let v = video, let url = VideoCell.rankedThumbnailURLs(for: v).first {
             thumb.setImage(with: url, placeholder: nil)
-        } else if let id = src.videoID,
+        } else if let id = downloadKey,
                   let img = OfflineDownloadManager.shared.localThumbnail(for: id) {
             thumb.image = img
         } else {

@@ -15,6 +15,7 @@
 //
 
 import Foundation
+import ObjectiveC
 import UIKit
 
 final class IncognitoManager {
@@ -141,22 +142,22 @@ final class IncognitoManager {
     }
 
     /// V4.6.19 : grise/dégrise un contrôle selon l'état de sa fonction en incognito.
-    /// Mémorise la teinte d'origine pour toujours la restaurer à la sortie.
-    private var originalTints: [ObjectIdentifier: UIColor] = [:]
+    /// La teinte d'origine est mémorisée SUR le contrôle (objet associé) : elle disparaît
+    /// avec lui, sans dictionnaire qui grandit ni teinte périmée réutilisée.
+    private var originalTintKey: UInt8 = 0
 
     func applyDisabled(_ control: UIControl, feature: Feature, enabledTint: UIColor? = nil) {
-        let key = ObjectIdentifier(control)
-        if let existing = control.tintColor, originalTints[key] == nil {
-            originalTints[key] = existing
-        }
         let disabled = isFeatureDisabled(feature)
         control.isEnabled = !disabled
         control.alpha = disabled ? 0.45 : 1.0
         if disabled {
+            if let existing = control.tintColor, objc_getAssociatedObject(control, &originalTintKey) == nil {
+                objc_setAssociatedObject(control, &originalTintKey, existing, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
+            }
             control.tintColor = .systemGray
         } else if let t = enabledTint {
             control.tintColor = t
-        } else if let original = originalTints[key] {
+        } else if let original = objc_getAssociatedObject(control, &originalTintKey) as? UIColor {
             control.tintColor = original
         }
     }

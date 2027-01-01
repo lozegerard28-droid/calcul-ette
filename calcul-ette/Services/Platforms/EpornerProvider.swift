@@ -172,7 +172,8 @@ final class EpornerProvider: PlatformProvider {
         let url = targetPage > 1 && profileBase.contains("/profile/") ? listBase + "/\(targetPage)/" : (listBase + "/" + (targetPage > 1 ? "\(targetPage)/" : ""))
         let html = try await PlatformHTTPClient.shared.html(url, platform: .eporner, headers: ["Referer": "\(base)/"])
         let items = parseChannelHTML(html: html, uploader: profile.name, uploaderPath: profileBase + "/")
-        let next: String? = items.isEmpty ? nil : (targetPage < 100 ? url : nil)
+        // V5.6.0 : la page suivante est réellement page+1 (et non la page courante).
+        let next: String? = items.isEmpty ? nil : (targetPage < 100 ? listBase + "/\(targetPage + 1)/" : nil)
         return PlatformPage(items: items, hasMore: next != nil && targetPage < 100, nextURL: next)
     }
 

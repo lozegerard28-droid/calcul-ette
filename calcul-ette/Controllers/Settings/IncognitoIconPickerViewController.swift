@@ -120,12 +120,22 @@ extension IncognitoIconPickerViewController: UITableViewDataSource, UITableViewD
         let opt = Self.options[indexPath.row]
         AppSettings.shared.incognitoIconName = opt.name
         ThemeManager.shared.selectionHaptic()
-        // L'icône de l'en-tête et le bandeau se mettent à jour tout de suite.
-        NotificationCenter.default.post(name: IncognitoManager.didChange, object: nil)
+        // V5.6.0 : un simple changement d'icône n'est PAS une bascule de mode.
+        // On ne poste plus IncognitoManager.didChange (qui réinitialisait Recherche,
+        // Suggestions, Shorties et reconstruisait la barre d'onglets) : une
+        // notification dédiée rafraîchit seulement l'icône et le bandeau.
+        NotificationCenter.default.post(name: .incognitoIconDidChange, object: nil)
         NotificationCenter.default.post(name: .didChangeAccentColor, object: nil)
         IncognitoManager.shared.refreshBanner()
         dismiss(animated: true)
     }
+}
+
+// MARK: - V5.6.0 : notification dédiée au changement d'icône incognito
+
+extension Notification.Name {
+    /// Postée quand seule l'icône incognito change (pas le mode incognito).
+    static let incognitoIconDidChange = Notification.Name("incognitoIconDidChange_V1")
 }
 
 /// Cellule avec APERÇU de l'icône + libellé + coche de sélection.

@@ -82,6 +82,13 @@ final class SuggestionsViewController: UIViewController {
             name: IncognitoManager.didChange,
             object: nil
         )
+        // V5.6.0 : changement d'icône incognito seul → thème rafraîchi, flux intact.
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(onAccentChanged),
+            name: .incognitoIconDidChange,
+            object: nil
+        )
         applyTheme()
     }
 
@@ -625,6 +632,12 @@ final class SuggestionsViewController: UIViewController {
     // MARK: - Thème & Notifications
 
     @objc private func onRefresh() {
+        // V5.6.0 : un chargement est déjà en cours → ne pas lancer une 2e requête
+        // ni laisser la roue bloquée ; la fin du chargement en cours la terminera.
+        if isLoading {
+            refreshControl.endRefreshing()
+            return
+        }
         loadNextPage(reset: true)
     }
 
@@ -994,6 +1007,9 @@ final class SuggestionCardCell: UICollectionViewCell {
         durationBadge.transform = .identity
         ratingBadge.transform = .identity
         contentView.transform = .identity
+        // V5.6.0 : ne pas hériter de la valeur VoiceOver de la carte précédente.
+        accessibilityLabel = nil
+        accessibilityValue = nil
     }
 
     /// V4.6.24 : léger enfoncement au toucher, comme les cartes systeme.
@@ -1128,9 +1144,11 @@ final class SuggestionCardCell: UICollectionViewCell {
             durationBadge.transform = .identity
         }
 
-        // Hors ligne (masqué en incognito)
-        offlineBadge.isHidden = incognito || !OfflineDownloadManager.shared.isDownloaded(video.videoID)
-        if !offlineBadge.isHidden, let local = OfflineDownloadManager.shared.localThumbnail(for: video.videoID), urls.isEmpty {
+        // Hors ligne (masqué en incognito) — V5.6.0 : clé préfixée par site (plateforme:id)
+        // comme VideoCell, sinon les vidéos des sites partenaires n'ont jamais le badge.
+        let offlineKey = OfflineDownloadManager.shared.videoKey(for: video)
+        offlineBadge.isHidden = incognito || !OfflineDownloadManager.shared.isDownloaded(offlineKey)
+        if !offlineBadge.isHidden, let local = OfflineDownloadManager.shared.localThumbnail(for: offlineKey), urls.isEmpty {
             thumbView.image = local
             thumbView.contentMode = .scaleAspectFill
         }

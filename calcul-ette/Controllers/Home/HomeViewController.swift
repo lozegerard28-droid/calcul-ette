@@ -181,6 +181,8 @@ final class HomeViewController: UIViewController {
         NotificationCenter.default.addObserver(self, selector: #selector(onAppSettingsChanged), name: .didUpdateAppSettings, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(onPlatformSettingsChanged), name: .platformSettingsDidChange, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(onIncognitoStateChanged), name: IncognitoManager.didChange, object: nil)
+        // V5.6.0 : simple changement d'icône incognito → en-tête et bandeau seulement.
+        NotificationCenter.default.addObserver(self, selector: #selector(onIncognitoIconChanged), name: .incognitoIconDidChange, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(onLocalDataChanged), name: .didUpdatePlaybackPositions, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(onLocalDataChanged), name: .didUpdateWatchHistory, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(onOfflineChanged(_:)), name: .didUpdateOfflineDownloads, object: nil)
@@ -438,6 +440,13 @@ final class HomeViewController: UIViewController {
         IncognitoManager.shared.confirmToggle(on: !IncognitoManager.shared.isActive, from: self)
     }
 
+    /// V5.6.0 : seule l'icône du mode privé a changé (Réglages) — pas de nouveau flux.
+    @objc private func onIncognitoIconChanged() {
+        guard isViewLoaded else { return }
+        incognitoBannerIcon.image = IncognitoManager.shared.icon(pointSize: 18, weight: .semibold)
+        applyHeaderTheme()
+    }
+
     /// V4.6.19 : reflète l'état incognito (icône, fond, bandeau, titres, disposition).
     /// V4.6.23 : en incognito, le thème et les réglages disparaissent de l'en-tête et
     /// le bouton incognito devient un bouton « Quitter ».
@@ -641,14 +650,23 @@ final class HomeViewController: UIViewController {
         }
         sheet.modalPresentationStyle = .pageSheet
         if #available(iOS 15.0, *) {
-            sheet.sheetPresentationController?.detents = [.medium()]
+            // V5.6.0 : grand format disponible pour le très grand texte.
+            sheet.sheetPresentationController?.detents = [.medium(), .large()]
             sheet.sheetPresentationController?.prefersGrabberVisible = true
             sheet.sheetPresentationController?.preferredCornerRadius = 24
         }
         present(sheet, animated: true)
     }
 
-    @objc private func onRefresh() { loadTrending() }
+    @objc private func onRefresh() {
+        // V5.6.0 : si un chargement est déjà en cours, terminer la roue tout de suite
+        // pour ne pas la laisser bloquée jusqu'à la fin de la requête.
+        if isLoading {
+            refreshControl.endRefreshing()
+            return
+        }
+        loadTrending()
+    }
 
     private func updateColors() {
         applyHeaderTheme()

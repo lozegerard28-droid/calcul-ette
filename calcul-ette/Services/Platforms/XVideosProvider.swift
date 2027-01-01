@@ -32,7 +32,7 @@ final class XVideosProvider: PlatformProvider {
         if filters.sort == .longest {
             items.sort { durationMinutes($0.duration) > durationMinutes($1.duration) }
         }
-        let next = nextPageLink(in: html, page: page, term: term)
+        let next = items.isEmpty ? nil : nextPageLink(in: html, page: page, term: term, currentURL: url)
         return PlatformPage(items: items, hasMore: next != nil, nextURL: next)
     }
 
@@ -327,14 +327,29 @@ final class XVideosProvider: PlatformProvider {
         return out
     }
 
-    private func nextPageLink(in html: String, page: Int, term: String) -> String? {
-        let marker = "p=\(page + 1)"
-        if let raw = PlatformHTML.firstCapture("<a[^>]*href=\"([^\"]*[?&]\(marker)[^\"]*)\"", in: html) {
+    private func nextPageLink(in html: String, page: Int, term: String, currentURL: String) -> String? {
+        // V5.6.0 : lire le lien « page suivante » réel en comparant la valeur exacte de p.
+        for raw in PlatformHTML.allCaptures("<a[^>]*href=\"([^\"]+)\"", in: html) {
             let decoded = PlatformHTML.decodeEntities(raw)
-            return PlatformHTML.absoluteURL(decoded, base: base)
+            let absolute = PlatformHTML.absoluteURL(decoded, base: base)
+            if let abs = absolute, let comps = URLComponents(string: abs),
+               let pItem = comps.queryItems?.first(where: { $0.name == "p" }),
+               let value = pItem.value, Int(value) == page + 1 {
+                return abs
+            }
         }
-        // Repli : construire la page suivante (les pages existent tant que la page
-        // courante contient des vidéos).
+        // Repli : construire la page suivante à partir de l'URL courante (mêmes
+        // paramètres de tri / filtre), seulement si des vidéos ont été trouvées.
+        if var comps = URLComponents(string: currentURL) {
+            var items = comps.queryItems ?? []
+            if let idx = items.firstIndex(where: { $0.name == "p" }) {
+                items[idx] = URLQueryItem(name: "p", value: "\(page + 1)")
+            } else {
+                items.append(URLQueryItem(name: "p", value: "\(page + 1)"))
+            }
+            comps.queryItems = items
+            if let next = comps.url?.absoluteString { return next }
+        }
         if !term.isEmpty {
             return "\(base)/?k=\(platformQueryEncode(term))&p=\(page + 1)"
         }

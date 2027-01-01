@@ -33,6 +33,10 @@ final class TabBarController: UITabBarController, UITabBarControllerDelegate {
     private var accountNav: UINavigationController?
     /// V5.2.0 : onglet « Coffre » (liens chiffrés), présent uniquement en incognito.
     private var vaultNav: UINavigationController?
+    /// V5.6.0 : écran « Quoi de neuf » présenté une seule fois après une mise à jour.
+    private var whatsNewChecked = false
+    private var whatsNewScheduled = false
+    private var whatsNewAttempts = 0
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -64,6 +68,25 @@ final class TabBarController: UITabBarController, UITabBarControllerDelegate {
                                                selector: #selector(onIncognitoChanged),
                                                name: IncognitoManager.didChange,
                                                object: nil)
+        // V5.6.0 : simple changement d'icône incognito → icône de l'onglet seulement
+        // (pas de reconstruction de la barre ni de rechargement des onglets).
+        NotificationCenter.default.addObserver(self,
+                                               selector: #selector(onIncognitoIconChanged),
+                                               name: .incognitoIconDidChange,
+                                               object: nil)
+    }
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        scheduleWhatsNewIfNeeded()
+    }
+
+    @objc private func onIncognitoIconChanged() {
+        guard IncognitoManager.shared.isActive, let h = homeNav else { return }
+        h.tabBarItem = UITabBarItem(title: "Privé",
+                                    image: IncognitoManager.shared.icon(pointSize: 19, weight: .regular),
+                                    selectedImage: IncognitoManager.shared.icon(pointSize: 19, weight: .semibold))
+        setupAppearance()
     }
 
     @objc private func onIncognitoChanged() {
@@ -123,6 +146,40 @@ final class TabBarController: UITabBarController, UITabBarControllerDelegate {
 
     @objc private func onUnlocked() {
         showOfflineBannerIfPossible()
+        scheduleWhatsNewIfNeeded()
+    }
+
+    // MARK: - V5.6.0 Quoi de neuf
+
+    /// Programme l'affichage de « Quoi de neuf » une fois l'app prête et déverrouillée.
+    private func scheduleWhatsNewIfNeeded() {
+        guard !whatsNewChecked, !whatsNewScheduled else { return }
+        guard !AppLockManager.shared.isLocked else { return } // onUnlocked rappelle cette méthode
+        whatsNewScheduled = true
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.3) { [weak self] in
+            self?.presentWhatsNewIfPossible()
+        }
+    }
+
+    private func presentWhatsNewIfPossible() {
+        whatsNewScheduled = false
+        guard !whatsNewChecked, !AppLockManager.shared.isLocked else { return }
+        guard viewIfLoaded?.window != nil else { return }
+        if presentedViewController != nil {
+            // Un autre écran (mise à jour, verrou…) est ouvert : réessayer un peu plus tard.
+            guard whatsNewAttempts < 6 else {
+                whatsNewChecked = true
+                return
+            }
+            whatsNewAttempts += 1
+            whatsNewScheduled = true
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in
+                self?.presentWhatsNewIfPossible()
+            }
+            return
+        }
+        whatsNewChecked = true
+        WhatsNewCoordinator.presentIfNeeded(from: self)
     }
 
     private func showOfflineBannerIfPossible() {

@@ -61,7 +61,8 @@ final class ThemeSelectionViewController_V29: UIViewController {
         view.backgroundColor = ThemeManager.shared.backgroundColor
         modalPresentationStyle = .pageSheet
         if #available(iOS 15.0, *) {
-            sheetPresentationController?.detents = [.medium()]
+            // V5.6.0 : le grand format permet de voir les 3 options avec un très grand texte.
+            sheetPresentationController?.detents = [.medium(), .large()]
             sheetPresentationController?.prefersGrabberVisible = true
             sheetPresentationController?.preferredCornerRadius = 24
         }
@@ -76,7 +77,8 @@ final class ThemeSelectionViewController_V29: UIViewController {
             option.addAction(UIAction { [weak self] _ in
                 self?.select(mode)
             }, for: .touchUpInside)
-            option.heightAnchor.constraint(equalToConstant: 64).isActive = true
+            // V5.6.0 : hauteur minimale (plus de hauteur fixe) pour Dynamic Type.
+            option.heightAnchor.constraint(greaterThanOrEqualToConstant: 64).isActive = true
             optionViews.append(option)
             optionsStack.addArrangedSubview(option)
         }
@@ -166,7 +168,8 @@ private final class ThemeOptionView: UIControl {
         layer.borderColor = ThemeManager.shared.cardBorderColor.cgColor
 
         titleLabel.translatesAutoresizingMaskIntoConstraints = false
-        titleLabel.font = .systemFont(ofSize: 16, weight: .semibold)
+        // V5.6.0 : police réellement adaptée à la taille de texte choisie.
+        titleLabel.font = UIFontMetrics(forTextStyle: .headline).scaledFont(for: .systemFont(ofSize: 16, weight: .semibold))
         titleLabel.textColor = .label
         titleLabel.adjustsFontForContentSizeCategory = true
 
@@ -229,6 +232,10 @@ private final class ThemeOptionView: UIControl {
             radioDot.widthAnchor.constraint(equalToConstant: 10),
             radioDot.heightAnchor.constraint(equalToConstant: 10)
         ])
+        // V5.6.0 : la carte grandit avec son texte (la hauteur minimale de 64 pt reste un plancher).
+        let subtitleBottom = subtitleLabel.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -12)
+        subtitleBottom.priority = UILayoutPriority(999)
+        subtitleBottom.isActive = true
 
         isAccessibilityElement = true
         accessibilityTraits = .button

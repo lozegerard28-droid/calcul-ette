@@ -131,12 +131,27 @@ final class PlatformWebLoginViewController: UIViewController, WKNavigationDelega
                 DispatchQueue.main.async { self.showNoSessionAlert() }
                 return
             }
-            DispatchQueue.main.async {
-                PlatformSessionStore.shared.storeBrowserCookies(platform: self.platform, cookies: matched)
-                PlatformSessionStore.shared.markConnected(platform: self.platform, username: nil, method: "browser")
-                self.finishWithSuccess()
-            }
+            // V5.6.0 : ne plus marquer « connecté » sur de simples cookies anonymes
+            // (âge, consentement). L'utilisateur confirme explicitement la session.
+            DispatchQueue.main.async { self.confirmSession(cookies: matched) }
         }
+    }
+
+    /// V5.6.0 : demande de confirmation avant d'enregistrer les cookies du site.
+    private func confirmSession(cookies: [HTTPCookie]) {
+        let alert = UIAlertController(
+            title: "Confirmer la connexion",
+            message: String(format: "Vos cookies pour %@ ont été récupérés. Si vous êtes bien connecté sur le site, touchez « Je suis connecté » pour enregistrer la session. Sinon, continuez la connexion.", platform.displayName),
+            preferredStyle: .alert
+        )
+        alert.addAction(UIAlertAction(title: "Continuer sur le site", style: .cancel))
+        alert.addAction(UIAlertAction(title: "Je suis connecté", style: .default) { [weak self] _ in
+            guard let self = self else { return }
+            PlatformSessionStore.shared.storeBrowserCookies(platform: self.platform, cookies: cookies)
+            PlatformSessionStore.shared.markConnected(platform: self.platform, username: nil, method: "browser")
+            self.finishWithSuccess()
+        })
+        present(alert, animated: true)
     }
 
     private func matchesPlatformDomain(_ cookie: HTTPCookie) -> Bool {

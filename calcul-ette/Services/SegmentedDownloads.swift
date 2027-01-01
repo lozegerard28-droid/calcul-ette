@@ -246,14 +246,14 @@ final class SegmentedTransfer: OfflineTransferHandle {
 
     // MARK: Sonde
 
-    private static var probeSession: URLSession {
+    private static let probeSession: URLSession = {
         let cfg = URLSessionConfiguration.ephemeral
         cfg.timeoutIntervalForRequest = 8
         cfg.timeoutIntervalForResource = 12
         cfg.httpCookieAcceptPolicy = .never
         cfg.httpShouldSetCookies = false
         return URLSession(configuration: cfg)
-    }
+    }()
 
     /// Taille totale si le serveur accepte les plages (réponse 206 + Content-Range), sinon nil.
     static func probe(url: URL, referer: String, completion: @escaping (Int64?) -> Void) {
@@ -568,7 +568,14 @@ final class SegmentedTransfer: OfflineTransferHandle {
                 defer {
                     if bgTask != .invalid { UIApplication.shared.endBackgroundTask(bgTask); bgTask = .invalid }
                 }
-                guard let self = self, !self.cancelled else { return }
+                guard let self = self else { return }
+                // Annulé ou supprimé pendant l'assemblage : ne pas laisser de fichier chiffré
+                // orphelin ni de dossier de morceaux derrière soi.
+                if self.cancelled {
+                    try? fm.removeItem(at: dest)
+                    try? fm.removeItem(at: dir)
+                    return
+                }
                 self.assembling = false
                 if ok {
                     try? fm.removeItem(at: dir)

@@ -58,6 +58,7 @@ final class SearchViewController: UIViewController {
     private enum SuggestionRow {
         case query(String)
         case profile(ProfileResult)
+        case clearRecent
     }
 
     private struct SuggestionSection {
@@ -66,6 +67,10 @@ final class SearchViewController: UIViewController {
     }
 
     private var suggestionSections: [SuggestionSection] = []
+    // V5.6.0 : recherches récentes locales (jamais enregistrées ni affichées en incognito).
+    private var isShowingRecentSearches = false
+    private static let recentSearchesKey = "recentSearches_V56"
+    private static let recentSearchesLimit = 12
     private var videos: [Video] = []
     private var profiles: [ProfileResult] = []
     private var filters = SearchFilters()
@@ -108,6 +113,8 @@ final class SearchViewController: UIViewController {
         NotificationCenter.default.addObserver(self, selector: #selector(onAppSettingsChanged), name: .didUpdateAppSettings, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(onPlatformSettingsChanged), name: .platformSettingsDidChange, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(onIncognitoChanged), name: IncognitoManager.didChange, object: nil)
+        // V5.6.0 : simple changement d'icône incognito → thème seulement, recherche intacte.
+        NotificationCenter.default.addObserver(self, selector: #selector(onAccentChanged), name: .incognitoIconDidChange, object: nil)
         updateTheme()
     }
 
@@ -189,6 +196,7 @@ final class SearchViewController: UIViewController {
         profiles = []
         filters = SearchFilters()
         suggestionSections = []
+        isShowingRecentSearches = false
         mode = .videos
         searchController.searchBar.text = ""
         searchController.searchBar.selectedScopeButtonIndex = 0
@@ -759,8 +767,12 @@ final class SearchViewController: UIViewController {
         let term = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard term.count >= 2 else {
             suggestionSections = []
+            isShowingRecentSearches = false
             suggestionsTable.reloadData()
             suggestionsContainer.isHidden = true
+            if term.isEmpty {
+                refreshRecentSearchSuggestions()
+            }
             return
         }
 
@@ -777,10 +789,98 @@ final class SearchViewController: UIViewController {
                 let liveTerm = self.searchController.searchBar.text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
                 guard liveTerm == term else { return }
                 self.suggestionSections = self.buildSections(from: suggestions)
+                self.isShowingRecentSearches = false
                 self.suggestionsTable.reloadData()
                 self.suggestionsContainer.isHidden = self.suggestionSections.isEmpty
             }
         }
+    }
+
+    // MARK: - V5.6.0 : recherches récentes (locales, max 12, jamais en incognito)
+
+    /// Clé de comparaison : minuscules et sans accents pour éviter les doublons.
+    private static func recentSearchKey(_ text: String) -> String {
+        text.trimmingCharacters(in: .whitespacesAndNewlines)
+            .folding(options: [.caseInsensitive, .diacriticInsensitive],
+                     locale: Locale(identifier: "en_US_POSIX"))
+            .lowercased()
+    }
+
+    private func storedRecentSearches() -> [String] {
+        guard let raw = UserDefaults.standard.array(forKey: Self.recentSearchesKey) as? [String] else { return [] }
+        var seen = Set<String>()
+        var list: [String] = []
+        for item in raw {
+            let trimmed = item.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !trimmed.isEmpty else { continue }
+            let key = Self.recentSearchKey(trimmed)
+            guard seen.insert(key).inserted else { continue }
+            list.append(trimmed)
+            if list.count >= Self.recentSearchesLimit { break }
+        }
+        return list
+    }
+
+    private func saveRecentSearches(_ list: [String]) {
+        UserDefaults.standard.set(Array(list.prefix(Self.recentSearchesLimit)), forKey: Self.recentSearchesKey)
+    }
+
+    /// Enregistre une recherche validée (plus récente en tête, sans doublon).
+    /// Ignorée en incognito : aucune trace.
+    @discardableResult
+    private func recordRecentSearch(_ term: String) -> Bool {
+        guard !IncognitoManager.shared.isActive else { return false }
+        let trimmed = term.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return false }
+        let key = Self.recentSearchKey(trimmed)
+        var list = storedRecentSearches().filter { Self.recentSearchKey($0) != key }
+        list.insert(trimmed, at: 0)
+        saveRecentSearches(list)
+        return true
+    }
+
+    private func removeRecentSearch(_ term: String) {
+        let key = Self.recentSearchKey(term)
+        saveRecentSearches(storedRecentSearches().filter { Self.recentSearchKey($0) != key })
+        // Laisse la fermeture du glissement se terminer avant de recharger la liste.
+        DispatchQueue.main.async { [weak self] in
+            self?.refreshRecentSearchSuggestions()
+        }
+    }
+
+    private func clearRecentSearches() {
+        UserDefaults.standard.removeObject(forKey: Self.recentSearchesKey)
+        refreshRecentSearchSuggestions()
+    }
+
+    /// Affiche les recherches récentes sous la barre quand le champ est actif et vide.
+    /// Jamais en incognito ; ne touche pas aux suggestions en cours sinon.
+    private func refreshRecentSearchSuggestions() {
+        guard !IncognitoManager.shared.isActive else {
+            isShowingRecentSearches = false
+            suggestionSections = []
+            suggestionsTable.reloadData()
+            suggestionsContainer.isHidden = true
+            return
+        }
+        let liveText = searchController.searchBar.text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let recents = storedRecentSearches()
+        guard isEditingQuery, searchController.searchBar.isFirstResponder, liveText.isEmpty, !recents.isEmpty else {
+            if isShowingRecentSearches {
+                isShowingRecentSearches = false
+                suggestionSections = []
+                suggestionsTable.reloadData()
+            }
+            suggestionsContainer.isHidden = true
+            return
+        }
+        let header: String = Localizer.shared.translate("Recherches récentes")
+        var rows: [SuggestionRow] = recents.map { .query($0) }
+        rows.append(.clearRecent)
+        suggestionSections = [SuggestionSection(title: header, rows: rows)]
+        isShowingRecentSearches = true
+        suggestionsTable.reloadData()
+        suggestionsContainer.isHidden = false
     }
 
     private func buildSections(from suggestions: SearchSuggestions) -> [SuggestionSection] {
@@ -847,6 +947,10 @@ final class SearchViewController: UIViewController {
 
         let term = searchController.searchBar.text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         currentQuery = term
+        // V5.6.0 : mémorise la recherche validée (hors incognito et hors terme vide).
+        if reset && !term.isEmpty && !IncognitoManager.shared.isActive {
+            recordRecentSearch(term)
+        }
 
         // Recherche vidéo sans terme et sans catégorie : rien à charger.
         if term.isEmpty && mode == .videos && filters.category == nil {
@@ -1004,7 +1108,9 @@ final class SearchViewController: UIViewController {
                             let stars = await MultiSourceService.shared.searchProfiles(query: searchTerm, kind: .pornstars, page: targetPage)
                             let models = await MultiSourceService.shared.searchProfiles(query: searchTerm, kind: .models, page: targetPage)
                             let channels = await MultiSourceService.shared.searchProfiles(query: searchTerm, kind: .channels, page: targetPage)
-                            found = Self.interleaveProfiles([stars.items, models.items, channels.items])
+                            // V5.6.0 : plus d'alternance entre types — fusion par pertinence.
+                            found = Self.mergeProfilesByRelevance([stars.items, models.items, channels.items],
+                                                                  query: searchTerm, page: targetPage)
                             more = stars.hasMore || models.hasMore || channels.hasMore
                         } else {
                             let pageResult = await MultiSourceService.shared.searchProfiles(query: searchTerm,
@@ -1126,18 +1232,100 @@ final class SearchViewController: UIViewController {
         }
     }
 
-    /// V5.0.0 : mélange équitable de plusieurs listes de profils (round-robin).
-    private static func interleaveProfiles(_ buckets: [[ProfileResult]]) -> [ProfileResult] {
-        var out: [ProfileResult] = []
-        var index = 0
-        var added = true
-        while added {
-            added = false
-            for bucket in buckets where index < bucket.count {
-                out.append(bucket[index])
-                added = true
+    // MARK: - V5.6.0 : fusion par pertinence des profils « Tous » (stars, modèles, chaînes)
+
+    private struct ProfileQueryContext {
+        let query: String
+        let tokens: [String]
+
+        init(query raw: String) {
+            let normalized = SearchViewController.normalizedProfileText(raw)
+            self.query = normalized
+            self.tokens = normalized.split(separator: " ").map(String.init)
+        }
+    }
+
+    /// Normalise un nom ou une requête : minuscules, sans accents, séparateurs → espace.
+    private static func normalizedProfileText(_ raw: String) -> String {
+        let folded = raw.folding(options: [.diacriticInsensitive, .caseInsensitive],
+                                 locale: Locale(identifier: "en_US_POSIX")).lowercased()
+        var out = ""
+        out.reserveCapacity(folded.count)
+        var lastWasSpace = true
+        for ch in folded {
+            if ch.isLetter || ch.isNumber {
+                out.append(ch)
+                lastWasSpace = false
+            } else if !lastWasSpace {
+                out.append(" ")
+                lastWasSpace = true
             }
-            index += 1
+        }
+        return out.trimmingCharacters(in: .whitespaces)
+    }
+
+    /// Pertinence d'un nom : expression exacte, couverture des mots, début du nom.
+    private static func profileTextRelevance(_ text: String, context: ProfileQueryContext) -> Double {
+        guard !context.tokens.isEmpty else { return 0 }
+        let normalized = normalizedProfileText(text)
+        guard !normalized.isEmpty else { return 0 }
+        var score = 0.0
+        if !context.query.isEmpty && normalized.contains(context.query) {
+            score += 0.70
+        }
+        let words = normalized.split(separator: " ").map(String.init)
+        let wordSet = Set(words)
+        var matched = 0
+        for token in context.tokens {
+            if wordSet.contains(token) {
+                matched += 1
+            } else if words.contains(where: { $0.hasPrefix(token) || (token.count >= 4 && $0.contains(token)) }) {
+                matched += 1
+            }
+        }
+        score += 0.55 * Double(matched) / Double(context.tokens.count)
+        if matched == context.tokens.count {
+            score += 0.15
+            if let first = words.first, let token = context.tokens.first, first.hasPrefix(token) {
+                score += 0.10
+            }
+        }
+        return min(1.0, score)
+    }
+
+    /// Note d'un profil : correspondance du nom avec la requête, puis rang dans sa liste
+    /// (même formule que MultiSourceService : 0,65 × nom + 0,35 × rang).
+    private static func profileRelevanceScore(_ profile: ProfileResult, rank: Int, context: ProfileQueryContext) -> Double {
+        let rankScore = 1.0 / (1.0 + 0.06 * Double(max(0, rank)))
+        guard !context.tokens.isEmpty else { return rankScore }
+        let name = profileTextRelevance(profile.name, context: context)
+        return 0.65 * name + 0.35 * rankScore
+    }
+
+    /// Fusionne les listes de profils (stars, modèles, chaînes) en une seule liste
+    /// triée par pertinence, sans alternance ni égalité entre types ni entre sites.
+    /// Les doublons sont retirés dans l'ordre d'arrivée (le premier est le mieux classé).
+    private static func mergeProfilesByRelevance(_ buckets: [[ProfileResult]], query: String, page: Int) -> [ProfileResult] {
+        let context = ProfileQueryContext(query: query)
+        var candidates: [(bucket: Int, rank: Int, profile: ProfileResult, score: Double)] = []
+        // Chaque liste est déjà triée par pertinence par MultiSourceService (24 par page).
+        for (bucketIndex, bucket) in buckets.enumerated() {
+            for (offset, profile) in bucket.enumerated() {
+                let rank = max(0, page - 1) * 24 + offset
+                let score = profileRelevanceScore(profile, rank: rank, context: context)
+                candidates.append((bucketIndex, rank, profile, score))
+            }
+        }
+        candidates.sort { a, b in
+            if a.score != b.score { return a.score > b.score }
+            if a.bucket != b.bucket { return a.bucket < b.bucket }
+            if a.rank != b.rank { return a.rank < b.rank }
+            return a.profile.name.localizedCaseInsensitiveCompare(b.profile.name) == .orderedAscending
+        }
+        var seen = Set<String>()
+        var out: [ProfileResult] = []
+        for cand in candidates where seen.insert(cand.profile.globalID).inserted {
+            out.append(cand.profile)
         }
         return out
     }
@@ -1225,6 +1413,7 @@ final class SearchViewController: UIViewController {
 
     private func hideSuggestions() {
         isEditingQuery = false
+        isShowingRecentSearches = false
         searchTask?.cancel()
         searchTask = nil
         suggestionGeneration += 1
@@ -1263,7 +1452,7 @@ extension SearchViewController: UISearchControllerDelegate, UISearchBarDelegate 
         isEditingQuery = true
         let text = searchBar.text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         if text.isEmpty {
-            suggestionsContainer.isHidden = true
+            refreshRecentSearchSuggestions()
         } else if videos.isEmpty && profiles.isEmpty && !suggestionSections.isEmpty {
             suggestionsContainer.isHidden = false
         }
@@ -1274,12 +1463,16 @@ extension SearchViewController: UISearchControllerDelegate, UISearchBarDelegate 
         isEditingQuery = true
         let trimmed = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
         if trimmed.isEmpty {
+            searchTask?.cancel()
+            suggestionGeneration += 1
+            refreshRecentSearchSuggestions()
+            return
+        }
+        if isShowingRecentSearches {
+            isShowingRecentSearches = false
             suggestionSections = []
             suggestionsTable.reloadData()
             suggestionsContainer.isHidden = true
-            searchTask?.cancel()
-            suggestionGeneration += 1
-            return
         }
         scheduleSuggestions(for: trimmed)
     }
@@ -1407,10 +1600,24 @@ extension SearchViewController: UITableViewDataSource, UITableViewDelegate {
             config.textProperties.font = titleFont
             config.textProperties.adjustsFontForContentSizeCategory = true
             config.textProperties.color = .label
-            config.image = makeSuggestionBadge(symbol: "magnifyingglass", color: theme.accentBackgroundColor)
+            let symbol = isShowingRecentSearches ? "clock.arrow.circlepath" : "magnifyingglass"
+            let badge = isShowingRecentSearches ? theme.accentBackgroundColor.withAlphaComponent(0.75) : theme.accentBackgroundColor
+            config.image = makeSuggestionBadge(symbol: symbol, color: badge)
             config.imageToTextPadding = 12
             cell.contentConfiguration = config
             cell.accessoryView = suggestionAccessory("arrow.up.left")
+
+        case .clearRecent:
+            var config = UIListContentConfiguration.cell()
+            let clearTitle: String = Localizer.shared.translate("Effacer les recherches récentes")
+            config.text = clearTitle
+            config.textProperties.font = titleFont
+            config.textProperties.adjustsFontForContentSizeCategory = true
+            config.textProperties.color = .systemRed
+            config.image = makeSuggestionBadge(symbol: "trash", color: .systemRed)
+            config.imageToTextPadding = 12
+            cell.contentConfiguration = config
+            cell.accessoryView = nil
 
         case .profile(let profile):
             var config = UIListContentConfiguration.subtitleCell()
@@ -1444,6 +1651,10 @@ extension SearchViewController: UITableViewDataSource, UITableViewDelegate {
               indexPath.row < suggestionSections[indexPath.section].rows.count else { return }
         ThemeManager.shared.haptic()
         let row = suggestionSections[indexPath.section].rows[indexPath.row]
+        if case .clearRecent = row {
+            clearRecentSearches()
+            return
+        }
         hideSuggestions()
         searchController.searchBar.resignFirstResponder()
 
@@ -1454,7 +1665,27 @@ extension SearchViewController: UITableViewDataSource, UITableViewDelegate {
             performSearch(reset: true)
         case .profile(let profile):
             presentProfile(profile)
+        case .clearRecent:
+            break
         }
+    }
+
+    /// V5.6.0 : glisser vers la gauche sur une recherche récente pour la supprimer.
+    func tableView(_ tableView: UITableView,
+                   trailingSwipeActionsConfigurationForRowAt indexPath: IndexPath) -> UISwipeActionsConfiguration? {
+        guard isShowingRecentSearches,
+              indexPath.section < suggestionSections.count,
+              indexPath.row < suggestionSections[indexPath.section].rows.count else { return nil }
+        guard case .query(let text) = suggestionSections[indexPath.section].rows[indexPath.row] else { return nil }
+        let deleteTitle: String = Localizer.shared.translate("Supprimer")
+        let action = UIContextualAction(style: .destructive, title: deleteTitle) { [weak self] _, _, completion in
+            self?.removeRecentSearch(text)
+            completion(true)
+        }
+        action.image = UIImage(systemName: "trash")
+        let configuration = UISwipeActionsConfiguration(actions: [action])
+        configuration.performsFirstActionWithFullSwipe = true
+        return configuration
     }
 }
 

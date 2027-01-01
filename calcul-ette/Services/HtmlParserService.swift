@@ -949,8 +949,12 @@ final class HtmlParserService {
 
     private func isBannedText(_ text: String?) -> Bool {
         guard let t = text?.lowercased(), !t.isEmpty else { return false }
-        let banned = ["gay", "trans", "shemale", "sissy", "bisexual", "twink"]
-        return banned.contains { t.contains($0) }
+        // V5.6.0 : mots entiers uniquement (« transparent » ou « transport » ne sont plus bannis).
+        let banned: Set<String> = ["gay", "gays", "trans", "transgender", "transsexual", "transvestite",
+                                   "shemale", "shemales", "sissy", "sissies", "bisexual", "bisexuals",
+                                   "twink", "twinks", "ladyboy", "ladyboys", "femboy", "femboys"]
+        let tokens = t.components(separatedBy: CharacterSet.lowercaseLetters.inverted).filter { !$0.isEmpty }
+        return tokens.contains { banned.contains($0) }
     }
 
     private func humanizeSlug(_ slug: String) -> String {

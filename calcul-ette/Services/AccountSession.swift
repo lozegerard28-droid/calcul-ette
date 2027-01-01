@@ -205,7 +205,8 @@ final class AccountSession {
             avatarURL: profile.avatarURL,
             videoCountText: profile.videoCountText,
             viewsText: profile.viewsText,
-            path: profile.path
+            path: profile.path,
+            platform: profile.platform
         )
     }
 
@@ -1073,7 +1074,11 @@ final class AccountSession {
         deleteKeychainItem(service: keychainCookiesService, account: keychainAccountName)
         UserDefaults.standard.removeObject(forKey: cookieBackupDefaultsKey)
 
-        HTTPCookieStorage.shared.cookies?.forEach { HTTPCookieStorage.shared.deleteCookie($0) }
+        // V5.6.0 : ne supprimer que les cookies Pornhub (les sites partenaires gardent leur session).
+        let cookies = HTTPCookieStorage.shared.cookies ?? []
+        for cookie in cookies where cookie.domain.lowercased().contains("pornhub.") {
+            HTTPCookieStorage.shared.deleteCookie(cookie)
+        }
         ensureAgeCookies()
 
         DispatchQueue.main.async {

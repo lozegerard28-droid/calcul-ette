@@ -1341,6 +1341,12 @@ Session enregistrée pour %@.
 Les favoris, l'historique, les playlists et les abonnements ne sont pas disponibles en mode incognito.
 Sous chaque site, des interrupteurs choisissent où il s'affiche : Accueil, Suggestions, Recherche et, pour Pornhub seulement, Shorties. Un site masqué reste activé pour le compte, l'historique et les favoris ; au moins un site reste affiché dans l'accueil, les suggestions et la recherche. Les résultats de tous les sites affichés sont mélangés selon leur pertinence.
 Pornhub est masqué. Réactivez-le dans Réglages → Sites partenaires pour voir les Shorties.
+Quoi de neuf
+Découvrez ici les nouveautés de chaque mise à jour, dans la langue de votre choix.
+Écran Quoi de neuf : après chaque mise à jour, les nouveautés s'affichent automatiquement ; vous pouvez les revoir dans Réglages › À propos.
+Sécurité renforcée : blocage temporaire après plusieurs codes d'accès erronés, et après plusieurs mots de passe erronés du coffre incognito.
+Corrections : téléchargements hors ligne, flux des sites partenaires, lecteur, déconnexion du compte et connexion aux sites partenaires.
+Les nouveautés de la version installée.
 """#
 
     static let values: [String: String] = [
@@ -2086,6 +2092,12 @@ Session saved for %@.
 Favorites, history, playlists and subscriptions are not available in Incognito mode.
 Under each site, switches choose where it appears: Home, Suggestions, Search and, for Pornhub only, Shorties. A hidden site stays enabled for the account, history and favourites; at least one site stays visible in Home, Suggestions and Search. Results from all shown sites are mixed by relevance.
 Pornhub is hidden. Turn it back on in Settings → Partner sites to see Shorties.
+What's new
+Find the new features of every update here, in the language of your choice.
+What's new screen: after each update, the new features appear automatically; you can view them again in Settings › About.
+Stronger security: temporary lockout after several wrong passcodes, and after several wrong incognito vault passwords.
+Fixes: offline downloads, partner site feeds, player, account sign-out and partner site sign-in.
+What's new in the installed version.
 """#,
         "de": #"""
 \n%@ verfügbar auf dem iPhone
@@ -2829,6 +2841,12 @@ Sitzung für %@ gespeichert.
 Favoriten, Verlauf, Playlists und Abonnements sind im Inkognito-Modus nicht verfügbar.
 Unter jeder Seite wählen Schalter, wo sie erscheint: Startseite, Vorschläge, Suche und – nur bei Pornhub – Shorties. Eine ausgeblendete Seite bleibt für Konto, Verlauf und Favoriten aktiv; in Startseite, Vorschläge und Suche bleibt mindestens eine Seite sichtbar. Die Ergebnisse aller angezeigten Seiten werden nach Relevanz gemischt.
 Pornhub ist ausgeblendet. Aktiviere es wieder unter Einstellungen → Partner-Websites, um die Shorties zu sehen.
+Neuigkeiten
+Entdecken Sie hier die Neuheiten jedes Updates – in der Sprache Ihrer Wahl.
+Neuigkeiten-Bildschirm: Nach jedem Update erscheinen die Neuheiten automatisch; unter Einstellungen › Über können Sie sie erneut ansehen.
+Mehr Sicherheit: vorübergehende Sperre nach mehreren falschen Zugangscodes und nach mehreren falschen Passwörtern des Inkognito-Tresors.
+Korrekturen: Offline-Downloads, Feeds der Partnerseiten, Player, Abmelden vom Konto und Anmelden bei Partnerseiten.
+Die Neuheiten der installierten Version.
 """#,
         "es": #"""
 \n%@ disponible en el iPhone
@@ -3572,6 +3590,12 @@ Sesión guardada para %@.
 Favoritos, historial, listas de reproducción y suscripciones no están disponibles en modo incógnito.
 En cada sitio, unos interruptores eligen dónde aparece: Inicio, Sugerencias, Buscar y, solo para Pornhub, Shorties. Un sitio oculto sigue activo para la cuenta, el historial y los favoritos; al menos un sitio permanece visible en Inicio, Sugerencias y Buscar. Los resultados de todos los sitios mostrados se mezclan según su relevancia.
 Pornhub está oculto. Vuelve a activarlo en Configuración → Sitios asociados para ver los Shorties.
+Novedades
+Descubre aquí las novedades de cada actualización, en el idioma que elijas.
+Pantalla Novedades: tras cada actualización, las novedades aparecen automáticamente; puedes volver a verlas en Configuración › Acerca de.
+Seguridad reforzada: bloqueo temporal tras varios códigos de acceso incorrectos y tras varios intentos fallidos con la contraseña de la caja fuerte incógnito.
+Correcciones: descargas sin conexión, fuentes de sitios asociados, reproductor, cierre de sesión de la cuenta e inicio de sesión en sitios asociados.
+Las novedades de la versión instalada.
 """#,
         "it": #"""
 \n%@ disponibile su iPhone
@@ -4315,6 +4339,12 @@ Sessione salvata per %@.
 Preferiti, cronologia, playlist e abbonamenti non sono disponibili in modalità incognito.
 Sotto ogni sito, degli interruttori scelgono dove appare: Home, Suggerimenti, Cerca e, solo per Pornhub, Shorties. Un sito nascosto resta attivo per account, cronologia e preferiti; almeno un sito resta visibile in Home, Suggerimenti e Cerca. I risultati di tutti i siti mostrati sono mescolati in base alla pertinenza.
 Pornhub è nascosto. Riattivalo in Impostazioni → Siti partner per vedere gli Shorties.
+Novità
+Scopri qui le novità di ogni aggiornamento, nella lingua che preferisci.
+Schermata Novità: dopo ogni aggiornamento, le novità compaiono automaticamente; puoi rivederle in Impostazioni › Circa.
+Sicurezza rafforzata: blocco temporaneo dopo diversi codici di accesso errati e dopo diversi tentativi errati con la password della cassaforte in incognito.
+Correzioni: download offline, feed dei siti partner, lettore, disconnessione dell'account e accesso ai siti partner.
+Le novità della versione installata.
 """#,
         "pt": #"""
 \n%@ disponível no iPhone
@@ -5058,6 +5088,12 @@ Sessão guardada para %@.
 Favoritos, histórico, playlists e inscrições não estão disponíveis no modo anônimo.
 Em cada site, interruptores escolhem onde ele aparece: Início, Sugestões, Pesquisar e, apenas para o Pornhub, Shorties. Um site ocultado continua ativo para a conta, o histórico e os favoritos; pelo menos um site permanece visível no Início, nas Sugestões e na Pesquisar. Os resultados de todos os sites exibidos são misturados conforme a relevância.
 O Pornhub está oculto. Reative-o em Configurações → Sites parceiros para ver os Shorties.
+Novidades
+Descubra aqui as novidades de cada atualização, no idioma que escolher.
+Tela Novidades: após cada atualização, as novidades aparecem automaticamente; você pode vê-las novamente em Configurações › Sobre.
+Segurança reforçada: bloqueio temporário após vários códigos de acesso errados e após várias tentativas erradas com a senha do cofre incógnito.
+Correções: downloads offline, feeds dos sites parceiros, player, saída da conta e entrada nos sites parceiros.
+As novidades da versão instalada.
 """#,
         "nl": #"""
 \n%@ beschikbaar op de iPhone
@@ -5801,6 +5837,12 @@ Sessie opgeslagen voor %@.
 Favorieten, geschiedenis, afspeellijsten en abonnementen zijn niet beschikbaar in incognitomodus.
 Onder elke site kiezen schakelaars waar die verschijnt: Start, Suggesties, Zoeken en, alleen voor Pornhub, Shorties. Een verborgen site blijft actief voor het account, de geschiedenis en favorieten; minstens één site blijft zichtbaar in Start, Suggesties en Zoeken. Resultaten van alle getoonde sites worden gemengd op relevantie.
 Pornhub is verborgen. Schakel het weer in via Instellingen → Partnersites om de Shorties te zien.
+Nieuw
+Ontdek hier de nieuwigheden van elke update, in de taal van je keuze.
+Nieuw-scherm: na elke update verschijnen de nieuwigheden automatisch; je kunt ze opnieuw bekijken in Instellingen › Over.
+Sterkere beveiliging: tijdelijke blokkering na meerdere verkeerde toegangscodes en na meerdere verkeerde wachtwoorden van de incognitokluis.
+Oplossingen: offline downloads, feeds van partnersites, speler, afmelden bij het account en aanmelden bij partnersites.
+De nieuwigheden van de geïnstalleerde versie.
 """#,
         "pl": #"""
 \n%@ dostępny na iPhonie
@@ -6544,6 +6586,12 @@ Zapisano sesję dla %@.
 Ulubione, historia, playlisty i subskrypcje nie są dostępne w trybie incognito.
 Pod każdą stroną przełączniki wybierają, gdzie ma się pojawiać: strona główna, Sugestie, Szukaj oraz, tylko dla Pornhub, Shorties. Ukryta strona pozostaje aktywna dla konta, historii i ulubionych; co najmniej jedna strona pozostaje widoczna na stronie głównej, w Sugestiach i w Szukaj. Wyniki wszystkich wyświetlanych stron są mieszane według trafności.
 Pornhub jest ukryty. Włącz go ponownie w Ustawienia → Strony partnerskie, aby zobaczyć Shorties.
+Co nowego
+Poznaj tutaj nowości każdej aktualizacji w wybranym języku.
+Ekran Co nowego: po każdej aktualizacji nowości pojawiają się automatycznie; możesz je ponownie zobaczyć w Ustawienia › O aplikacji.
+Wzmocnione bezpieczeństwo: tymczasowa blokada po kilku błędnych kodach dostępu i po kilku błędnych hasłach sejfu incognito.
+Poprawki: pobieranie offline, kanały stron partnerskich, odtwarzacz, wylogowanie z konta i logowanie na stronach partnerskich.
+Nowości w zainstalowanej wersji.
 """#,
         "ru": #"""
 \n%@ доступен на iPhone
@@ -7287,6 +7335,12 @@ Pornhub остаётся главным сайтом и всегда включ�
 Избранное, история, плейлисты и подписки недоступны в режиме инкогнито.
 Под каждым сайтом переключатели выбирают, где он показывается: Главная, Предложения, Поиск и, только для Pornhub, Shorties. Скрытый сайт остаётся включённым для аккаунта, истории и избранного; на Главной, в Предложениях и Поиске хотя бы один сайт остаётся видимым. Результаты всех показанных сайтов смешиваются по релевантности.
 Pornhub скрыт. Снова включите его в Настройки → Партнёрские сайты, чтобы видеть Shorties.
+Что нового
+Здесь вы найдёте нововведения каждого обновления на выбранном языке.
+Экран «Что нового»: после каждого обновления нововведения появляются автоматически; их можно снова открыть в Настройки › О приложении.
+Усиленная защита: временная блокировка после нескольких неверных кодов доступа и после нескольких неверных паролей инкогнито-сейфа.
+Исправления: офлайн-загрузки, ленты партнёрских сайтов, плеер, выход из аккаунта и вход на партнёрские сайты.
+Нововведения установленной версии.
 """#,
         "uk": #"""
 \n%@ доступний на iPhone
@@ -8030,6 +8084,12 @@ Pornhub залишається головним сайтом і завжди у�
 Обране, історія, плейлисти та підписки недоступні в режимі інкогніто.
 Під кожним сайтом перемикачі вибирають, де він показується: Головна, Пропозиції, Пошук і, лише для Pornhub, Shorties. Прихований сайт залишається увімкненим для акаунта, історії та обраного; на Головній, у Пропозиціях і Пошуку принаймні один сайт залишається видимим. Результати всіх показаних сайтів змішуються за релевантністю.
 Pornhub приховано. Увімкніть його знову в Налаштування → Партнерські сайти, щоб бачити Shorties.
+Що нового
+Тут ви знайдете нововведення кожного оновлення обраною мовою.
+Екран «Що нового»: після кожного оновлення нововведення з'являються автоматично; їх можна переглянути знову в Налаштування › Про застосунок.
+Посилена безпека: тимчасове блокування після кількох неправильних кодів доступу та після кількох неправильних паролів інкогніто-сейфа.
+Виправлення: офлайн-завантаження, стрічки партнерських сайтів, плеєр, вихід з акаунта та вхід на партнерські сайти.
+Нововведення встановленої версії.
 """#,
         "tr": #"""
 \n%@ iPhone'da mevcut
@@ -8773,6 +8833,12 @@ Oturum algılanmadı. Sitedeki girişi tamamlayıp yeniden deneyin.
 Favoriler, geçmiş, oynatma listeleri ve abonelikler gizli modda kullanılamaz.
 Her sitenin altında, nerede görüneceğini seçen anahtarlar var: Ana sayfa, Öneriler, Ara ve yalnızca Pornhub için Shorties. Gizlenen site hesap, geçmiş ve favoriler için etkin kalır; Ana sayfa, Öneriler ve Ara bölümünde en az bir site görünür kalır. Gösterilen tüm sitelerin sonuçları alaka düzeyine göre karıştırılır.
 Pornhub gizli. Shorties görmek için Ayarlar → İş ortağı siteler bölümünden yeniden açın.
+Yenilikler
+Her güncellemenin yeniliklerini seçtiğiniz dilde burada keşfedin.
+Yenilikler ekranı: her güncellemeden sonra yenilikler otomatik olarak görünür; Ayarlar › Hakkında bölümünden tekrar bakabilirsiniz.
+Güçlendirilmiş güvenlik: birkaç yanlış erişim kodundan ve birkaç yanlış gizli kasa parolasından sonra geçici kilit.
+Düzeltmeler: çevrimdışı indirmeler, iş ortağı site akışları, oynatıcı, hesaptan çıkış ve iş ortağı sitelerine giriş.
+Yüklü sürümün yenilikleri.
 """#,
         "ar": #"""
 \n%@ متاح على iPhone
@@ -9516,6 +9582,12 @@ Shortie
 المفضلة والسجل وقوائم التشغيل والاشتراكات غير متاحة في وضع التصفح المتخفي.
 تحت كل موقع، مفاتيح تختار أين يظهر: الرئيسية والاقتراحات والبحث، ولـ Pornhub فقط Shorties. الموقع المخفي يبقى مفعّلًا للحساب والسجل والمفضلة؛ ويبقى موقع واحد على الأقل ظاهرًا في الرئيسية والاقتراحات والبحث. تُدمج نتائج جميع المواقع الظاهرة حسب الصلة.
 Pornhub مخفي. أعد تفعيله من الإعدادات → المواقع الشريكة لرؤية Shorties.
+ما الجديد
+اكتشف هنا جديد كل تحديث، باللغة التي تختارها.
+شاشة ما الجديد: بعد كل تحديث تظهر الجديد تلقائيًا؛ يمكنك مشاهدتها مجددًا في الإعدادات › حول.
+حماية معززة: قفل مؤقت بعد عدة رموز دخول خاطئة وبعد عدة كلمات مرور خاطئة لخزنة التخفي.
+إصلاحات: التنزيل دون اتصال، وخلاصات المواقع الشريكة، والمشغل، وتسجيل الخروج من الحساب وتسجيل الدخول إلى المواقع الشريكة.
+جديد النسخة المثبتة.
 """#,
         "zh": #"""
 \n%@ 在 iPhone 上可用
@@ -10259,6 +10331,12 @@ Pornhub 仍是主站并始终启用。启用其他网站后，它们的视频会
 收藏、历史记录、播放列表和订阅在无痕模式下不可用。
 每个网站下方都有开关选择它的显示位置：首页、建议、搜索，以及仅 Pornhub 提供的 Shorties。隐藏的网站仍保持启用，用于账户、历史和收藏；首页、建议和搜索中至少保留一个显示的网站。所有显示网站的结果按相关性混合。
 Pornhub 已隐藏。请在设置 → 合作网站中重新启用它，以查看 Shorties。
+新功能
+在这里用您选择的语言了解每次更新的新功能。
+新功能页面：每次更新后，新功能会自动显示；您也可以在设置 › 关于中再次查看。
+安全增强：多次输入错误的访问码或多次输入错误的隐身保险箱密码后，将暂时锁定。
+修复：离线下载、合作网站信息流、播放器、退出账户以及登录合作网站。
+已安装版本的新功能。
 """#,
         "ja": #"""
 \n%@ は iPhone で利用可能です
@@ -11002,6 +11080,12 @@ Pornhub はメインのサイトとして常に有効です。他のサイトを
 お気に入り、履歴、プレイリスト、登録はシークレットモードでは利用できません。
 各サイトの下のスイッチで表示場所を選べます：ホーム、提案、検索、そして Pornhub のみ Shorties。非表示のサイトもアカウント、履歴、お気に入りでは有効のままで、ホーム・提案・検索には少なくとも1つのサイトが表示されます。表示中の全サイトの結果は関連度順に混ぜて表示されます。
 Pornhub は非表示です。Shorties を見るには設定 → パートナーサイトで再度有効にしてください。
+新機能
+各アップデートの新機能を、選んだ言語でここから確認できます。
+新機能画面：アップデートごとに新機能が自動で表示されます。設定 › についてからいつでも見直せます。
+セキュリティ強化：アクセスコードを複数回間違えた場合や、シークレット保管庫のパスワードを複数回間違えた場合に一時的にロックします。
+修正：オフラインダウンロード、パートナーサイトのフィード、プレーヤー、アカウントのサインアウト、パートナーサイトへのサインイン。
+インストールされているバージョンの新機能。
 """#,
         "ko": #"""
 \niPhone에서 %@ 사용 가능
@@ -11745,6 +11829,12 @@ Pornhub는 기본 사이트이며 항상 활성화되어 있습니다. 다른 �
 즐겨찾기, 기록, 재생목록 및 구독은 시크릿 모드에서 사용할 수 없습니다.
 각 사이트 아래의 스위치로 표시 위치를 선택합니다: 홈, 제안, 검색, 그리고 Pornhub만 Shorties. 숨긴 사이트도 계정, 기록, 즐겨찾기에서는 활성 상태로 남고, 홈·제안·검색에는 최소 한 사이트가 표시됩니다. 표시된 모든 사이트의 결과는 관련도에 따라 섞여 표시됩니다.
 Pornhub가 숨겨져 있습니다. Shorties를 보려면 설정 → 제휴 사이트에서 다시 활성화하세요.
+새로운 기능
+업데이트마다 추가된 기능을 선택한 언어로 여기에서 확인하세요.
+새 기능 화면: 업데이트할 때마다 새로운 기능이 자동으로 표시되며, 설정 › 소개에서 다시 볼 수 있습니다.
+보안 강화: 접근 코드를 여러 번 잘못 입력하거나 시크릿 보관함 비밀번호를 여러 번 잘못 입력하면 일시적으로 잠깁니다.
+수정: 오프라인 다운로드, 파트너 사이트 피드, 플레이어, 계정 로그아웃 및 파트너 사이트 로그인.
+설치된 버전의 새로운 기능.
 """#,
         "zh-Hant": #"""
 \n%@ 可在 iPhone 上使用
@@ -12488,6 +12578,12 @@ Pornhub 仍是主站並始終啟用。啟用其他網站後，它們的影片會
 收藏、歷史記錄、播放清單和訂閱在無痕模式下不可用。
 每個網站下方都有開關選擇它的顯示位置：首頁、建議、搜尋，以及僅 Pornhub 提供的 Shorties。隱藏的網站仍保持啟用，用於帳戶、紀錄和收藏；首頁、建議和搜尋中至少保留一個顯示的網站。所有顯示網站的結果依相關性混合。
 Pornhub 已隱藏。請在設定 → 合作網站中重新啟用它，以查看 Shorties。
+新功能
+在這裡以您選擇的語言查看每次更新的新功能。
+新功能頁面：每次更新後，新功能會自動顯示；您也可以在設定 › 關於中再次查看。
+安全強化：多次輸入錯誤的存取碼，或多次輸入錯誤的隱身保險箱密碼後，將暫時鎖定。
+修正：離線下載、合作網站動態、播放器、登出帳戶及登入合作網站。
+已安裝版本的新功能。
 """#,
         "pt-PT": #"""
 \n%@ disponível no iPhone
@@ -13231,6 +13327,12 @@ Sessão guardada para %@.
 Favoritos, histórico, listas de reprodução e subscrições não estão disponíveis no modo anónimo.
 Em cada site, interruptores escolhem onde aparece: Página inicial, Sugestões, Pesquisa e, apenas para o Pornhub, Shorties. Um site ocultado continua ativo para a conta, o histórico e os favoritos; pelo menos um site permanece visível na Página inicial, nas Sugestões e na Pesquisa. Os resultados de todos os sites apresentados são misturados conforme a relevância.
 O Pornhub está oculto. Reative-o em Configurações → Sites parceiros para ver os Shorties.
+Novidades
+Descubra aqui as novidades de cada atualização, no idioma que escolher.
+Ecrã Novidades: após cada atualização, as novidades aparecem automaticamente; pode vê-las novamente em Configurações › Sobre.
+Segurança reforçada: bloqueio temporário após vários códigos de acesso errados e após várias tentativas erradas com a palavra-passe do cofre incógnito.
+Correções: transferências offline, feeds dos sites parceiros, leitor, fim de sessão da conta e início de sessão nos sites parceiros.
+As novidades da versão instalada.
 """#,
         "ca": #"""
 \n%@ disponible a l'iPhone
@@ -13974,6 +14076,12 @@ Sessió desada per a %@.
 Els preferits, l'historial, les llistes de reproducció i les subscripcions no estan disponibles en mode incògnit.
 A cada lloc, uns interruptors trien on apareix: Inici, Suggeriments, Cerca i, només per a Pornhub, Shorties. Un lloc amagat continua actiu per al compte, l'historial i els preferits; almenys un lloc roman visible a l'Inici, els Suggeriments i la Cerca. Els resultats de tots els llocs mostrats es barregen segons la rellevància.
 Pornhub està amagat. Torna'l a activar a Configuració → Llocs associats per veure els Shorties.
+Novetats
+Descobreix aquí les novetats de cada actualització, en l'idioma que triïs.
+Pantalla Novetats: després de cada actualització, les novetats apareixen automàticament; les pots tornar a veure a Configuració › Sobre.
+Seguretat reforçada: bloqueig temporal després de diversos codis d'accés incorrectes i de diverses contrasenyes incorrectes de la caixa forta incògnit.
+Correccions: baixades sense connexió, fonts dels llocs associats, reproductor, tancament de sessió del compte i inici de sessió als llocs associats.
+Les novetats de la versió instal·lada.
 """#,
         "sv": #"""
 \n%@ tillgängligt på iPhone
@@ -14717,6 +14825,12 @@ Sessionen har sparats för %@.
 Favoriter, historik, spellistor och prenumerationer är inte tillgängliga i inkognitoläge.
 Under varje sida väljer reglage var den visas: Startsidan, Förslag, Sök och, endast för Pornhub, Shorties. En dold sida är fortfarande aktiv för kontot, historiken och favoriterna; minst en sida visas alltid på Startsidan, i Förslag och Sök. Resultaten från alla visade sidor blandas efter relevans.
 Pornhub är dold. Aktivera det igen i Inställningar → Partnersajter för att se Shorties.
+Nyheter
+Upptäck nyheterna i varje uppdatering här, på det språk du väljer.
+Nyheter-skärmen: efter varje uppdatering visas nyheterna automatiskt; du kan se dem igen i Inställningar › Om.
+Starkare säkerhet: tillfällig låsning efter flera felaktiga åtkomstkoder och efter flera felaktiga lösenord för inkognitolådan.
+Rättningar: nedladdningar offline, partnersidors flöden, spelaren, utloggning från kontot och inloggning på partnersidor.
+Nyheterna i den installerade versionen.
 """#,
         "da": #"""
 \n%@ tilgængelig på iPhone
@@ -15460,6 +15574,12 @@ Session gemt for %@.
 Favoritter, historik, playlister og abonnementer er ikke tilgængelige i inkognitotilstand.
 Under hver side vælger kontakter, hvor den vises: Forsiden, Forslag, Søgning og, kun for Pornhub, Shorties. En skjult side er stadig aktiv for kontoen, historikken og favoritterne; mindst én side vises altid på Forsiden, i Forslag og Søgning. Resultater fra alle viste sider blandes efter relevans.
 Pornhub er skjult. Aktivér det igen i Indstillinger → Partnersider for at se Shorties.
+Nyheder
+Opdag nyhederne i hver opdatering her, på det sprog du vælger.
+Nyheder-skærmen: efter hver opdatering vises nyhederne automatisk; du kan se dem igen i Indstillinger › Om.
+Stærkere sikkerhed: midlertidig låsning efter flere forkerte adgangskoder – både til appen og til inkognitoboksen.
+Rettelser: offline-downloads, partnersiders feeds, afspilleren, log ud af kontoen og log ind på partnersider.
+Nyhederne i den installerede version.
 """#,
         "nb": #"""
 \n%@ tilgjengelig på iPhone
@@ -16203,6 +16323,12 @@ Fant ingen økt. Fullfør innloggingen på siden og prøv igjen.
 Favoritter, historikk, spillelister og abonnementer er ikke tilgjengelige i inkognitomodus.
 Under hver side velger brytere hvor den vises: Hjem, Forslag, Søk og, kun for Pornhub, Shorties. Et skjult nettsted er fortsatt aktivt for kontoen, historikken og favorittene; minst ett nettsted vises alltid på Hjem, i Forslag og Søk. Resultater fra alle viste nettsteder blandes etter relevans.
 Pornhub er skjult. Aktiver det igjen i Innstillinger → Partnersider for å se Shorties.
+Nyheter
+Oppdag nyhetene i hver oppdatering her, på språket du velger.
+Nyheter-skjermen: etter hver oppdatering vises nyhetene automatisk; du kan se dem igjen i Innstillinger › Om.
+Sterkere sikkerhet: midlertidig lås etter flere feil tilgangskoder og etter flere feil passord til inkognito-hvelvet.
+Rettelser: nedlastinger uten nett, feeds fra partnersider, spilleren, utlogging av kontoen og innlogging på partnersider.
+Nyhetene i den installerte versjonen.
 """#,
         "fi": #"""
 \n%@ saatavilla iPhonessa
@@ -16946,6 +17072,12 @@ Istunto tallennettu: %@.
 Suosikit, historia, soittolistat ja tilaukset eivät ole saatavilla incognito-tilassa.
 Kunkin sivuston alla kytkimet valitsevat, missä se näkyy: Koti, Ehdotukset, Haku ja vain Pornhubille Shorties. Piilotettu sivusto pysyy käytössä tilin, historian ja suosikkien osalta; vähintään yksi sivusto näkyy aina Koti-, Ehdotukset- ja Haku-näkymissä. Kaikkien näytettyjen sivustojen tulokset sekoitetaan relevanssin mukaan.
 Pornhub on piilotettu. Ota se uudelleen käyttöön kohdassa Asetukset → Kumppanisivustot nähdäksesi Shortsit.
+Uutta
+Tutustu jokaisen päivityksen uusiin ominaisuuksiin täällä, valitsemallasi kielellä.
+Uutta-näyttö: päivityksen jälkeen uudet ominaisuudet näkyvät automaattisesti; voit katsoa ne uudelleen kohdasta Asetukset › Noin.
+Vahvempi suojaus: tilapäinen lukitus useiden väärän käyttökoodin ja useiden väärän inkognitoholvin salasanan jälkeen.
+Korjauksia: offline-lataukset, kumppanisivustojen syötteet, soitin, tilistä kirjautuminen ja kumppanisivustoille kirjautuminen.
+Asennetun version uudet ominaisuudet.
 """#,
         "cs": #"""
 \n%@ k dispozici pro iPhone
@@ -17689,6 +17821,12 @@ Relace uložena pro %@.
 Oblíbené, historie, seznamy skladeb a odběry nejsou v režimu inkognito k dispozici.
 Pod každým webem přepínače volí, kde se zobrazuje: Domů, Návrhy, Hledání a pouze pro Pornhub Shorties. Skrytý web zůstává zapnutý pro účet, historii a oblíbené; na Domů, v Návrzích a Hledání zůstává viditelný alespoň jeden web. Výsledky všech zobrazených webů se míchají podle relevance.
 Pornhub je skrytý. Znovu ho zapněte v Nastavení → Partnerské stránky, abyste viděli Shorties.
+Co je nového
+Objevte zde novinky každé aktualizace ve zvoleném jazyce.
+Obrazovka Co je nového: po každé aktualizaci se novinky zobrazí automaticky; znovu je najdete v Nastavení › O aplikaci.
+Výraznější zabezpečení: dočasné zablokování po několika nesprávných přístupových kódech a po několika nesprávných heslech trezoru inkognita.
+Opravy: stahování offline, kanály partnerských webů, přehrávač, odhlášení z účtu a přihlášení k partnerským webům.
+Novinky v nainstalované verzi.
 """#,
         "sk": #"""
 \n%@ k dispozícii pre iPhone
@@ -18432,6 +18570,12 @@ Relácia uložená pre %@.
 Obľúbené, história, zoznamy skladieb a odbery nie sú v režime inkognito dostupné.
 Pod každou stránkou prepínače volia, kde sa zobrazuje: Domov, Návrhy, Hľadanie a iba pre Pornhub Shorties. Skrytá stránka zostáva zapnutá pre účet, históriu a obľúbené; na Domov, v Návrhoch a Hľadaní zostáva viditeľná aspoň jedna stránka. Výsledky všetkých zobrazených stránok sa miešajú podľa relevancie.
 Pornhub je skrytý. Znova ho zapnite v Nastavenia → Partnerské stránky, aby ste videli Shorties.
+Čo je nové
+Objavte tu novinky každého updatu v jazyku, ktorý si vyberiete.
+Obrazovka Čo je nové: po každom update sa novinky zobrazia automaticky; znova si ich pozriete v Nastavenia › O aplikácii.
+Výraznejšie zabezpečenie: dočasné zablokovanie po niekoľkých nesprávnych prístupových kódoch a po niekoľkých nesprávnych heslách trezoru inkognita.
+Opravy: sťahovanie offline, kanály partnerských webov, prehrávač, odhlásenie z účtu a prihlásenie na partnerské weby.
+Novinky v nainštalovanej verzii.
 """#,
         "hr": #"""
 \n%@ dostupno na iPhoneu
@@ -19175,6 +19319,12 @@ Sesija je spremljena za %@.
 Favoriti, povijest, popisi za reprodukciju i pretplate nisu dostupni u inkognito načinu.
 Ispod svake stranice prekidači biraju gdje se prikazuje: Početna, Prijedlozi, Pretraga i, samo za Pornhub, Shorties. Skrivena stranica ostaje omogućena za račun, povijest i favorite; na Početnoj, u Prijedlozima i Pretrazi barem jedna stranica ostaje vidljiva. Rezultati svih prikazanih stranica miješaju se prema relevantnosti.
 Pornhub je skriven. Ponovno ga uključite u Postavke → Partnerske stranice da biste vidjeli Shorties.
+Što je novo
+Otkrijte ovdje novosti svakog ažuriranja na jeziku po vašem izboru.
+Zaslon Što je novo: nakon svakog ažuriranja novosti se prikazuju automatski; možete ih ponovno pogledati u Postavke › O aplikaciji.
+Pojačana sigurnost: privremeno zaključavanje nakon više pogrešnih pristupnih kodova i nakon više pogrešnih lozinki inkognito sefa.
+Ispravci: preuzimanja izvan mreže, sadržaji partnerskih stranica, player, odjava s računa i prijava na partnerske stranice.
+Novosti u instaliranoj verziji.
 """#,
         "ro": #"""
 \n%@ disponibil pe iPhone
@@ -19918,6 +20068,12 @@ Sesiune salvată pentru %@.
 Favoritele, istoricul, listele de redare și abonamentele nu sunt disponibile în modul incognito.
 Sub fiecare site, comutatoarele aleg unde apare: Acasă, Sugestii, Căutare și, doar pentru Pornhub, Shorties. Un site ascuns rămâne activ pentru cont, istoric și favorite; cel puțin un site rămâne vizibil în Acasă, Sugestii și Căutare. Rezultatele tuturor site-urilor afișate sunt amestecate după relevanță.
 Pornhub este ascuns. Reactivează-l în Setări → Site-uri partenere pentru a vedea Shorties.
+Ce e nou
+Descoperă aici noutățile fiecărei actualizări, în limba aleasă.
+Ecranul Ce e nou: după fiecare actualizare, noutățile apar automat; le poți revedea în Setări › Despre.
+Securitate consolidată: blocare temporară după mai multe coduri de acces greșite și după mai multe parole greșite ale seifului incognito.
+Corecturi: descărcări offline, fluxuri ale site-urilor partenere, player, deconectarea din cont și conectarea pe site-urile partenere.
+Noutățile versiunii instalate.
 """#,
         "hu": #"""
 \n%@ elérhető az iPhone-on
@@ -20661,6 +20817,12 @@ Munkamenet mentve: %@.
 A kedvencek, az előzmények, a lejátszási listák és az előfizetések inkognitó módban nem érhetők el.
 Minden oldal alatt kapcsolók választják ki, hol jelenjen meg: Kezdőoldal, Javaslatok, Keresés és csak a Pornhubnál Shorties. A rejtett oldal továbbra is aktív a fiókhoz, az előzményekhez és a kedvencekhez; a Kezdőoldalon, a Javaslatokban és a Keresésben legalább egy oldal látható marad. A megjelenített oldalak találatai relevancia szerint keverednek.
 A Pornhub rejtve van. Kapcsold vissza a Beállítások → Partners oldalak menüben a Shorties megtekintéséhez.
+Újdonságok
+Fedezze fel itt minden frissítés újdonságait, a választott nyelven.
+Újdonságok képernyő: minden frissítés után az újdonságok automatikusan megjelennek; a Beállítások › Körülbelül menüben újra megnézheti őket.
+Fokozott biztonság: ideiglenes zárolás több hibás hozzáférési kód, illetve többször hibás inkognitó-széf jelszó után.
+Javítások: offline letöltések, partnersite-ok hírfolyamai, lejátszó, kijelentkezés a fiókból és bejelentkezés a partnersite-okra.
+A telepített verzió újdonságai.
 """#,
         "el": #"""
 \n%@ διαθέσιμο στο iPhone
@@ -21404,6 +21566,12 @@ Refresh Shorties
 Τα αγαπημένα, το ιστορικό, οι λίστες αναπαραγωγής και οι συνδρομές δεν είναι διαθέσιμα στη λειτουργία ανώνυμης περιήγησης.
 Κάτω από κάθε ιστότοπο, διακόπτες επιλέγουν πού εμφανίζεται: Αρχική, Προτάσεις, Αναζήτηση και, μόνο για το Pornhub, Shorties. Ένας κρυφός ιστότοπος παραμένει ενεργός για τον λογαριασμό, το ιστορικό και τα αγαπημένα· τουλάχιστον ένας ιστότοπος παραμένει ορατός στην Αρχική, στις Προτάσεις και στην Αναζήτηση. Τα αποτελέσματα όλων των εμφανιζόμενων ιστότοπων αναμιγνύονται κατά συνάφεια.
 Το Pornhub είναι κρυφό. Ενεργοποιήστε το ξανά στις Ρυθμίσεις → Συνεργαζόμενοι ιστότοποι για να δείτε τα Shorties.
+Τι νέο υπάρχει
+Ανακαλύψτε εδώ τα νέα κάθε ενημέρωσης, στη γλώσσα που επιλέγετε.
+Οθόνη «Τι νέο υπάρχει»: μετά από κάθε ενημέρωση, τα νέα εμφανίζονται αυτόματα· μπορείτε να τα ξαναδείτε στις Ρυθμίσεις › Πληροφορίες.
+Ενισχυμένη ασφάλεια: προσωρινό κλείδωμα μετά από αρκετούς λάθος κωδικούς πρόσβασης και μετά από αρκετούς λάθος κωδικούς του θησαυροφυλακίου ανώνυμης περιήγησης.
+Διορθώσεις: λήψεις εκτός σύνδεσης, ροές συνεργαζόμενων ιστότοπων, πρόγραμμα αναπαραγωγής, αποσύνδεση λογαριασμού και σύνδεση σε συνεργαζόμενους ιστότοπους.
+Τα νέα της εγκατεστημένης έκδοσης.
 """#,
         "he": #"""
 \n%@ זמין ב-iPhone
@@ -22147,6 +22315,12 @@ Pornhub נשאר האתר הראשי ותמיד פעיל. הפעילו אתרי�
 מועדפים, היסטוריה, רשימות השמעה ומנויים אינם זמינים במצב גלישה פרטית.
 מתחת לכל אתר, מתגים בוחרים היכן הוא מופיע: בית, הצעות, חיפוש ורק עבור Pornhub Shorties. אתר מוסתר נשאר פעיל עבור החשבון, ההיסטוריה והמועדפים; לפחות אתר אחד נשאר גלוי בבית, בהצעות ובחיפוש. התוצאות של כל האתרים המוצגים מעורבבות לפי רלוונטיות.
 Pornhub מוסתר. הפעילו אותו מחדש בהגדרות → אתרים שותפים כדי לראות Shorties.
+מה חדש
+גלו כאן את החידושים של כל עדכון, בשפה שתבחרו.
+מסך מה חדש: אחרי כל עדכון החידושים מוצגים אוטומטית; אפשר לצפות בהם שוב בהגדרות › אודות.
+אבטחה משופרת: נעילה זמנית אחרי כמה קודי גישה שגויים ואחרי כמה סיסמאות שגויות של כספת הגלישה הפרטית.
+תיקונים: הורדות לא מקוונות, עדכוני אתרים שותפים, הנגן, יציאה מהחשבון והתחברות לאתרים שותפים.
+החידושים של הגרסה המותקנת.
 """#,
         "hi": #"""
 \n%@ iPhone पर उपलब्ध है
@@ -22890,6 +23064,12 @@ Pornhub मुख्य साइट है और हमेशा सक्र�
 इनकॉग्निटो मोड में पसंदीदा, इतिहास, प्लेलिस्ट और सदस्यताएँ उपलब्ध नहीं हैं।
 हर साइट के नीचे स्विच चुनते हैं कि वह कहाँ दिखे: होम, सुझाव, खोज और केवल Pornhub के लिए Shorties। छिपी साइट खाते, इतिहास और पसंदीदा के लिए सक्रिय रहती है; होम, सुझाव और खोज में कम से कम एक साइट दिखती रहती है। सभी दिखाई गई साइटों के परिणाम प्रासंगिकता के अनुसार मिलाए जाते हैं।
 Pornhub छिपा हुआ है। Shorties देखने के लिए इसे सेटिंग्स → साझेदार साइटें में फिर से चालू करें।
+नया क्या है
+हर अपडेट की नई सुविधाएँ यहाँ अपनी चुनी हुई भाषा में देखें।
+नया क्या है स्क्रीन: हर अपडेट के बाद नई सुविधाएँ अपने आप दिखती हैं; आप उन्हें सेटिंग्स › ऐप के बारे में में दोबारा देख सकते हैं।
+बेहतर सुरक्षा: कई बार गलत एक्सेस कोड और कई बार गलत इनकॉग्निटो तिजोरी पासवर्ड डालने पर अस्थायी लॉक।
+सुधार: ऑफ़लाइन डाउनलोड, पार्टनर साइटों के फ़ीड, प्लेयर, खाते से साइन आउट और पार्टनर साइटों में साइन इन।
+इंस्टॉल किए गए वर्शन की नई सुविधाएँ।
 """#,
         "th": #"""
 \n%@ พร้อมใช้งานบน iPhone
@@ -23633,6 +23813,12 @@ Pornhub ยังเป็นเว็บไซต์หลักและเป
 รายการโปรด ประวัติ เพลย์ลิสต์ และการสมัครสมาชิกไม่พร้อมใช้งานในโหมดไม่ระบุตัวตน
 ใต้แต่ละเว็บไซต์ มีสวิตช์เลือกว่าจะแสดงที่ใด: หน้าแรก ข้อเสนอแนะ การค้นหา และเฉพาะ Pornhub ใน Shorties เว็บไซต์ที่ซ่อนยังคงเปิดใช้งานสำหรับบัญชี ประวัติ และรายการโปรด และมีอย่างน้อยหนึ่งเว็บไซต์ที่แสดงในหน้าแรก ข้อเสนอแนะ และการค้นหา ผลลัพธ์จากทุกเว็บไซต์ที่แสดงจะผสมกันตามความเกี่ยวข้อง
 Pornhub ถูกซ่อนอยู่ เปิดใช้งานอีกครั้งในการตั้งค่า → เว็บไซต์พันธมิตรเพื่อดู Shorties
+มีอะไรใหม่
+ค้นพบสิ่งที่ใหม่ในทุกการอัปเดตได้ที่นี่ ในภาษาที่คุณเลือก
+หน้าจอมีอะไรใหม่: หลังการอัปเดตทุกครั้ง สิ่งใหม่จะแสดงขึ้นอัตโนมัติ คุณดูซ้ำได้ในการตั้งค่า › เกี่ยวกับ
+ความปลอดภัยที่แข็งแรงขึ้น: ล็อกชั่วคราวหลังจากใส่รหัสเข้าถึงผิดหลายครั้ง และหลังจากใส่รหัสผ่านห้องนิรภัยโหมดไม่ระบุตัวตนผิดหลายครั้ง
+การแก้ไข: การดาวน์โหลดออฟไลน์ ฟีดของเว็บไซต์พาร์ตเนอร์ เครื่องเล่น การออกจากบัญชี และการเข้าสู่เว็บไซต์พาร์ตเนอร์
+สิ่งที่ใหม่ในเวอร์ชันที่ติดตั้ง
 """#,
         "vi": #"""
 \n%@ có sẵn trên iPhone
@@ -24376,6 +24562,12 @@ Không phát hiện phiên. Hoàn tất đăng nhập trên trang rồi thử l�
 Mục yêu thích, lịch sử, danh sách phát và đăng ký không khả dụng ở chế độ ẩn danh.
 Dưới mỗi trang web, các công tắc chọn nơi nó xuất hiện: Trang chủ, Đề xuất, Tìm kiếm và chỉ Pornhub có Shorties. Trang bị ẩn vẫn được bật cho tài khoản, lịch sử và mục yêu thích; luôn có ít nhất một trang hiển thị trong Trang chủ, Đề xuất và Tìm kiếm. Kết quả của tất cả các trang hiển thị được trộn theo mức độ liên quan.
 Pornhub đang bị ẩn. Hãy bật lại trong Cài đặt → Trang đối tác để xem Shorties.
+Có gì mới
+Khám phá tính năng mới của mỗi bản cập nhật tại đây, bằng ngôn ngữ bạn chọn.
+Màn hình Có gì mới: sau mỗi bản cập nhật, các tính năng mới tự động hiển thị; bạn có thể xem lại trong Cài đặt › Về.
+Bảo mật tăng cường: tạm khóa sau nhiều lần nhập sai mã truy cập và sau nhiều lần nhập sai mật khẩu két ẩn danh.
+Sửa lỗi: tải ngoại tuyến, bảng tin trang đối tác, trình phát, đăng xuất tài khoản và đăng nhập trang đối tác.
+Tính năng mới của phiên bản đã cài.
 """#,
         "id": #"""
 \n%@ tersedia di iPhone
@@ -25119,6 +25311,12 @@ Sesi disimpan untuk %@.
 Favorit, riwayat, daftar putar, dan langganan tidak tersedia dalam mode incognito.
 Di bawah setiap situs, sakelar memilih tempat situs itu tampil: Beranda, Saran, Pencarian dan hanya untuk Pornhub, Shorties. Situs yang disembunyikan tetap aktif untuk akun, riwayat dan favorit; setidaknya satu situs tetap tampil di Beranda, Saran dan Pencarian. Hasil dari semua situs yang ditampilkan dicampur sesuai relevansi.
 Pornhub disembunyikan. Aktifkan kembali di Pengaturan → Situs mitra untuk melihat Shorties.
+Yang baru
+Temukan fitur baru setiap pembaruan di sini, dalam bahasa pilihan Anda.
+Layar Yang baru: setelah setiap pembaruan, fitur baru tampil otomatis; Anda bisa melihatnya lagi di Pengaturan › Tentang.
+Keamanan diperkuat: kunci sementara setelah beberapa kode akses salah dan setelah beberapa kata sandi brankas penyamaran salah.
+Perbaikan: unduhan offline, feed situs mitra, pemutar, keluar akun, dan masuk ke situs mitra.
+Fitur baru versi yang terpasang.
 """#,
         "ms": #"""
 \n%@ tersedia pada iPhone
@@ -25862,6 +26060,12 @@ Sesi disimpan untuk %@.
 Kegemaran, sejarah, senarai main dan langganan tidak tersedia dalam mod inkognito.
 Di bawah setiap laman, suis memilih di mana ia dipaparkan: Utama, Cadangan, Carian dan hanya untuk Pornhub, Shorties. Laman yang disembunyikan kekal aktif untuk akaun, sejarah dan kegemaran; sekurang-kurangnya satu laman kekal dipaparkan dalam Utama, Cadangan dan Carian. Hasil daripada semua laman yang dipaparkan dicampurkan mengikut kaitan.
 Pornhub disembunyikan. Aktifkan semula dalam Tetapan → Laman rakan untuk melihat Shorties.
+Apa yang baharu
+Temui ciri baharu setiap kemas kini di sini, dalam bahasa pilihan anda.
+Skrin Apa yang baharu: selepas setiap kemas kini, ciri baharu dipaparkan secara automatik; anda boleh melihatnya semula dalam Tetapan › Tentang.
+Keselamatan diperkukuh: kunci sementara selepas beberapa kod akses yang salah dan selepas beberapa kata laluan peti inkognito yang salah.
+Pembetulan: muat turun luar talian, suapan laman rakan, pemain, log keluar akaun dan log masuk ke laman rakan.
+Ciri baharu versi yang dipasang.
 """#
     ]
 }

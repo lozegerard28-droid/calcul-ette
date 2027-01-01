@@ -87,6 +87,9 @@ final class PasscodeEntryViewController_V37: UIViewController {
     private var leftBioKey: KeypadButton?
     private var cornerBioButton: UIButton?
     private var autoAdvanceWork: DispatchWorkItem?
+    /// V5.6.0 : minuterie du blocage anti-brute-force (écran de déverrouillage).
+    private var lockoutTimer: Timer?
+    private var lastLockoutShownSeconds: Int = -1
 
     /// L'étape en cours demande de toucher ✓ (pas de validation automatique).
     private var needsManualValidation: Bool {
@@ -126,8 +129,13 @@ final class PasscodeEntryViewController_V37: UIViewController {
         refreshDots()
     }
 
+    deinit {
+        lockoutTimer?.invalidate()
+    }
+
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
+        startLockoutCountdownIfNeeded()
         if flowMode == .unlock && AppSettings.shared.biometricsEnabled {
             promptBiometricsIfAvailable()
         }
@@ -139,6 +147,12 @@ final class PasscodeEntryViewController_V37: UIViewController {
         for b in roundButtons {
             b.updateCornerShape()
         }
+    }
+
+    override func viewWillDisappear(_ animated: Bool) {
+        super.viewWillDisappear(animated)
+        lockoutTimer?.invalidate()
+        lockoutTimer = nil
     }
 
     override func viewDidLayoutSubviews() {
@@ -513,6 +527,11 @@ final class PasscodeEntryViewController_V37: UIViewController {
     // MARK: - Input Handling
 
     private func handleDigit(_ d: String) {
+        // V5.6.0 : pendant un blocage anti-brute-force, aucun chiffre n'est accepté.
+        if flowMode == .unlock && AppLockManager.shared.isPasscodeLockoutActive {
+            presentLockoutState()
+            return
+        }
         ThemeManager.shared.haptic(.light)
         let manual = needsManualValidation
         let maxAllowed: Int
@@ -571,13 +590,26 @@ final class PasscodeEntryViewController_V37: UIViewController {
     }
 
     private func evaluateUnlockAttempt() {
+        // V5.6.0 : ne rien vérifier tant que le blocage est actif.
+        if AppLockManager.shared.isPasscodeLockoutActive {
+            digits = ""
+            refreshDots()
+            presentLockoutState()
+            return
+        }
         let entered = digits
         if AppSettings.shared.verifyPasscode(entered) {
+            AppLockManager.shared.resetPasscodeAttempts()
+            stopLockoutUI()
             ThemeManager.shared.notificationHaptic(.success)
             onUnlockSuccess?()
         } else {
             // Wrong code at app launch -> immediately open the Apple Calculator decoy!
             digits = ""
+            refreshDots()
+            AppLockManager.shared.registerFailedPasscodeAttempt()
+            // Le blocage éventuel (5e échec → 30 s…) est appliqué par la Calculatrice leurre,
+            // qui vérifie AppLockManager avant chaque essai.
             onWrongCodeOpenCalculator?()
         }
     }
@@ -678,10 +710,76 @@ final class PasscodeEntryViewController_V37: UIViewController {
                            localizedReason: "Déverrouiller l'application") { [weak self] ok, _ in
             guard ok else { return }
             DispatchQueue.main.async {
+                guard let self = self else { return }
+                // V5.6.0 : une biométrie réussie remet le compteur d'échecs à zéro.
+                if self.flowMode == .unlock {
+                    AppLockManager.shared.resetPasscodeAttempts()
+                    self.stopLockoutUI()
+                    self.digits = ""
+                    self.refreshDots()
+                }
                 ThemeManager.shared.notificationHaptic(.success)
-                self?.onUnlockSuccess?()
+                self.onUnlockSuccess?()
             }
         }
+    }
+
+    // MARK: - V5.6.0 : Blocage anti-brute-force (affichage du temps restant)
+
+    /// Affiche le temps d'attente restant sans jamais faire d'essai de code.
+    private func presentLockoutState() {
+        guard flowMode == .unlock else { return }
+        digits = ""
+        refreshDots()
+        let remaining = AppLockManager.shared.passcodeLockoutSecondsRemaining()
+        guard remaining > 0 else {
+            stopLockoutUI()
+            return
+        }
+        lastLockoutShownSeconds = remaining
+        subtitleLabel.textColor = .systemRed
+        subtitleLabel.text = "Trop d'essais. Réessayez dans \(remaining) s."
+        keypadStack.alpha = 0.45
+        startLockoutTimerIfNeeded()
+    }
+
+    private func startLockoutCountdownIfNeeded() {
+        guard flowMode == .unlock, AppLockManager.shared.isPasscodeLockoutActive else { return }
+        presentLockoutState()
+    }
+
+    private func startLockoutTimerIfNeeded() {
+        guard lockoutTimer == nil else { return }
+        let timer = Timer(timeInterval: 0.5, repeats: true) { [weak self] _ in
+            self?.tickLockout()
+        }
+        RunLoop.main.add(timer, forMode: .common)
+        lockoutTimer = timer
+    }
+
+    private func tickLockout() {
+        let remaining = AppLockManager.shared.passcodeLockoutSecondsRemaining()
+        if remaining <= 0 {
+            stopLockoutUI()
+            return
+        }
+        guard remaining != lastLockoutShownSeconds else { return }
+        lastLockoutShownSeconds = remaining
+        if flowMode == .unlock {
+            subtitleLabel.textColor = .systemRed
+            subtitleLabel.text = "Trop d'essais. Réessayez dans \(remaining) s."
+        }
+    }
+
+    /// Fin du blocage (expiration ou succès) : rétablit l'écran normal.
+    private func stopLockoutUI() {
+        lockoutTimer?.invalidate()
+        lockoutTimer = nil
+        lastLockoutShownSeconds = -1
+        keypadStack.alpha = 1
+        guard flowMode == .unlock else { return }
+        subtitleLabel.textColor = .secondaryLabel
+        updatePromptsForCurrentStage(animated: false)
     }
 
     // MARK: - Circular Tactile Numpad Button

@@ -77,9 +77,6 @@ final class SourcesSettingsViewController: UIViewController, UITableViewDataSour
     // MARK: - Construction des sections
 
     private func rebuildSections() {
-        let settings = AppSettings.shared
-        let multiOn = settings.multiSiteEnabled
-
         // 1. Interrupteur général
         // V5.3.0 : type String explicite (Xcode 26.3 voit deux surcharges ambiguës).
         let masterFooter: String = Localizer.shared.translate("Pornhub reste le site principal et toujours actif. Activez d'autres sites pour que leurs vidéos apparaissent avec celles de Pornhub dans l'accueil, les suggestions et la recherche, selon leur pertinence.")
@@ -124,9 +121,6 @@ final class SourcesSettingsViewController: UIViewController, UITableViewDataSour
             let footer: String? = index == 0 ? footerText : nil
             built.append(SectionModel(header: platform.displayName, footer: footer, rows: rows))
         }
-        // L'option « Autres sites » est désactivée : rappeler que les sites cochés ne
-        // participent pas au mix tant qu'elle reste coupée.
-        _ = multiOn
         sections = built
     }
 
@@ -469,9 +463,6 @@ private final class SourceStatusCell: UITableViewCell {
     private let statusLabel = UILabel()
     private let textStack = UIStackView()
     private let rowStack = UIStackView()
-    /// V5.4.0 : affichage du site dans les flux (Accueil, Suggestions, Recherche, Shorties).
-    private let toggle = UISwitch()
-    private var onToggleFeeds: ((Bool) -> Void)?
 
     override init(style: UITableViewCell.CellStyle, reuseIdentifier: String?) {
         super.init(style: style, reuseIdentifier: reuseIdentifier)
@@ -499,9 +490,6 @@ private final class SourceStatusCell: UITableViewCell {
         rowStack.alignment = .center
         rowStack.addArrangedSubview(badgeView)
         rowStack.addArrangedSubview(textStack)
-        toggle.addTarget(self, action: #selector(toggleChanged), for: .valueChanged)
-        toggle.isHidden = true
-        rowStack.addArrangedSubview(toggle)
         contentView.addSubview(rowStack)
 
         NSLayoutConstraint.activate([
@@ -516,35 +504,13 @@ private final class SourceStatusCell: UITableViewCell {
 
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
-    override func prepareForReuse() {
-        super.prepareForReuse()
-        onToggleFeeds = nil
-    }
-
-    func configure(platform: PlatformID,
-                   status: String,
-                   isWarning: Bool,
-                   isVisibleInFeeds: Bool? = nil,
-                   canToggleFeeds: Bool = false,
-                   onToggleFeeds: ((Bool) -> Void)? = nil) {
+    /// V5.6.0 : cellule de statut pure (les interrupteurs d'affichage par partie
+    /// vivent dans SourceVisibilityCell) — ancien UISwitch mort supprimé.
+    func configure(platform: PlatformID, status: String, isWarning: Bool) {
         badgeView.configure(platform: platform)
         nameLabel.text = platform.displayName
         statusLabel.text = status
         statusLabel.textColor = isWarning ? .systemOrange : .secondaryLabel
-        if let visible = isVisibleInFeeds {
-            toggle.isHidden = false
-            toggle.isOn = visible
-            toggle.isEnabled = canToggleFeeds
-            toggle.onTintColor = ThemeManager.shared.accentColor
-            self.onToggleFeeds = onToggleFeeds
-        } else {
-            toggle.isHidden = true
-            self.onToggleFeeds = nil
-        }
-    }
-
-    @objc private func toggleChanged() {
-        onToggleFeeds?(toggle.isOn)
     }
 }
 

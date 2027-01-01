@@ -38,6 +38,61 @@ final class AppLockManager {
         }
     }
 
+    // MARK: - Anti-brute-force du code d'accès (V5.6.0)
+    //
+    // Compteur d'échecs persistant (UserDefaults) et blocage progressif
+    // à partir du 5e code faux : 30 s, 1 min, 2 min, 4 min, 8 min, puis 15 min.
+    // Le blocage s'applique à l'écran de code ET à la Calculatrice leurre.
+    // Tout succès (code ou biométrie) remet le compteur à zéro.
+
+    private static let failedAttemptsKey = "appLockFailedAttempts_V56"
+    private static let lockoutUntilKey = "appLockLockoutUntil_V56"
+    static let maxAttemptsBeforeLockout = 5
+    static let maxPasscodeLockout: TimeInterval = 15 * 60
+
+    /// Nombre d'échecs consécutifs enregistrés (persistant).
+    var failedPasscodeAttempts: Int {
+        UserDefaults.standard.integer(forKey: Self.failedAttemptsKey)
+    }
+
+    /// Temps restant avant le prochain essai autorisé (0 si aucun blocage).
+    var passcodeLockoutRemaining: TimeInterval {
+        let until = UserDefaults.standard.double(forKey: Self.lockoutUntilKey)
+        guard until > 0 else { return 0 }
+        return max(0, Date(timeIntervalSince1970: until).timeIntervalSinceNow)
+    }
+
+    var isPasscodeLockoutActive: Bool {
+        passcodeLockoutRemaining > 0
+    }
+
+    /// Secondes restantes (arrondi supérieur), pour l'affichage.
+    func passcodeLockoutSecondsRemaining() -> Int {
+        Int(ceil(passcodeLockoutRemaining))
+    }
+
+    /// Enregistre un code faux et applique le blocage progressif.
+    /// Retourne la durée de blocage décidée (0 si aucun blocage).
+    @discardableResult
+    func registerFailedPasscodeAttempt() -> TimeInterval {
+        let defaults = UserDefaults.standard
+        let attempts = defaults.integer(forKey: Self.failedAttemptsKey) + 1
+        defaults.set(attempts, forKey: Self.failedAttemptsKey)
+        guard attempts >= Self.maxAttemptsBeforeLockout else { return 0 }
+        // 5e échec → 30 s ; 6e → 60 s ; 7e → 120 s ; 8e → 240 s ; 9e → 480 s ; 10e+ → 900 s.
+        let steps = Double(min(attempts - Self.maxAttemptsBeforeLockout, 5))
+        let delay = min(30 * pow(2, steps), Self.maxPasscodeLockout)
+        defaults.set(Date().addingTimeInterval(delay).timeIntervalSince1970, forKey: Self.lockoutUntilKey)
+        return delay
+    }
+
+    /// Remet le compteur et le blocage à zéro (succès du code ou de la biométrie).
+    func resetPasscodeAttempts() {
+        let defaults = UserDefaults.standard
+        defaults.removeObject(forKey: Self.failedAttemptsKey)
+        defaults.removeObject(forKey: Self.lockoutUntilKey)
+    }
+
     // MARK: - Scene Lifecycle Hooks
 
     func handleWillResignActive() {

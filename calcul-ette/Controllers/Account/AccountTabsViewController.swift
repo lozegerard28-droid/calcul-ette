@@ -132,6 +132,8 @@ final class AccountTabsViewController: UIViewController {
         nc.addObserver(self, selector: #selector(onSettingsChanged), name: .didUpdateAppSettings, object: nil)
         nc.addObserver(self, selector: #selector(onPlatformSettingsChanged), name: .platformSettingsDidChange, object: nil)
         nc.addObserver(self, selector: #selector(onIncognitoChanged), name: IncognitoManager.didChange, object: nil)
+        // V5.6.0 : simple changement d'icône incognito → thème et barre seulement, pas de rechargement.
+        nc.addObserver(self, selector: #selector(onSettingsChanged), name: .incognitoIconDidChange, object: nil)
         nc.addObserver(self, selector: #selector(updateOfflineCard), name: .didUpdateOfflineDownloads, object: nil)
         nc.addObserver(self, selector: #selector(onPositionsChanged), name: .didUpdatePlaybackPositions, object: nil)
     }
@@ -714,6 +716,10 @@ final class AccountTabsViewController: UIViewController {
 
     private func loadSection(reset: Bool) {
         if !reset && loading { return }
+        // V5.6.0 : toute nouvelle demande invalide les chargements en vol, y compris
+        // quand on entre en incognito (aucune donnée de compte ne doit arriver après).
+        sectionGeneration += 1
+        let gen = sectionGeneration
         if reset {
             page = 1
             videos = []
@@ -735,8 +741,6 @@ final class AccountTabsViewController: UIViewController {
             refreshControl.endRefreshing()
             return
         }
-        sectionGeneration += 1
-        let gen = sectionGeneration
         loading = true
         let multi = AppSettings.shared.multiSiteEnabled
 
@@ -826,7 +830,8 @@ final class AccountTabsViewController: UIViewController {
                     }
                 }
                 await MainActor.run {
-                    guard gen == self.sectionGeneration, section == self.currentSection else { return }
+                    guard gen == self.sectionGeneration, section == self.currentSection,
+                          !IncognitoManager.shared.isActive else { return }
                     self.loading = false
                     self.page = pg
                     self.refreshControl.endRefreshing()
@@ -925,7 +930,8 @@ final class AccountTabsViewController: UIViewController {
                 }
             } catch {
                 await MainActor.run {
-                    guard gen == self.sectionGeneration, section == self.currentSection else { return }
+                    guard gen == self.sectionGeneration, section == self.currentSection,
+                          !IncognitoManager.shared.isActive else { return }
                     self.loading = false
                     self.refreshControl.endRefreshing()
 

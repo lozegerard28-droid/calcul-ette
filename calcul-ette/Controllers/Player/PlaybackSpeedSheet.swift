@@ -235,19 +235,29 @@ final class PlaybackSpeedSheetViewController: UIViewController {
 
     // MARK: - Rate
 
+    /// V5.6.0 : séparateur décimal de la langue affichée (2.5 en anglais, 2,5 en français…).
+    private static let rateFormatter: NumberFormatter = {
+        let f = NumberFormatter()
+        f.locale = Locale(identifier: Localizer.shared.language.code)
+        f.numberStyle = .decimal
+        f.minimumFractionDigits = 0
+        f.maximumFractionDigits = 2
+        f.usesGroupingSeparator = false
+        return f
+    }()
+
+    private static func rateText(_ r: Float) -> String {
+        let number = rateFormatter.string(from: NSNumber(value: r)) ?? String(format: "%.2f", r)
+        return number + "×"
+    }
+
     static func format(_ r: Float) -> String {
         if abs(r - 1.0) < 0.001 { return "Normal" }
-        let s = String(format: "%.2f", r)
-            .replacingOccurrences(of: "\\.?0+$", with: "", options: .regularExpression)
-            .replacingOccurrences(of: ".", with: ",")
-        return s + "×"
+        return rateText(r)
     }
 
     static func badge(_ r: Float) -> String {
-        let s = String(format: "%.2f", r)
-            .replacingOccurrences(of: "\\.?0+$", with: "", options: .regularExpression)
-            .replacingOccurrences(of: ".", with: ",")
-        return s + "×"
+        rateText(r)
     }
 
     private func applyRate(_ r: Float, haptic: Bool) {

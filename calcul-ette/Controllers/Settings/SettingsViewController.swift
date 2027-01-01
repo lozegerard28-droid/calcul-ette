@@ -130,6 +130,16 @@ final class SettingsViewController_V37: UIViewController {
         reloadRows()
     }
 
+    // MARK: - V5.6.0 Quoi de neuf
+
+    private func openWhatsNew() {
+        ThemeManager.shared.haptic()
+        // La ligne est aussi affichée dans le sous-menu « À propos » poussé sur la
+        // pile : présenter depuis le contrôleur réellement visible.
+        let presenter = navigationController?.topViewController ?? self
+        WhatsNewCoordinator.presentLatest(from: presenter)
+    }
+
     // MARK: - Mise à jour de l'app (4.6.0)
 
     private func runUpdateCheck() {
@@ -1347,6 +1357,16 @@ final class SettingsViewController_V37: UIViewController {
                     symbol: "info.circle.fill",
                     badgeColor: .systemGray,
                     kind: .info(detail: "\(versionString) (\(buildString))")
+                ),
+                RowItem(
+                    id: "whats_new",
+                    title: "Quoi de neuf",
+                    subtitle: "Les nouveautés de la version installée.",
+                    symbol: "sparkles",
+                    badgeColor: accent,
+                    kind: .action(destructive: false, tint: accent) { [weak self] in
+                        self?.openWhatsNew()
+                    }
                 ),
                 RowItem(
                     id: "engine",

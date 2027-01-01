@@ -34,7 +34,9 @@ final class XHamsterProvider: PlatformProvider {
         if filters.sort == .longest {
             items.sort { durationMinutes($0.duration) > durationMinutes($1.duration) }
         }
-        let next = items.isEmpty ? nil : "\(base)/search/\(platformQueryEncode(term))?page=\(targetPage + 1)"
+        // V5.6.0 : la page suivante garde le chemin réellement interrogé (/best ou /search).
+        let nextBase = term.isEmpty ? "\(base)/best" : "\(base)/search/\(platformQueryEncode(term))"
+        let next: String? = items.isEmpty ? nil : "\(nextBase)?page=\(targetPage + 1)"
         return PlatformPage(items: items, hasMore: next != nil && targetPage < 100, nextURL: next)
     }
 
@@ -108,17 +110,17 @@ final class XHamsterProvider: PlatformProvider {
         let slug = profile.name.lowercased().replacingOccurrences(of: " ", with: "-")
         let initial = profile.path.isEmpty ? "\(base)/creators/\(platformQueryEncode(slug))" : profile.path
 
-        func paged(_ raw: String) -> String {
-            guard targetPage > 1 else { return raw }
-            return raw + (raw.contains("?") ? "&" : "?") + "page=\(targetPage)"
+        func paged(_ raw: String, _ target: Int) -> String {
+            guard target > 1 else { return raw }
+            return raw + (raw.contains("?") ? "&" : "?") + "page=\(target)"
         }
 
         var basePath = initial
-        var html = try await PlatformHTTPClient.shared.html(paged(basePath), platform: .xhamster, headers: ["Referer": "\(base)/"])
+        var html = try await PlatformHTTPClient.shared.html(paged(basePath, targetPage), platform: .xhamster, headers: ["Referer": "\(base)/"])
         var items = parseThumbProps(html: html, page: targetPage, ignorePagingQuery: true)
         if items.isEmpty, let creator = resolveCreatorBase(from: html, path: basePath, name: profile.name), creator != basePath {
             basePath = creator
-            if let creatorHTML = try? await PlatformHTTPClient.shared.html(paged(basePath), platform: .xhamster, headers: ["Referer": "\(base)/"]) {
+            if let creatorHTML = try? await PlatformHTTPClient.shared.html(paged(basePath, targetPage), platform: .xhamster, headers: ["Referer": "\(base)/"]) {
                 html = creatorHTML
                 items = parseThumbProps(html: html, page: targetPage, ignorePagingQuery: true)
             }
@@ -136,7 +138,8 @@ final class XHamsterProvider: PlatformProvider {
                                 uploader: v.uploaderName ?? profile.name,
                                 uploaderPath: basePath)
         }
-        let next: String? = targetPage < 100 ? paged(basePath) : nil
+        // V5.6.0 : la page suivante est réellement page+1 (et non la page courante).
+        let next: String? = targetPage < 100 ? paged(basePath, targetPage + 1) : nil
         return PlatformPage(items: enriched, hasMore: next != nil, nextURL: next)
     }
 

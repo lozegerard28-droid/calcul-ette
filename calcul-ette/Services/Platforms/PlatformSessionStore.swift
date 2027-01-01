@@ -157,10 +157,14 @@ final class PlatformSessionStore {
             lock.unlock()
             return
         }
-        restoredPlatforms.insert(platform.rawValue)
         lock.unlock()
+        // V5.6.0 : ne marquer le site restauré qu'après une lecture réussie du trousseau
+        // (un échec passager — appareil verrouillé — pourra être retenté).
         guard let data = loadKeychain(service: cookieServicePrefix + platform.rawValue),
               let array = (try? JSONSerialization.jsonObject(with: data)) as? [[String: Any]] else { return }
+        lock.lock()
+        restoredPlatforms.insert(platform.rawValue)
+        lock.unlock()
         for dict in array {
             guard let name = dict["name"] as? String, let value = dict["value"] as? String else { continue }
             var props: [HTTPCookiePropertyKey: Any] = [

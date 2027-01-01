@@ -174,39 +174,52 @@ final class NativeImageLoader {
                     return
                 }
                 // V4.5.4 : décodage downsampled (ImageIO) — faible empreinte mémoire.
-                var rawImage = Self.downsampledImage(from: data) ?? UIImage(data: data)
+                let rawImage = Self.downsampledImage(from: data) ?? UIImage(data: data)
                 // Filet : si le CDN a répondu en AVIF malgré l'Accept (ou vieille URL en cache),
-                // on re-télécharge une fois en JPEG strict.
+                // on re-télécharge une fois en JPEG strict, SANS bloquer la file de décodage.
                 if rawImage == nil, Self.looksLikeAvif(data) {
-                    var jpegData: Data?
-                    let sem = DispatchSemaphore(value: 0)
-                    Self.fallbackJPEGSession.dataTask(with: Self.imageRequest(for: url)) { d, _, _ in
-                        jpegData = d
-                        sem.signal()
+                    Self.fallbackJPEGSession.dataTask(with: Self.imageRequest(for: url)) { [weak self] d, resp, err in
+                        guard let self = self else {
+                            DispatchQueue.main.async { completion(nil) }
+                            return
+                        }
+                        var fallbackImage: UIImage?
+                        if err == nil, let d = d, !d.isEmpty {
+                            if let http = resp as? HTTPURLResponse, !(200...299).contains(http.statusCode) {
+                                fallbackImage = nil
+                            } else {
+                                fallbackImage = Self.downsampledImage(from: d) ?? UIImage(data: d)
+                            }
+                        }
+                        self.decodeQueue.async {
+                            self.prepareAndDeliver(fallbackImage, key: key, trimBars: trimBars, completion: completion)
+                        }
                     }.resume()
-                    _ = sem.wait(timeout: .now() + 20)
-                    if let jd = jpegData {
-                        rawImage = Self.downsampledImage(from: jd) ?? UIImage(data: jd)
-                    }
-                }
-                guard let rawImage = rawImage else {
-                    DispatchQueue.main.async { completion(nil) }
                     return
                 }
-                let cleaned = trimBars ? Self.trimBlackLetterboxIfNeeded(rawImage) : rawImage
-                let prepared: UIImage
-                if #available(iOS 15.0, *), let decoded = cleaned.preparingForDisplay() {
-                    prepared = decoded
-                } else {
-                    prepared = cleaned
-                }
-                let pixelCost = Int(prepared.size.width * prepared.size.height * prepared.scale * prepared.scale * 4)
-                self.cache.setObject(prepared, forKey: key, cost: max(1, pixelCost))
-                DispatchQueue.main.async { completion(prepared) }
+                self.prepareAndDeliver(rawImage, key: key, trimBars: trimBars, completion: completion)
             }
         }
         task.resume()
         return task
+    }
+
+    /// Prépare l'image (recadrage éventuel, décodage écran) et la livre sur le thread principal.
+    private func prepareAndDeliver(_ rawImage: UIImage?, key: NSString, trimBars: Bool, completion: @escaping (UIImage?) -> Void) {
+        guard let rawImage = rawImage else {
+            DispatchQueue.main.async { completion(nil) }
+            return
+        }
+        let cleaned = trimBars ? Self.trimBlackLetterboxIfNeeded(rawImage) : rawImage
+        let prepared: UIImage
+        if #available(iOS 15.0, *), let decoded = cleaned.preparingForDisplay() {
+            prepared = decoded
+        } else {
+            prepared = cleaned
+        }
+        let pixelCost = Int(prepared.size.width * prepared.size.height * prepared.scale * prepared.scale * 4)
+        cache.setObject(prepared, forKey: key, cost: max(1, pixelCost))
+        DispatchQueue.main.async { completion(prepared) }
     }
 
     func prefetch(with url: URL) {

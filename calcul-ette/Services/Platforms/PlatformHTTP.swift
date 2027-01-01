@@ -20,10 +20,12 @@ enum PlatformHTML {
         guard raw.contains("&") else { return raw }
         var s = raw
         let named: [(String, String)] = [
-            ("&amp;", "&"), ("&quot;", "\""), ("&#039;", "'"), ("&#39;", "'"),
+            ("&quot;", "\""), ("&#039;", "'"), ("&#39;", "'"),
             ("&apos;", "'"), ("&lt;", "<"), ("&gt;", ">"), ("&nbsp;", " "),
             ("&rsquo;", "'"), ("&lsquo;", "'"), ("&hellip;", "…"), ("&mdash;", "—"),
-            ("&#x27;", "'"), ("&#x2F;", "/"), ("&#47;", "/")
+            ("&#x27;", "'"), ("&#x2F;", "/"), ("&#47;", "/"),
+            // V5.6.0 : &amp; décodé en dernier pour ne pas décoder deux fois (« &amp;quot; »).
+            ("&amp;", "&")
         ]
         for (entity, value) in named {
             s = s.replacingOccurrences(of: entity, with: value)
@@ -102,15 +104,27 @@ enum PlatformHTML {
         return String(format: "%d:%02d", m, s)
     }
 
-    /// Convertit une durée texte (« 14 min », « 1:02:03 », « 818 ») en « mm:ss » / « h:mm:ss ».
+    /// Convertit une durée texte (« 14 min », « 1 h 20 min », « 1:02:03 », « 818 ») en « mm:ss » / « h:mm:ss ».
     static func normalizeDuration(_ raw: String?) -> String? {
         guard let raw = raw?.trimmingCharacters(in: .whitespacesAndNewlines), !raw.isEmpty else { return nil }
         if raw.contains(":") { return raw }
-        if let minutes = Int(raw.components(separatedBy: CharacterSet.decimalDigits.inverted).filter { !$0.isEmpty }.first ?? "") {
-            if raw.lowercased().contains("min") || raw.lowercased().contains("m") {
-                return String(format: "%d:00", minutes)
+        let lower = raw.lowercased()
+        // V5.6.0 : heures / minutes / secondes (« 1 h 20 min », « 1h20min », « 14 min 30 s »…).
+        for m in matchRanges("([0-9]+)\\s*h\\s*([0-9]{1,2})\\s*(?:m(?:in)?)?(?![0-9a-z])", in: lower) {
+            if m.groups.count > 2, let h = Int(m.groups[1]), let mn = Int(m.groups[2]), mn < 60 {
+                let total = h * 3600 + mn * 60
+                if total > 0 { return secondsToDuration(total) }
             }
-            return secondsToDuration(minutes)
+        }
+        let hours = firstCapture("([0-9]+)\\s*(?:heures?|hours?|hrs?|h)", in: lower).flatMap { Int($0) }
+        let minutes = firstCapture("([0-9]+)\\s*(?:minutes?|mins?|m)", in: lower).flatMap { Int($0) }
+        let seconds = firstCapture("([0-9]+)\\s*(?:secondes?|seconds?|secs?|s)", in: lower).flatMap { Int($0) }
+        if hours != nil || minutes != nil || seconds != nil {
+            let total = (hours ?? 0) * 3600 + (minutes ?? 0) * 60 + (seconds ?? 0)
+            return secondsToDuration(total)
+        }
+        if let value = Int(lower.components(separatedBy: CharacterSet.decimalDigits.inverted).filter { !$0.isEmpty }.first ?? "") {
+            return secondsToDuration(value)
         }
         return raw
     }
@@ -236,15 +250,22 @@ private actor PlatformThrottle {
     private var lastFinished: [String: Date] = [:]
     private var busy: Set<String> = []
 
-    func acquire(_ key: String, minInterval: TimeInterval) async {
+    func acquire(_ key: String, minInterval: TimeInterval) async throws {
         while busy.contains(key) {
-            try? await Task.sleep(nanoseconds: 40_000_000)
+            try Task.checkCancellation()
+            try await Task.sleep(nanoseconds: 40_000_000)
         }
+        try Task.checkCancellation()
         busy.insert(key)
         if let last = lastFinished[key] {
             let remaining = minInterval - Date().timeIntervalSince(last)
             if remaining > 0 {
-                try? await Task.sleep(nanoseconds: UInt64(remaining * 1_000_000_000))
+                do {
+                    try await Task.sleep(nanoseconds: UInt64(remaining * 1_000_000_000))
+                } catch {
+                    busy.remove(key)
+                    throw error
+                }
             }
         }
     }
@@ -350,8 +371,8 @@ final class PlatformHTTPClient {
         }
 
         let key = platform.rawValue
-        await throttle.acquire(key, minInterval: platform == .pornhub ? 0.35 : 0.2)
         do {
+            try await throttle.acquire(key, minInterval: platform == .pornhub ? 0.35 : 0.2)
             let result: (Data, HTTPURLResponse?) = try await withCheckedThrowingContinuation { cont in
                 session.dataTask(with: req) { data, response, error in
                     if let error = error {

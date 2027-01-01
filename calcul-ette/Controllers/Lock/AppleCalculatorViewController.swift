@@ -477,17 +477,26 @@ final class AppleCalculatorViewController_V37: UIViewController {
 
     private func handleEquals() {
         // 1. Check Secret Passcode Unlock FIRST (`<vrai code> + =` when not mid-operation)!
-        if pendingOp == nil, let secret = AppSettings.shared.appPasscode, !secret.isEmpty {
-            let cleanShownDigits: String? = {
-                guard !displayString.contains("."),
-                      !displayString.hasPrefix("-"),
-                      !enteringNewNumber else { return nil }
-                return displayString
-            }()
-            if rawTypedDigits == secret || cleanShownDigits == secret {
+        // V5.6.0 : anti-brute-force — un essai de code n'est possible que hors blocage,
+        // chaque code faux compte comme un échec, et un succès remet le compteur à zéro.
+        if !isPreviewMode, let secret = AppSettings.shared.appPasscode, !secret.isEmpty,
+           let candidate = passcodeCandidate(for: secret) {
+            let lock = AppLockManager.shared
+            if lock.isPasscodeLockoutActive {
+                showLockoutNotice(seconds: lock.passcodeLockoutSecondsRemaining())
+                return
+            }
+            if candidate == secret {
+                lock.resetPasscodeAttempts()
                 ThemeManager.shared.notificationHaptic(.success)
                 rawTypedDigits = ""
                 onSecretUnlock?()
+                return
+            }
+            // Code faux de la bonne longueur : compté comme un échec.
+            lock.registerFailedPasscodeAttempt()
+            if lock.isPasscodeLockoutActive {
+                showLockoutNotice(seconds: lock.passcodeLockoutSecondsRemaining())
                 return
             }
         }
@@ -527,6 +536,51 @@ final class AppleCalculatorViewController_V37: UIViewController {
         } else {
             enteringNewNumber = true
             refreshDisplay()
+        }
+    }
+
+    /// V5.6.0 : renvoie la suite de chiffres tapés si elle a la longueur du code
+    /// d'accès (candidat à un essai de déverrouillage dans la Calculatrice leurre).
+    private func passcodeCandidate(for secret: String) -> String? {
+        guard pendingOp == nil, !hasError, !enteringNewNumber else { return nil }
+        if rawTypedDigits.count == secret.count, rawTypedDigits.allSatisfy({ $0.isNumber }) {
+            return rawTypedDigits
+        }
+        let cleanShownDigits: String? = {
+            guard !displayString.contains("."),
+                  !displayString.hasPrefix("-"),
+                  !enteringNewNumber else { return nil }
+            return displayString
+        }()
+        if let clean = cleanShownDigits, clean.count == secret.count, clean.allSatisfy({ $0.isNumber }) {
+            return clean
+        }
+        return nil
+    }
+
+    /// V5.6.0 : pendant le blocage anti-brute-force, reste dans la calculatrice et
+    /// affiche discrètement le temps restant, sans effectuer d'essai.
+    private func showLockoutNotice(seconds: Int) {
+        let remaining = max(1, seconds)
+        ThemeManager.shared.notificationHaptic(.error)
+        rawTypedDigits = ""
+        accumulator = nil
+        pendingOp = nil
+        lastRepeatedOp = nil
+        lastRepeatedOperand = nil
+        hasError = false
+        enteringNewNumber = true
+        displayString = "0"
+        updateOperatorHighlight(active: nil)
+        expressionLabel.text = "Réessayez dans \(remaining) s"
+        refreshDisplay()
+        let shown = remaining
+        DispatchQueue.main.asyncAfter(deadline: .now() + Double(shown) + 0.05) { [weak self] in
+            guard let self = self else { return }
+            guard !AppLockManager.shared.isPasscodeLockoutActive else { return }
+            if self.expressionLabel.text == "Réessayez dans \(shown) s" {
+                self.expressionLabel.text = nil
+            }
         }
     }
 

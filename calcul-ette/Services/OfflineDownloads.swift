@@ -1001,6 +1001,9 @@ final class OfflineDownloadManager: NSObject {
         }
         group.notify(queue: .main) { [weak self] in
             guard let self = self else { return }
+            // V5.6.0 : liste encore protégée (iPhone pas déverrouillé) → ne rien annuler.
+            // Les tâches seront ré-adoptées au déverrouillage (onForeground → restoreTasks).
+            if self.storeLocked { return }
             for (id, t) in found {
                 if self.entry(for: id) == nil { t.cancel(); continue }
                 self.tasks[id] = t
@@ -1750,7 +1753,11 @@ extension OfflineDownloadManager {
     @objc fileprivate func onForeground() {
         if storeLocked {
             load()
-            if !storeLocked { notify(nil) }
+            if !storeLocked {
+                notify(nil)
+                // V5.6.0 : la liste vient d'être relue → adopter les tâches laissées en vie.
+                restoreTasks()
+            }
         }
         secureStoredFiles()
         // Relance ce qui attendait (minuteries suspendues en arrière-plan).

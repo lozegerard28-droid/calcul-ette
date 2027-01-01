@@ -62,6 +62,10 @@ actor MultiSourceService {
     private var videoSessions: [String: VideoSession] = [:]
     private var profileSessions: [String: ProfileSession] = [:]
     private let pageSize = 24
+    /// V5.6.0 : plafond des sessions conservées (recherches, pages de profils…).
+    private let maxSessionsPerKind = 10
+    private var videoSessionOrder: [String] = []
+    private var profileSessionOrder: [String] = []
 
     private init() {}
 
@@ -71,6 +75,28 @@ actor MultiSourceService {
     func resetAllSessions() {
         videoSessions.removeAll()
         profileSessions.removeAll()
+        videoSessionOrder.removeAll()
+        profileSessionOrder.removeAll()
+    }
+
+    /// V5.6.0 : garde au plus `maxSessionsPerKind` sessions vidéo (la plus ancienne est oubliée).
+    private func rememberVideoSession(_ key: String) {
+        videoSessionOrder.removeAll { $0 == key }
+        videoSessionOrder.append(key)
+        while videoSessionOrder.count > maxSessionsPerKind {
+            let oldest = videoSessionOrder.removeFirst()
+            videoSessions.removeValue(forKey: oldest)
+        }
+    }
+
+    /// V5.6.0 : idem pour les sessions de profils.
+    private func rememberProfileSession(_ key: String) {
+        profileSessionOrder.removeAll { $0 == key }
+        profileSessionOrder.append(key)
+        while profileSessionOrder.count > maxSessionsPerKind {
+            let oldest = profileSessionOrder.removeFirst()
+            profileSessions.removeValue(forKey: oldest)
+        }
     }
 
     // MARK: - Recherche vidéos (tous les sites affichés dans la Recherche)
@@ -130,30 +156,52 @@ actor MultiSourceService {
 
     func subscriptionProfiles(page: Int) async -> MultiSourcePage<ProfileResult> {
         let platforms = PlatformRegistry.shared.enabledPlatforms
+        var results: [PlatformID: PlatformPage<ProfileResult>] = [:]
+        // V5.6.0 : tous les sites sont interrogés en parallèle (même si un site échoue).
+        await withTaskGroup(of: (PlatformID, PlatformPage<ProfileResult>?).self) { group in
+            for platform in platforms {
+                let provider = PlatformRegistry.shared.provider(for: platform)
+                group.addTask {
+                    let res = try? await provider.subscriptionProfiles(page: page)
+                    return (platform, res)
+                }
+            }
+            for await (platform, res) in group {
+                if let res = res { results[platform] = res }
+            }
+        }
         var buckets: [[ProfileResult]] = []
         var anyMore = false
         for platform in platforms {
-            let provider = PlatformRegistry.shared.provider(for: platform)
-            do {
-                let res = try await provider.subscriptionProfiles(page: page)
-                if res.hasMore { anyMore = true }
-                if !res.items.isEmpty { buckets.append(res.items) }
-            } catch {
-                continue
-            }
+            guard let res = results[platform] else { continue }
+            if res.hasMore { anyMore = true }
+            if !res.items.isEmpty { buckets.append(res.items) }
         }
         return MultiSourcePage(items: interleave(buckets: buckets), hasMore: anyMore)
     }
 
     func playlists(page: Int) async -> [AccountPlaylist] {
+        let platforms = PlatformRegistry.shared.enabledPlatforms
+        var results: [PlatformID: [AccountPlaylist]] = [:]
+        // V5.6.0 : tous les sites sont interrogés en parallèle.
+        await withTaskGroup(of: (PlatformID, [AccountPlaylist]?).self) { group in
+            for platform in platforms {
+                let provider = PlatformRegistry.shared.provider(for: platform)
+                group.addTask {
+                    let res = try? await provider.playlists(page: page)
+                    return (platform, res)
+                }
+            }
+            for await (platform, res) in group {
+                if let res = res { results[platform] = res }
+            }
+        }
         var out: [AccountPlaylist] = []
         var seen = Set<String>()
-        for platform in PlatformRegistry.shared.enabledPlatforms {
-            let provider = PlatformRegistry.shared.provider(for: platform)
-            if let lists = try? await provider.playlists(page: page) {
-                for item in lists where seen.insert("\(platform.rawValue):\(item.id)").inserted {
-                    out.append(item)
-                }
+        for platform in platforms {
+            guard let lists = results[platform] else { continue }
+            for item in lists where seen.insert("\(platform.rawValue):\(item.id)").inserted {
+                out.append(item)
             }
         }
         return out
@@ -314,6 +362,7 @@ actor MultiSourceService {
         }
 
         videoSessions[key] = session
+        rememberVideoSession(key)
 
         let remaining: Bool = platforms.contains { platform in
             guard let state = session.sources[platform] else { return false }
@@ -523,6 +572,7 @@ actor MultiSourceService {
         }
 
         profileSessions[key] = session
+        rememberProfileSession(key)
         let remaining = platforms.contains { platform in
             guard let state = session.sources[platform] else { return false }
             return !state.exhausted || !state.buffer.isEmpty
@@ -717,19 +767,29 @@ actor MultiSourceService {
 
     private func aggregateVideos(platforms: [PlatformID]? = nil,
                                  page: Int,
-                                 _ call: (PlatformProvider, Int) async throws -> PlatformPage<Video>) async -> MultiSourcePage<Video> {
+                                 _ call: @escaping (PlatformProvider, Int) async throws -> PlatformPage<Video>) async -> MultiSourcePage<Video> {
         let platforms = platforms ?? PlatformRegistry.shared.enabledPlatforms
+        var results: [PlatformID: PlatformPage<Video>] = [:]
+        // V5.6.0 : favoris / historique interrogent tous les sites en parallèle (un échec
+        // n'empêche pas les autres) ; l'ordre des sites reste celui du registre.
+        await withTaskGroup(of: (PlatformID, PlatformPage<Video>?).self) { group in
+            for platform in platforms {
+                let provider = PlatformRegistry.shared.provider(for: platform)
+                group.addTask {
+                    let res = try? await call(provider, page)
+                    return (platform, res)
+                }
+            }
+            for await (platform, res) in group {
+                if let res = res { results[platform] = res }
+            }
+        }
         var buckets: [[Video]] = []
         var anyMore = false
         for platform in platforms {
-            let provider = PlatformRegistry.shared.provider(for: platform)
-            do {
-                let res = try await call(provider, page)
-                if res.hasMore { anyMore = true }
-                if !res.items.isEmpty { buckets.append(res.items) }
-            } catch {
-                continue
-            }
+            guard let res = results[platform] else { continue }
+            if res.hasMore { anyMore = true }
+            if !res.items.isEmpty { buckets.append(res.items) }
         }
         return MultiSourcePage(items: interleave(buckets: buckets), hasMore: anyMore)
     }

@@ -121,9 +121,11 @@ enum MediaVault {
         return d
     }
 
+    /// Écrit un petit fichier CHIFFRÉ. Jamais de repli en clair : si le chiffrement échoue
+    /// (clé indisponible), on renvoie false et l'ancien fichier chiffré reste intact.
     @discardableResult
     static func writeSmallFile(_ plain: Data, to url: URL) -> Bool {
-        let out = seal(plain) ?? plain
+        guard let out = seal(plain) else { return false }
         return (try? out.write(to: url, options: .atomic)) != nil
     }
 

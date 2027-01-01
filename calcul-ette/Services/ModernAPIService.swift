@@ -216,8 +216,12 @@ final class ModernAPIService {
 
     private func isBanned(_ text: String?) -> Bool {
         guard let text = text?.lowercased(), !text.isEmpty else { return false }
-        let words = ["gay", "trans", "shemale", "sissy", "bisexual", "twink", "ladyboy", "femboy"]
-        return words.contains { text.contains($0) }
+        // V5.6.0 : mots entiers uniquement (« transparent » ou « transport » ne sont plus bannis).
+        let words: Set<String> = ["gay", "gays", "trans", "transgender", "transsexual", "transvestite",
+                                  "shemale", "shemales", "sissy", "sissies", "bisexual", "bisexuals",
+                                  "twink", "twinks", "ladyboy", "ladyboys", "femboy", "femboys"]
+        let tokens = text.components(separatedBy: CharacterSet.lowercaseLetters.inverted).filter { !$0.isEmpty }
+        return tokens.contains { words.contains($0) }
     }
 
     private func isStraight(_ video: Video) -> Bool {
@@ -2899,7 +2903,7 @@ final class ModernAPIService {
         AccountSession.shared.ensureFreshCookies()
         let safePage = max(1, page)
 
-        let candidateEndpoints: [(path: String, query: [String: String])] = {
+        var candidateEndpoints: [(path: String, query: [String: String])] = {
             switch mode {
             case .forYou:
                 if safePage <= 30 {
@@ -2933,6 +2937,15 @@ final class ModernAPIService {
             }
         }()
 
+        if AppSettings.shared.onlyHDByDefault {
+            candidateEndpoints = candidateEndpoints.map { ep in
+                guard ep.path == "/video" else { return ep }
+                var q = ep.query
+                q["hd"] = "1"
+                return (ep.path, q)
+            }
+        }
+
         var lastError: Error?
         for ep in candidateEndpoints {
             guard var req = request(path: ep.path, query: ep.query) else { continue }
@@ -2945,7 +2958,10 @@ final class ModernAPIService {
                     parsed = HtmlParserService.shared.parseSearchVideosHTML(html).filter { isStraight($0) }
                 }
                 if AppSettings.shared.onlyHDByDefault {
-                    let hdFiltered = parsed.filter { ($0.duration ?? "").isEmpty == false }
+                    // V5.6.0 : vrai test HD (miniature ≥ 640 px) au lieu de « durée non vide ».
+                    let hdFiltered = parsed.filter { v in
+                        v.thumbs?.contains { (Int($0.width ?? "") ?? 0) >= 640 } ?? false
+                    }
                     if !hdFiltered.isEmpty { parsed = hdFiltered }
                 }
                 if !parsed.isEmpty {
@@ -3028,7 +3044,7 @@ final class ModernAPIService {
     private var shortiesSeed: String?
     private var shortiesNextOffset: Int = 10
 
-    func fetchShortiesBatch(reset: Bool) async throws -> [ShortieItem] {
+    func fetchShortiesBatch(reset: Bool, allowReset: Bool = true) async throws -> [ShortieItem] {
         // Use anonymous session for Shorties browsing so swiping Shorties never pollutes main Watch History!
         if reset || shortiesToken == nil {
             guard var req = request(path: "/shorties") else {
@@ -3062,9 +3078,10 @@ final class ModernAPIService {
         // Fetch next infinite batch from `/shorties/get`
         for attempt in 0..<2 {
             guard let tok = shortiesToken, !tok.isEmpty else {
-                if attempt == 0 {
+                // V5.6.0 : une seule relance de `/shorties` (évite la récursion infinie sans jeton).
+                if attempt == 0 && allowReset {
                     shortiesToken = nil
-                    return try await fetchShortiesBatch(reset: true)
+                    return try await fetchShortiesBatch(reset: true, allowReset: false)
                 }
                 return []
             }
@@ -3109,8 +3126,8 @@ final class ModernAPIService {
             } catch {
                 // Token may have expired: refresh `/shorties` once seamlessly
                 shortiesToken = nil
-                if attempt == 0 {
-                    return try await fetchShortiesBatch(reset: true)
+                if attempt == 0 && allowReset {
+                    return try await fetchShortiesBatch(reset: true, allowReset: false)
                 }
                 throw error
             }

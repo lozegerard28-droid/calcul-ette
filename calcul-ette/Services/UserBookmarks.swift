@@ -129,6 +129,11 @@ final class UserBookmarks {
         }
         var dates = watchDates()
         dates.removeValue(forKey: video.globalID)
+        // V5.6.0 : retire aussi les anciennes clés de date Pornhub (identifiant brut).
+        if video.platform == .pornhub {
+            dates.removeValue(forKey: video.videoID)
+            dates.removeValue(forKey: "pornhub:" + video.videoID)
+        }
         persistWatchDates(dates)
         addHiddenHistoryIDs([video.globalID])
         if list.count != before {

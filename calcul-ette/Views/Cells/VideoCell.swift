@@ -259,6 +259,9 @@ final class VideoCell: UICollectionViewCell {
         platformBadge.image = nil
         platformBadge.isHidden = true
         contentView.transform = .identity
+        // V5.6.0 : VoiceOver ne doit pas hériter de la durée de la vidéo précédente.
+        accessibilityLabel = nil
+        accessibilityValue = nil
     }
 
     /// V4.6.23 : léger enfoncement au toucher, comme les cartes systeme.

@@ -411,6 +411,7 @@ final class AppSettings {
         defaults.set(false, forKey: Keys.biometricsEnabled)
         defaults.set(true, forKey: Keys.privacyBlurInSwitcher)
         defaults.set(VideoQuality.auto720.rawValue, forKey: Keys.preferredVideoQuality)
+        defaults.set(0, forKey: Keys.playbackQuality)
         defaults.set(false, forKey: Keys.startVideosMuted)
         defaults.set(true, forKey: Keys.allowPictureInPicture)
         defaults.set(true, forKey: Keys.autoPlayOnOpen)
@@ -432,6 +433,8 @@ final class AppSettings {
         defaults.set("eye.slash.fill", forKey: Keys.incognitoIconName)
         ThemeManager.shared.mode = .system
         ThemeManager.shared.apply()
+        // V5.6.0 : prévenir les écrans de la couleur d'accent revenue au défaut.
+        NotificationCenter.default.post(name: .didChangeAccentColor, object: nil)
         notifyChanged()
     }
 }

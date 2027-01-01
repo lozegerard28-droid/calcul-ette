@@ -89,6 +89,8 @@ final class UpdateService: NSObject {
     private var launchPromptShown = false
     private var downloadSession: URLSession?
     private var downloadDelegate: IPADownloadSession?
+    /// V5.6.0 : completions en attente pendant une vérification déjà en cours.
+    private var pendingCheckCompletions: [(CheckResult) -> Void] = []
 
     /// La source a-t-elle été personnalisée (URL de l'éditeur) ?
     var isSourceCustom: Bool {
@@ -203,31 +205,52 @@ final class UpdateService: NSObject {
     }
 
     func checkForUpdates(completion: @escaping (CheckResult) -> Void) {
-        guard !isChecking else { return }
+        // V5.6.0 : si une vérification est déjà en cours, mémoriser la demande et
+        // la servir à la fin (sinon « Télécharger » ne démarrait jamais).
+        if isChecking {
+            pendingCheckCompletions.append(completion)
+            return
+        }
         isChecking = true
         DispatchQueue.main.async { NotificationCenter.default.post(name: .didUpdateAppSettings, object: nil) }
 
+        // V5.6.0 : terminer TOUJOURS la vérification (isChecking remis à false, notification
+        // et completions appelées), y compris sur une adresse de source invalide.
+        func finish(_ result: CheckResult) {
+            self.isChecking = false
+            DispatchQueue.main.async {
+                NotificationCenter.default.post(name: .didUpdateAppSettings, object: nil)
+                completion(result)
+                let pending = self.pendingCheckCompletions
+                self.pendingCheckCompletions.removeAll()
+                for callback in pending { callback(result) }
+            }
+        }
+
         guard var comps = URLComponents(string: Self.sourceURL) else {
             self.lastError = "adresse de la source invalide"
-            DispatchQueue.main.async { completion(.failure(self.lastError!)) }
+            finish(.failure(self.lastError ?? "adresse de la source invalide"))
             return
         }
         comps.queryItems = [URLQueryItem(name: "t", value: String(Int(Date().timeIntervalSince1970)))]
-        var req = URLRequest(url: comps.url!)
+        guard let requestURL = comps.url else {
+            self.lastError = "adresse de la source invalide"
+            finish(.failure(self.lastError ?? "adresse de la source invalide"))
+            return
+        }
+        var req = URLRequest(url: requestURL)
         req.timeoutInterval = 15
         req.cachePolicy = .reloadIgnoringLocalCacheData
         req.setValue("calcul-ette/\(Self.currentVersion)", forHTTPHeaderField: "User-Agent")
 
         URLSession.shared.dataTask(with: req) { [weak self] data, _, error in
             guard let self = self else { return }
-            self.isChecking = false
-            defer { DispatchQueue.main.async { NotificationCenter.default.post(name: .didUpdateAppSettings, object: nil) } }
 
             guard error == nil, let data = data,
                   let json = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
                   let apps = json["apps"] as? [[String: Any]] else {
                 self.lastError = error?.localizedDescription ?? "réponse invalide"
-                DispatchQueue.main.async { completion(.failure(self.lastError ?? "réponse invalide")) }
+                finish(.failure(self.lastError ?? "réponse invalide"))
                 return
             }
 
@@ -239,7 +262,7 @@ final class UpdateService: NSObject {
                   let urlString = newest["downloadURL"] as? String,
                   let downloadURL = URL(string: urlString) else {
                 self.lastError = "entrée calcul'ette introuvable dans la source"
-                DispatchQueue.main.async { completion(.failure(self.lastError!)) }
+                finish(.failure(self.lastError ?? "réponse invalide"))
                 return
             }
 
@@ -255,9 +278,7 @@ final class UpdateService: NSObject {
             self.lastCheckDate = Date()
             self.lastError = nil
 
-            DispatchQueue.main.async {
-                completion(self.isUpdateAvailable ? .updateAvailable(info) : .upToDate(info))
-            }
+            finish(self.isUpdateAvailable ? .updateAvailable(info) : .upToDate(info))
         }.resume()
     }
 
@@ -448,6 +469,20 @@ final class UpdateService: NSObject {
 
 // MARK: - Session de téléchargement (progression + remplacement du fichier)
 
+private enum IPADownloadError: LocalizedError {
+    case httpStatus(Int)
+    case invalidFile
+
+    var errorDescription: String? {
+        switch self {
+        case .httpStatus(let code):
+            return "Réponse HTTP \(code) : l'IPA n'a pas été téléchargée."
+        case .invalidFile:
+            return "Le fichier reçu n'est pas une IPA valide."
+        }
+    }
+}
+
 private final class IPADownloadSession: NSObject, URLSessionDownloadDelegate {
 
     private let onProgress: (Double) -> Void
@@ -472,6 +507,20 @@ private final class IPADownloadSession: NSObject, URLSessionDownloadDelegate {
     func urlSession(_ session: URLSession,
                     downloadTask: URLSessionDownloadTask,
                     didFinishDownloadingTo location: URL) {
+        // V5.6.0 : refuser une page d'erreur HTTP (404/500…) avant de la déplacer.
+        if let http = downloadTask.response as? HTTPURLResponse, !(200...299).contains(http.statusCode) {
+            onCompletion(.failure(IPADownloadError.httpStatus(http.statusCode)))
+            return
+        }
+        // V5.6.0 : une IPA est une archive ZIP (signature « PK ») : refuser tout autre contenu.
+        if let handle = try? FileHandle(forReadingFrom: location) {
+            let magic = handle.readData(ofLength: 2)
+            try? handle.close()
+            if magic != Data([0x50, 0x4B]) {
+                onCompletion(.failure(IPADownloadError.invalidFile))
+                return
+            }
+        }
         let dest = UpdateService.updateFolder.appendingPathComponent("calcul-ette-derniere.ipa")
         try? FileManager.default.removeItem(at: dest) // remplace l'IPA de la version précédente
         do {

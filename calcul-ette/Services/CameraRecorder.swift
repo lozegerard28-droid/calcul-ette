@@ -336,19 +336,111 @@ final class CameraRecordingStore {
     private var secureFailed = Set<String>()
     private let vaultQueue = DispatchQueue(label: "calculette.recordings.vault", qos: .utility)
 
+    private static func decodeRecordings(_ data: Data) -> [CameraRecording]? {
+        try? JSONDecoder().decode([CameraRecording].self, from: data)
+    }
+
+    /// Relit un index partiellement abîmé : chaque enregistrement est décodé séparément
+    /// pour sauver ceux qui sont encore valides.
+    private static func decodeRecordingsElementWise(_ data: Data) -> [CameraRecording]? {
+        guard let any = try? JSONSerialization.jsonObject(with: data),
+              let arr = any as? [Any] else { return nil }
+        let decoder = JSONDecoder()
+        var out: [CameraRecording] = []
+        for el in arr {
+            if let d = try? JSONSerialization.data(withJSONObject: el),
+               let r = try? decoder.decode(CameraRecording.self, from: d) {
+                out.append(r)
+            }
+        }
+        return out
+    }
+
     private func load() {
-        guard FileManager.default.fileExists(atPath: indexURL.path) else { return }
-        guard let data = MediaVault.readSmallFile(indexURL),
-              let list = try? JSONDecoder().decode([CameraRecording].self, from: data) else {
+        guard FileManager.default.fileExists(atPath: indexURL.path) else {
+            indexLocked = false
+            recordings = []
+            rebuildOrphans(rewriteIndex: true)
+            return
+        }
+        // Lecture brute d'abord : un échec signifie fichier protégé (iPhone verrouillé),
+        // et non index corrompu → on réessaiera sans jamais écraser l'index.
+        guard let raw = try? Data(contentsOf: indexURL) else {
             indexLocked = true
             return
         }
+        if MediaVault.isSealed(raw), !MediaVault.isAvailable {
+            indexLocked = true
+            return
+        }
+        let plain: Data? = MediaVault.isSealed(raw) ? MediaVault.open(raw) : raw
+        if let plain = plain, let list = Self.decodeRecordings(plain) {
+            indexLocked = false
+            // Ne garder que les enregistrements dont au moins un fichier existe encore
+            recordings = list.compactMap { r in
+                var r = r
+                r.files = r.files.filter { FileManager.default.fileExists(atPath: fileURL($0).path) }
+                return r.files.isEmpty ? nil : r
+            }
+            rebuildOrphans(rewriteIndex: false)
+            return
+        }
+        // Index corrompu (contenu illisible) : ne pas rester bloqué à vie. L'ancien fichier
+        // est mis de côté, les enregistrements récupérables sont relus un par un, et les
+        // fichiers présents non référencés sont réintégrés.
+        quarantineCorruptIndex(raw)
         indexLocked = false
-        // Ne garder que les enregistrements dont au moins un fichier existe encore
-        recordings = list.compactMap { r in
+        recordings = plain.flatMap { Self.decodeRecordingsElementWise($0) } ?? []
+        recordings = recordings.compactMap { r in
             var r = r
             r.files = r.files.filter { FileManager.default.fileExists(atPath: fileURL($0).path) }
             return r.files.isEmpty ? nil : r
+        }
+        rebuildOrphans(rewriteIndex: true)
+    }
+
+    /// Conserve l'index illisible à côté (index-corrompu-<horodatage>.json) avant de repartir proprement.
+    private func quarantineCorruptIndex(_ raw: Data) {
+        let backup = directory.appendingPathComponent("index-corrompu-\(Int(Date().timeIntervalSince1970)).json")
+        try? raw.write(to: backup, options: [.atomic, .completeFileProtectionUnlessOpen])
+        try? FileManager.default.removeItem(at: indexURL)
+    }
+
+    /// Réintègre les fichiers d'enregistrement présents mais absents de l'index
+    /// (après corruption ou index manquant). Laisse les fichiers référencés inchangés.
+    private func rebuildOrphans(rewriteIndex: Bool) {
+        let fm = FileManager.default
+        var changed = false
+        if let names = try? fm.contentsOfDirectory(atPath: directory.path) {
+            let referenced = Set(recordings.flatMap { $0.files })
+            for name in names.sorted() {
+                let ext = (name as NSString).pathExtension.lowercased()
+                guard ext == "mov" || ext == "dat", !referenced.contains(name) else { continue }
+                let url = fileURL(name)
+                let attrs = try? fm.attributesOfItem(atPath: url.path)
+                let size = (attrs?[.size] as? NSNumber)?.int64Value ?? 0
+                let date = (attrs?[.creationDate] as? Date) ?? Date()
+                let rec = CameraRecording(
+                    id: "recup-\(name)",
+                    createdAt: date,
+                    duration: 0,
+                    mode: .front,
+                    files: [name],
+                    bytes: size,
+                    customTitle: nil,
+                    sourceVideoID: nil,
+                    sourceTitle: nil,
+                    sourceVideo: nil,
+                    sources: nil,
+                    composite: nil
+                )
+                recordings.append(rec)
+                changed = true
+            }
+        }
+        if changed { recordings.sort { $0.createdAt > $1.createdAt } }
+        if changed || (rewriteIndex && !recordings.isEmpty) {
+            persist()
         }
     }
 
@@ -363,9 +455,10 @@ final class CameraRecordingStore {
 
     private func persist() {
         guard !indexLocked else { return }
-        if let data = try? JSONEncoder().encode(recordings) {
-            // V43.3 : index chiffré (titres, vidéos d'origine…)
-            let out = MediaVault.seal(data) ?? data
+        // V5.6.0 : index TOUJOURS chiffré. Si le chiffrement échoue (clé indisponible),
+        // on n'écrit rien et l'ancien index chiffré reste intact.
+        if let data = try? JSONEncoder().encode(recordings),
+           let out = MediaVault.seal(data) {
             try? out.write(to: indexURL, options: [.atomic, .completeFileProtectionUnlessOpen])
         }
         DispatchQueue.main.async {
@@ -1060,6 +1153,12 @@ final class CameraRecorder: NSObject {
     // MARK: Arrêt
 
     func stop() {
+        // V5.6.0 : un appui sur Stop pendant le démarrage est mémorisé (et non perdu) :
+        // l'enregistrement s'arrête dès que la caméra est prête.
+        if state == .starting {
+            pendingStop = true
+            return
+        }
         guard state == .recording else { return }
         state = .stopping
         watchdog?.invalidate()
